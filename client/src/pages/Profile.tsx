@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { initialsOf } from "../lib/initials";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "../lib/theme";
 
 type Dialog = "name" | "password" | "delete" | null;
@@ -20,12 +21,7 @@ export default function Profile() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [theme, setTheme] = useState(themeChoice);
 
-  const initials = user.display_name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const initials = initialsOf(user.display_name);
 
   function chooseTheme(choice: ThemeChoice) {
     setThemeChoice(choice);

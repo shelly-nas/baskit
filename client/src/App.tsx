@@ -8,6 +8,7 @@ import { Shell } from "./shell/Shell";
 
 const Offers = lazy(() => import("./pages/Offers"));
 const Lists = lazy(() => import("./pages/Lists"));
+const Favorites = lazy(() => import("./pages/Favorites"));
 const Profile = lazy(() => import("./pages/Profile"));
 
 export default function App() {
@@ -33,6 +34,7 @@ function AppRoutes() {
       <Route element={<Shell />}>
         <Route path="/offers" element={<Offers />} />
         <Route path="/lists" element={<Lists />} />
+        <Route path="/favorites" element={<Favorites />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/offers" replace />} />
       </Route>

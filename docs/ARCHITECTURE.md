@@ -10,9 +10,11 @@ production keeps the Flutter app in `lib/` until the React app does everything (
 Features move over step by step; the E2E features not yet in it are tagged `@pending-rebuild`.
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
-  `pages/SignIn.tsx`; signed in the `shell/Shell.tsx` frame with the lazy pages `Offers`, `Lists`, `Profile`.
-- `shell/Shell.tsx`: the floating Liquid Glass dock: tab bar (spring selection pill, compact while
-  scrolling down) and a round search button that turns into a search field (`/offers?q=`).
+  `pages/SignIn.tsx`; signed in the `shell/Shell.tsx` frame with the lazy pages `Offers`, `Lists`,
+  `Favorites`, `Profile`.
+- `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
+  into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
+  floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
   (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.

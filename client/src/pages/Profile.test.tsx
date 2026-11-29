@@ -19,7 +19,7 @@ describe("profile", () => {
     expect(await screen.findByText("Anna de Vries")).toBeInTheDocument();
     expect(screen.getByText("anna@baskit.demo")).toBeInTheDocument();
     expect(screen.getByText("Member")).toBeInTheDocument();
-    expect(screen.getByText("AD")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText("AD")).toBeInTheDocument();
   });
 
   it("marks an admin", async () => {

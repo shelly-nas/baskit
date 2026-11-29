@@ -106,16 +106,18 @@ export class Baskit {
   }
 
   /**
-   * Go to a tab in the dock, first leaving a screen opened on top of the
-   * tabs (a list, the users overview; never more than one deep).
+   * Go to a tab in the bottom tab bar, or to the profile (the button at the
+   * top right), first leaving a screen opened on top of the tabs (a list,
+   * the users overview; never more than one deep).
    */
-  async tab(name: "Offers" | "Lists" | "Profile"): Promise<void> {
+  async tab(name: "Offers" | "Lists" | "Favorites" | "Profile"): Promise<void> {
     const back = this.button("Back");
     if ((await back.count()) > 0) {
       await back.click();
       await expect(back).toHaveCount(0);
     }
-    await this.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+    const area = name === "Profile" ? this.page : this.page.getByRole("navigation", { name: "Main" });
+    await area.getByRole("link", { name, exact: true }).click();
   }
 
   async signOut(): Promise<void> {

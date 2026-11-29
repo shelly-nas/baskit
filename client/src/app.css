@@ -55,42 +55,118 @@
 .page {
   max-width: 640px;
   margin: 0 auto;
-  padding: calc(24px + env(safe-area-inset-top)) 16px calc(128px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(128px + env(safe-area-inset-bottom));
 }
 @media (min-width: 600px) {
   .page { padding-left: 24px; padding-right: 24px; }
 }
 .page-header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+/* The title sits beside the top bar buttons: same height, room on the right. */
+.page-header h1 { min-height: 44px; display: flex; align-items: center; padding-right: 104px; transition: opacity 0.2s ease; }
+/* The open search field takes the title's place. */
+.is-searching .page-header h1 { opacity: 0; }
 .page-skeleton { height: 160px; border-radius: 12px; margin-top: 64px; }
 .splash { min-height: 100dvh; }
 
-/* ---- Dock: tab bar plus search ---- */
-.dock {
+/* ---- Top bar: search and profile, small glass buttons at the top right ---- */
+.topbar {
   position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
   left: 0;
   right: 0;
-  bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 20;
   display: flex;
-  gap: 12px;
-  align-items: center;
-  max-width: 480px;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 640px;
   margin: 0 auto;
   padding: 0 16px;
-  --dock-height: 64px;
-  transition: transform 0.3s var(--ease-out);
+  pointer-events: none;
 }
-.dock.is-compact { --dock-height: 52px; }
+.topbar > * { pointer-events: auto; }
+@media (min-width: 600px) {
+  .topbar { padding: 0 24px; }
+}
+.topbar-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s var(--spring), color var(--duration) ease;
+}
+.topbar-button:active { transform: scale(0.9); }
+.topbar-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
+.topbar-profile { color: var(--primary); }
+.topbar-profile.active { background: var(--primary-soft); }
 
-.tabbar {
+.topbar-search {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 4px 0 16px;
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  transform-origin: right center;
+  animation: glass-expand 0.45s var(--spring);
+}
+.topbar-search:focus-within { border-color: var(--focus); }
+.topbar-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+  outline: none;
+}
+.topbar-search-input::placeholder { color: var(--text-muted); }
+.topbar-search-input::-webkit-search-cancel-button { display: none; }
+.topbar-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.topbar-search-clear:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+
+/* ---- Tab bar: floating at the bottom ---- */
+.tabbar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 20;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  height: var(--dock-height);
+  max-width: 400px;
+  height: 64px;
+  margin: 0 auto;
   padding: 4px;
   border-radius: var(--radius-full);
-  transition: height 0.3s var(--spring);
+  transition: height 0.3s var(--spring), max-width 0.3s var(--spring);
 }
+.tabbar.is-compact { height: 52px; max-width: 280px; }
 .tabbar-indicator {
   position: absolute;
   top: 4px;
@@ -126,78 +202,12 @@
 .tabbar-label { transition: opacity 0.2s ease, max-height 0.3s var(--spring); max-height: 16px; overflow: hidden; }
 .is-compact .tabbar-label { opacity: 0; max-height: 0; }
 
-.dock-search-button,
-.dock-collapsed {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--dock-height);
-  height: var(--dock-height);
-  padding: 0;
-  border-radius: var(--radius-full);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: width 0.3s var(--spring), height 0.3s var(--spring), transform 0.2s var(--spring);
-}
-.dock-collapsed { color: var(--primary); animation: glass-pop 0.4s var(--spring); }
-.dock-search-button:active,
-.dock-collapsed:active { transform: scale(0.92); }
-.dock-search-button:focus-visible,
-.dock-collapsed:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
-
-.dock-search {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--dock-height);
-  padding: 0 8px 0 20px;
-  border-radius: var(--radius-full);
-  color: var(--text-muted);
-  transform-origin: right center;
-  animation: glass-expand 0.45s var(--spring);
-}
-.dock-search:focus-within { border-color: var(--focus); }
-.dock-search-input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 16px;
-  outline: none;
-}
-.dock-search-input::placeholder { color: var(--text-muted); }
-.dock-search-input::-webkit-search-cancel-button { display: none; }
-.dock-search-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.dock-search-clear:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
-
 @keyframes glass-expand {
-  from { transform: scaleX(0.25); opacity: 0.4; }
+  from { transform: scaleX(0.2); opacity: 0.4; }
   to { transform: none; opacity: 1; }
 }
-@keyframes glass-pop {
-  from { transform: scale(0.6); }
-  to { transform: none; }
-}
 
-/* Toasts sit above the dock. */
+/* Toasts sit above the tab bar. */
 .toast-region { bottom: calc(104px + env(safe-area-inset-bottom)); }
 
 /* ---- Sign in ---- */

@@ -118,14 +118,25 @@ describe("the tab bar", () => {
     await userEvent.click(within(nav).getByRole("link", { name: "Lists" }));
     expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Lists" })).toHaveAttribute("aria-current", "page");
-    await userEvent.click(within(nav).getByRole("link", { name: "Profile" }));
+    await userEvent.click(within(nav).getByRole("link", { name: "Favorites" }));
+    expect(await screen.findByRole("heading", { name: "Favorites" })).toBeInTheDocument();
+  });
+
+  it("opens the profile from the button at the top", async () => {
+    open();
+    const profile = await screen.findByRole("link", { name: "Profile" });
+    expect(profile).toHaveTextContent("AD");
+    await userEvent.click(profile);
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
+    expect(profile).toHaveAttribute("aria-current", "page");
+    // No tab is current on the profile, so the tab bar shows no selection.
+    expect(screen.getByRole("navigation", { name: "Main" }).querySelector(".tabbar-indicator")).toBeNull();
   });
 
   it("opens the search field and searches", async () => {
     open("/lists");
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
-    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
     const field = screen.getByRole("searchbox", { name: "Search products" });
     expect(field).toHaveFocus();
     await userEvent.type(field, "melk");
@@ -144,20 +155,21 @@ describe("the tab bar", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("closes the search field with the tab button or Escape", async () => {
+  it("closes the search field with the close button or Escape", async () => {
     open("/lists");
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
     await userEvent.click(screen.getByRole("button", { name: "Close search" }));
-    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Search" }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Profile" })).toBeInTheDocument();
   });
 
   it("becomes compact while scrolling down", async () => {
     const { container } = open();
     await screen.findByRole("navigation", { name: "Main" });
-    const dock = container.querySelector(".dock")!;
+    const dock = container.querySelector(".tabbar")!;
     const scrollTo = (y: number) => {
       Object.defineProperty(window, "scrollY", { value: y, configurable: true });
       window.dispatchEvent(new Event("scroll"));
