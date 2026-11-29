@@ -1,19 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 
-const ToastContext = createContext<(message: string) => void>(() => {});
+export type ToastAction = { label: string; onClick(): void };
+type Show = (message: string, action?: ToastAction) => void;
 
-/** Show a short confirmation at the bottom of the screen ("Name changed"). */
+const ToastContext = createContext<Show>(() => {});
+
+/** Show a short confirmation at the bottom of the screen ("Name changed"), optionally with "Undo". */
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; action?: ToastAction } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const show = useCallback((text: string) => {
+  const show = useCallback<Show>((message, action) => {
     clearTimeout(timer.current);
-    setMessage(text);
-    timer.current = setTimeout(() => setMessage(null), 2400);
+    setToast({ message, action });
+    // A toast with an action stays longer, so there is time to tap it.
+    timer.current = setTimeout(() => setToast(null), action ? 6000 : 2400);
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -22,10 +26,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <div className="toast-region" role="status" aria-live="polite">
-        {message && (
+        {toast && (
           <div className="toast">
             <Icon name="check" size={20} />
-            {message}
+            {toast.message}
+            {toast.action && (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  clearTimeout(timer.current);
+                  setToast(null);
+                  toast.action!.onClick();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>

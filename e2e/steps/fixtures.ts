@@ -134,12 +134,12 @@ export class Baskit {
   }
 
   /**
-   * A card on the Lists tab. Its label starts with the list name, then
-   * "<done>/<total> items completed".
+   * A card on the Lists tab: a link whose label starts with the list name,
+   * then "<done>/<total> items completed" and who shares it.
    */
   listCard(name: string, details = "") {
     const label = new RegExp(`^${escape(name)}\\b${details}`);
-    return this.page.getByRole("group", { name: label }).or(this.page.getByRole("button", { name: label })).first();
+    return this.page.getByRole("link", { name: label }).first();
   }
 
   async openList(name: string): Promise<void> {

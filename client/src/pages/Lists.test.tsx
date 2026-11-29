@@ -1,0 +1,111 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "../App";
+import { REFRESH_MS } from "../lists/ListsContext";
+import { fakeBackend, item, list } from "../test/backend";
+
+function open(path: string) {
+  window.history.pushState({}, "", path);
+  return render(<App />);
+}
+
+describe("lists overview", () => {
+  it("shows the lists with progress and who shares them", async () => {
+    fakeBackend({
+      lists: [
+        list("Weekend", [item("Coffee", { is_completed: true }), item("Bread")]),
+        list("Household", [], {
+          role: "editor",
+          owner: { id: "u2", display_name: "Bram", email: "bram@baskit.demo" },
+        }),
+        list("Party", [item("Chips")], {
+          members: [
+            { id: "u2", display_name: "Bram", email: "b@x" },
+            { id: "u3", display_name: "Cees", email: "c@x" },
+          ],
+        }),
+      ],
+    });
+    open("/lists");
+    expect(await screen.findByRole("link", { name: "Weekend, 1/2 items completed" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Household, 0/0 items completed, Shared by Bram" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Party, 0/1 item completed, Shared with 2 people" })).toBeInTheDocument();
+  });
+
+  it("invites to create the first list and opens it", async () => {
+    fakeBackend();
+    open("/lists");
+    expect(await screen.findByRole("heading", { name: "No lists yet" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "New list" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Give the list a name");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Weekend");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("heading", { name: "Weekend", level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toMatch(/^\/lists\/[0-9a-f-]{36}$/);
+  });
+
+  it("explains when the lists cannot be loaded, and tries again", async () => {
+    const { fetch } = fakeBackend({ fail: { "GET lists": [500, "Internal server error"] } });
+    open("/lists");
+    expect(await screen.findByRole("heading", { name: "Couldn't load your lists" })).toBeInTheDocument();
+    fetch.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(fetch).toHaveBeenCalledWith("/api/lists", expect.anything());
+  });
+
+  it("fetches the lists again while the app is in view", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
+    open("/lists");
+    await screen.findByRole("link", { name: /^Weekend/ });
+    state.lists[0].items.push(item("Milk"));
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+    expect(await screen.findByRole("link", { name: "Weekend, 0/2 items completed" })).toBeInTheDocument();
+    // Coming back to the app fetches at once.
+    state.lists[0].items.push(item("Tea"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await screen.findByRole("link", { name: "Weekend, 0/3 items completed" })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+});
+
+describe("favorites tab", () => {
+  it("adds and removes favorites", async () => {
+    fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }] });
+    open("/favorites");
+    expect(await screen.findByText("Milk")).toBeInTheDocument();
+    const field = screen.getByRole("textbox", { name: "Add a favorite" });
+    await userEvent.type(field, "Coffee{Enter}");
+    expect(await screen.findByText("Coffee")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+    await userEvent.type(field, "milk{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("milk is already a favorite");
+    await userEvent.click(screen.getByRole("button", { name: "Remove Milk from favorites" }));
+    await waitFor(() => expect(screen.queryByText("Milk")).not.toBeInTheDocument());
+  });
+
+  it("invites to add the first favorite", async () => {
+    fakeBackend();
+    open("/favorites");
+    expect(await screen.findByRole("heading", { name: "No favorites yet" })).toBeInTheDocument();
+  });
+
+  it("shows why favorites cannot be loaded", async () => {
+    fakeBackend({ fail: { "GET favorites": [500, "Internal server error"] } });
+    open("/favorites");
+    expect(await screen.findByText("Internal server error")).toBeInTheDocument();
+  });
+
+  it("puts a removed favorite back when the server refuses", async () => {
+    fakeBackend({
+      favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }],
+      fail: { "DELETE favorites/f1": [500, "Try again later"] },
+    });
+    open("/favorites");
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Milk from favorites" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Try again later");
+    expect(await screen.findByText("Milk")).toBeInTheDocument();
+  });
+});

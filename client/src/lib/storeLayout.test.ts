@@ -1,0 +1,41 @@
+import { groupByShop, sectionOf } from "./storeLayout";
+
+const section = (name: string, category: string | null = null) => sectionOf({ name, category });
+
+describe("shop layout", () => {
+  it("finds the section from words in the name", () => {
+    expect(section("Appels")).toBe("produce");
+    expect(section("Volkorenbrood")).toBe("bakery");
+    expect(section("Kipfilet")).toBe("meatAndFish");
+    expect(section("Wc-papier")).toBe("household");
+    expect(section("Filet americain")).toBe("cheeseAndCuts");
+    expect(section("Something else")).toBe("other");
+  });
+
+  it("lets the longest word win", () => {
+    expect(section("Melkchocolade")).toBe("sweets");
+  });
+
+  it("does not match a short word inside another", () => {
+    // "ui" is in "fruit", but only counts as a whole word.
+    expect(section("Fruitsap")).toBe("produce");
+    expect(section("Rode ui")).toBe("produce");
+  });
+
+  it("prefers the supermarket category", () => {
+    expect(section("Lekker", "Zuivel, eieren")).toBe("dairy");
+    expect(section("Appels", "Onbekend")).toBe("produce");
+  });
+
+  it("groups items in shop order and leaves out empty sections", () => {
+    const groups = groupByShop([
+      { name: "Wc-papier", category: null },
+      { name: "Appels", category: null },
+      { name: "Peren", category: null },
+    ]);
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.name)])).toEqual([
+      ["Vegetables and fruit", ["Appels", "Peren"]],
+      ["Household", ["Wc-papier"]],
+    ]);
+  });
+});

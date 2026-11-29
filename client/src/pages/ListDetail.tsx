@@ -1,0 +1,469 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { FormDialog } from "../components/FormDialog";
+import { Icon } from "../components/Icon";
+import { Menu, type MenuItem } from "../components/Menu";
+import { Sheet } from "../components/Sheet";
+import { useToast } from "../components/Toast";
+import { api } from "../lib/api";
+import * as storage from "../lib/storage";
+import { groupByShop } from "../lib/storeLayout";
+import { useFavorites } from "../lists/FavoritesContext";
+import { useLists } from "../lists/ListsContext";
+import { sharedLabel, type ListItem, type ShoppingList } from "../lists/types";
+
+/** The Flutter app's key, so the choice carries over. */
+const SORT_KEY = "baskit.lists.sort_by_layout";
+
+type Dialog = "rename" | "share" | "delete" | "leave" | { item: ListItem } | null;
+
+export default function ListDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const lists = useLists();
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [byShop, setByShop] = useState(() => storage.read(SORT_KEY) !== "false");
+
+  const list = lists.lists?.find((l) => l.id === id);
+  const back = (
+    <button
+      type="button"
+      className="glass topbar-button back-button"
+      aria-label="Back"
+      onClick={() => navigate("/lists")}
+    >
+      <Icon name="back" size={20} />
+    </button>
+  );
+
+  if (!list) {
+    return (
+      <>
+        <div className="detail-head">{back}</div>
+        {lists.lists === null ? (
+          <div className="skel list-card-skeleton" aria-busy="true" />
+        ) : (
+          <section className="empty card">
+            <h1 className="t-heading">This list no longer exists</h1>
+            <p className="t-small">It may have been deleted, or the owner stopped sharing it with you.</p>
+          </section>
+        )}
+      </>
+    );
+  }
+
+  /** Run a change; show the server's message when it fails. */
+  const run = (action: Promise<unknown>) => action.catch((e: Error) => toast(e.message));
+
+  const open = list.items.filter((i) => !i.is_completed);
+  const done = list.items.filter((i) => i.is_completed);
+  const shared = sharedLabel(list);
+  const owner = list.role === "owner";
+
+  function checkOff(item: ListItem) {
+    void run(lists.updateItem(list!.id, item.id, { is_completed: true }));
+    toast(`Checked off ${item.name}`, {
+      label: "Undo",
+      onClick: () => void run(lists.updateItem(list!.id, item.id, { is_completed: false })),
+    });
+  }
+
+  function sortByShop(value: boolean) {
+    setByShop(value);
+    storage.write(SORT_KEY, String(value));
+  }
+
+  const menu: MenuItem[] = [
+    { label: "Rename", onSelect: () => setDialog("rename") },
+    { label: "Share", onSelect: () => setDialog("share") },
+    byShop
+      ? { label: "Sort as added", onSelect: () => sortByShop(false) }
+      : { label: "Sort by shop layout", onSelect: () => sortByShop(true) },
+    ...(done.length > 0
+      ? [{ label: "Remove completed items", onSelect: () => void run(lists.removeCompleted(list.id)) }]
+      : []),
+    owner
+      ? { label: "Delete list", danger: true, onSelect: () => setDialog("delete") }
+      : { label: "Leave list", danger: true, onSelect: () => setDialog("leave") },
+  ];
+
+  const row = (item: ListItem) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      onToggle={() =>
+        item.is_completed ? run(lists.updateItem(list.id, item.id, { is_completed: false })) : checkOff(item)
+      }
+      onOpen={() => setDialog({ item })}
+    />
+  );
+
+  return (
+    <>
+      <div className="detail-head">
+        {back}
+        <div className="detail-actions">
+          <button
+            type="button"
+            className="glass topbar-button"
+            aria-label="Share list"
+            onClick={() => setDialog("share")}
+          >
+            <Icon name="share" size={20} />
+          </button>
+          <Menu label="List options" items={menu} />
+        </div>
+      </div>
+
+      <header className="page-header detail-header">
+        <h1 className="t-title">{list.name}</h1>
+        {shared && <p className="t-small">{shared}</p>}
+      </header>
+
+      <AddItem list={list} onAdd={(name) => run(lists.addItem(list.id, name))} />
+      <FavoritesBar list={list} onAdd={(name) => run(lists.addItem(list.id, name))} />
+
+      {open.length === 0 && done.length === 0 && (
+        <p className="t-small list-empty">This list is empty. Type an item above, or tap a favorite.</p>
+      )}
+
+      {byShop
+        ? groupByShop(open).map((group) => (
+            <section key={group.section} className="item-section" aria-label={group.label}>
+              <h2 className="t-label">{group.label}</h2>
+              <div className="card item-list">{group.items.map(row)}</div>
+            </section>
+          ))
+        : open.length > 0 && <div className="card item-list item-section">{open.map(row)}</div>}
+
+      {done.length > 0 && (
+        <section className="item-section" aria-label="Completed">
+          <h2 className="t-label">Completed ({done.length})</h2>
+          <div className="card item-list is-done">{done.map(row)}</div>
+        </section>
+      )}
+
+      {dialog === "rename" && (
+        <FormDialog
+          title="Rename list"
+          fields={[{ name: "name", label: "Name", value: list.name }]}
+          confirmLabel="Save"
+          onCancel={() => setDialog(null)}
+          onConfirm={async ({ name }) => {
+            if (!name.trim()) throw new Error("Give the list a name, like Weekend");
+            await lists.renameList(list.id, name.trim());
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog === "delete" && (
+        <FormDialog
+          title="Delete list"
+          description={`Delete "${list.name}" and all its items? This cannot be undone.`}
+          fields={[]}
+          confirmLabel="Delete"
+          danger
+          onCancel={() => setDialog(null)}
+          onConfirm={async () => {
+            await lists.deleteList(list.id);
+            navigate("/lists");
+          }}
+        />
+      )}
+      {dialog === "leave" && (
+        <FormDialog
+          title="Leave list"
+          description={`Stop seeing "${list.name}"? ${list.owner.display_name} can share it with you again.`}
+          fields={[]}
+          confirmLabel="Leave"
+          danger
+          onCancel={() => setDialog(null)}
+          onConfirm={async () => {
+            await lists.removeMember(list.id, "me");
+            navigate("/lists");
+          }}
+        />
+      )}
+      {dialog === "share" && <ShareSheet list={list} onClose={() => setDialog(null)} />}
+      {dialog && typeof dialog === "object" && (
+        <ItemSheet
+          list={list}
+          item={list.items.find((i) => i.id === dialog.item.id) ?? dialog.item}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function ItemRow({ item, onToggle, onOpen }: { item: ListItem; onToggle(): void; onOpen(): void }) {
+  return (
+    <div role="group" aria-label={item.name} className="item-row">
+      <label className="item-check">
+        <input
+          type="checkbox"
+          checked={item.is_completed}
+          aria-label={item.is_completed ? "Mark as not done" : "Mark as done"}
+          onChange={onToggle}
+        />
+      </label>
+      <button type="button" className="item-name" aria-label={`Open ${item.name}`} onClick={onOpen}>
+        <span>{item.name}</span>
+        {item.quantity && <span className="item-quantity">{item.quantity}</span>}
+      </button>
+    </div>
+  );
+}
+
+/** The field to add an item, with the user's earlier items as suggestions. */
+function AddItem({ list, onAdd }: { list: ShoppingList; onAdd(name: string): void }) {
+  const [text, setText] = useState("");
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+
+  useEffect(() => {
+    const q = text.trim();
+    if (!q) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api<{ name: string }[]>("GET", `items/suggestions?q=${encodeURIComponent(q)}&limit=6`)
+        .then((rows) => !cancelled && setSuggestions(rows.map((r) => r.name)))
+        .catch(() => !cancelled && setSuggestions([]));
+    }, 200);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [text]);
+
+  const onList = new Set(list.items.filter((i) => !i.is_completed).map((i) => i.name.toLowerCase()));
+  const shown = suggestions.filter((name) => !onList.has(name.toLowerCase()));
+
+  function add(name: string) {
+    const value = name.trim();
+    if (!value) return;
+    onAdd(value);
+    setText("");
+    setSuggestions([]);
+  }
+
+  return (
+    <div className="add-item">
+      <form
+        className="add-item-form"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          add(text);
+        }}
+      >
+        <input
+          className="input"
+          aria-label="Add an item"
+          placeholder="Add an item"
+          enterKeyHint="done"
+          autoComplete="off"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <button type="submit" className="btn btn-primary icon-btn" aria-label="Add" disabled={!text.trim()}>
+          <Icon name="plus" size={20} />
+        </button>
+      </form>
+      {shown.length > 0 && (
+        <div className="chip-row" aria-label="Suggestions">
+          {shown.map((name) => (
+            <button key={name} type="button" className="chip chip-sm" onClick={() => add(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The favorites, one tap onto the list. */
+function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string): void }) {
+  const { favorites } = useFavorites();
+  const toast = useToast();
+  if (!favorites?.length) return null;
+  const onList = new Set(list.items.filter((i) => !i.is_completed).map((i) => i.name.toLowerCase()));
+  return (
+    <section className="favorites-bar" aria-label="Favorites">
+      <h2 className="t-label">Favorites</h2>
+      <div className="chip-row">
+        {favorites.map((favorite) => {
+          const there = onList.has(favorite.name.toLowerCase());
+          return (
+            <button
+              key={favorite.id}
+              type="button"
+              className={`chip chip-sm${there ? " is-active" : ""}`}
+              aria-label={`Add ${favorite.name}`}
+              onClick={() => (there ? toast(`${favorite.name} is already on the list`) : onAdd(favorite.name))}
+            >
+              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} />}
+              {favorite.name}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ItemSheet({ list, item, onClose }: { list: ShoppingList; item: ListItem; onClose(): void }) {
+  const lists = useLists();
+  const favorites = useFavorites();
+  const toast = useToast();
+  const [quantity, setQuantity] = useState(item.quantity ?? "");
+  const favorite = favorites.isFavorite(item.name);
+
+  const act = (action: Promise<unknown>, done?: string) =>
+    action.then(
+      () => done && toast(done),
+      (e: Error) => toast(e.message),
+    );
+
+  return (
+    <Sheet title={item.name} onClose={onClose}>
+      <form
+        className="quantity-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void act(lists.updateItem(list.id, item.id, { quantity: quantity.trim() || null }));
+          onClose();
+        }}
+      >
+        <label className="field">
+          <span className="field-label">Quantity</span>
+          <input
+            className="input"
+            placeholder="For example 2 or 500 g"
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+          />
+        </label>
+        <button type="submit" className="btn btn-secondary">
+          Save
+        </button>
+      </form>
+      <div className="sheet-actions">
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            void act(
+              favorite ? favorites.removeByName(item.name) : favorites.add(item.name),
+              favorite ? `Removed ${item.name} from favorites` : `Added ${item.name} to favorites`,
+            );
+            onClose();
+          }}
+        >
+          <Icon name="star" size={16} />
+          {favorite ? "Remove from favorites" : "Add to favorites"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={() => {
+            void act(lists.removeItem(list.id, item.id));
+            onClose();
+          }}
+        >
+          Remove from list
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function ShareSheet({ list, onClose }: { list: ShoppingList; onClose(): void }) {
+  const lists = useLists();
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const owner = list.role === "owner";
+
+  async function share(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await lists.share(list.id, email.trim());
+      setEmail("");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Sheet title={`Share "${list.name}"`} onClose={onClose}>
+      <p className="t-small">People you share with can add, check off and remove items. They need a Baskit account.</p>
+      {owner ? (
+        <form className="share-form" onSubmit={share}>
+          <label className="field">
+            <span className="field-label">Email address</span>
+            <input
+              className={`input${error ? " is-error" : ""}`}
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          {error && (
+            <p className="field-error" role="alert">
+              <Icon name="alert" size={16} />
+              {error}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
+            {busy && <span className="spinner" aria-hidden="true" />}
+            Share
+          </button>
+        </form>
+      ) : (
+        <p className="t-small">Only {list.owner.display_name} can share this list with others.</p>
+      )}
+      <ul className="members">
+        <li className="member">
+          <span className="avatar" aria-hidden="true">
+            {list.owner.display_name[0]?.toUpperCase()}
+          </span>
+          <span className="member-who">
+            <span>{list.owner.display_name}</span>
+            <span className="t-small">Owner</span>
+          </span>
+        </li>
+        {list.members.map((member) => (
+          <li key={member.id} className="member">
+            <span className="avatar" aria-hidden="true">
+              {member.display_name[0]?.toUpperCase()}
+            </span>
+            <span className="member-who">
+              <span>{member.display_name}</span>
+              <span className="t-small">{member.email}</span>
+            </span>
+            {owner && (
+              <button
+                type="button"
+                className="btn btn-quiet icon-btn"
+                aria-label={`Stop sharing with ${member.display_name}`}
+                onClick={() => void lists.removeMember(list.id, member.id).catch((e: Error) => toast(e.message))}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}

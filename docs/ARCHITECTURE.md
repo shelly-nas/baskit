@@ -10,8 +10,8 @@ production keeps the Flutter app in `lib/` until the React app does everything (
 Features move over step by step; the E2E features not yet in it are tagged `@pending-rebuild`.
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
-  `pages/SignIn.tsx`; signed in the `shell/Shell.tsx` frame with the lazy pages `Offers`, `Lists`,
-  `Favorites`, `Profile`.
+  `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
+  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Favorites`, `Profile`.
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
@@ -19,12 +19,21 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
   (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.
+- `lists/ListsContext.tsx`: the lists (`GET /api/lists`), fetched again every 10 s while the app is in
+  view and on coming back (FR-003); changes show at once and are sent with client-made ids (`lib/uuid.ts`,
+  works on plain http); a refused change reloads the lists. Adding a checked-off item's name puts it back.
+  `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
+- `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
+  added, choice under the Flutter app's key `baskit.lists.sort_by_layout`), check off with Undo (toast
+  action), suggestions from the item history (`/api/items/suggestions`), the favorites as one-tap chips,
+  an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
   `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.
 - Styles: `tokens.css` and `components.css` (shelly-nas design guidelines), `app.css` (Liquid Glass and screens).
 - `public/flutter_service_worker.js` replaces a service worker the Flutter app may have left.
-- Tests: Vitest + Testing Library (`npm test`, at least 80% coverage), with a fake server in `src/test/api.ts`.
+- Tests: Vitest + Testing Library (`npm test`, at least 80% coverage), with fake servers in `src/test/api.ts`
+  (fixed replies) and `src/test/backend.ts` (lists and favorites kept in memory, for whole flows).
 - Image: `client/Dockerfile` (Vite build + nginx, `client/deploy/nginx.conf.template`, same proxying as `deploy/`).
 
 ## App (`lib/`)

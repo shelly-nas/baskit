@@ -26,6 +26,8 @@ export function Shell() {
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
+  // A list has its own buttons at the top (back, share, options).
+  const ownTopBar = /^\/lists\/./.test(location.pathname);
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -35,10 +37,10 @@ export function Shell() {
   useEffect(() => {
     if (previous.current === active) return;
     previous.current = active;
-    indicator.current?.animate?.(
-      [{ scale: "1 1" }, { scale: "1.25 0.88", offset: 0.4 }, { scale: "1 1" }],
-      { duration: 420, easing: "ease-out" },
-    );
+    indicator.current?.animate?.([{ scale: "1 1" }, { scale: "1.25 0.88", offset: 0.4 }, { scale: "1 1" }], {
+      duration: 420,
+      easing: "ease-out",
+    });
   }, [active]);
 
   useEffect(() => {
@@ -59,43 +61,55 @@ export function Shell() {
 
   return (
     <div className={`app${searching ? " is-searching" : ""}`}>
-      <div
-        className={`topbar${searching ? " is-searching" : ""}`}
-        onKeyDown={(event) => event.key === "Escape" && closeSearch()}
-      >
-        {searching ? (
-          <>
-            <form className="glass topbar-search" role="search" onSubmit={submit}>
-              <Icon name="search" size={18} />
-              <input
-                ref={input}
-                className="topbar-search-input"
-                type="search"
-                enterKeyHint="search"
-                aria-label="Search products"
-                placeholder="Search products"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-              {query && (
-                <button type="button" className="topbar-search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
-                  <Icon name="close" size={16} />
-                </button>
-              )}
-            </form>
-            <button type="button" className="glass topbar-button" aria-label="Close search" onClick={closeSearch}>
-              <Icon name="close" size={20} />
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="glass topbar-button" aria-label="Search" onClick={() => setSearching(true)}>
-              <Icon name="search" size={20} />
-            </button>
-            <ProfileButton />
-          </>
-        )}
-      </div>
+      {!ownTopBar && (
+        <div
+          className={`topbar${searching ? " is-searching" : ""}`}
+          onKeyDown={(event) => event.key === "Escape" && closeSearch()}
+        >
+          {searching ? (
+            <>
+              <form className="glass topbar-search" role="search" onSubmit={submit}>
+                <Icon name="search" size={18} />
+                <input
+                  ref={input}
+                  className="topbar-search-input"
+                  type="search"
+                  enterKeyHint="search"
+                  aria-label="Search products"
+                  placeholder="Search products"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="topbar-search-clear"
+                    aria-label="Clear search"
+                    onClick={() => setQuery("")}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                )}
+              </form>
+              <button type="button" className="glass topbar-button" aria-label="Close search" onClick={closeSearch}>
+                <Icon name="close" size={20} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="glass topbar-button"
+                aria-label="Search"
+                onClick={() => setSearching(true)}
+              >
+                <Icon name="search" size={20} />
+              </button>
+              <ProfileButton />
+            </>
+          )}
+        </div>
+      )}
 
       <main className="page">
         <Suspense fallback={<div className="page-skeleton skel" aria-busy="true" />}>

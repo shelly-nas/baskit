@@ -1,4 +1,4 @@
-@pending-rebuild @FR-003
+@FR-003
 Feature: Sharing a list
   A list can be shared with another Baskit account, for example someone in
   the same household.

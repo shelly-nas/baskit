@@ -1,4 +1,4 @@
-@pending-rebuild @FR-006
+@FR-006
 Feature: In the shop
   The open items of a list are grouped in the order of a walk through the
   shop, and a wrong tap is easy to undo.
