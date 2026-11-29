@@ -17,6 +17,29 @@ export function item(name: string, extra: Partial<ListItem> = {}): ListItem {
   };
 }
 
+/** A raw search item: on offer with a discount, else at its regular price. */
+export function rawOffer(name: string, onOffer = true, extra: Record<string, unknown> = {}) {
+  return {
+    id: name.length,
+    name,
+    category: "Zuivel",
+    supermarket: { key: "albert-heijn", name: "Albert Heijn" },
+    productUrl: "https://www.ah.nl/p",
+    price: 2.49,
+    discount: onOffer
+      ? {
+          originalPrice: 2.49,
+          discountPrice: 1.99,
+          unitPrice: "€1,99 per liter",
+          specialDiscount: "2e halve prijs | Alle melk",
+          discountPercentage: 20,
+          expireDate: "2099-01-01T00:00:00Z",
+        }
+      : null,
+    ...extra,
+  };
+}
+
 export function list(name: string, items: ListItem[] = [], extra: Partial<ShoppingList> = {}): ShoppingList {
   return {
     id: `l-${name}`,
@@ -36,6 +59,10 @@ type Options = {
   lists?: ShoppingList[];
   favorites?: Favorite[];
   suggestions?: string[];
+  /** Raw search items of the supermarket-scraper API. */
+  offers?: unknown[];
+  /** The answer of POST discounts/compare. */
+  comparison?: unknown;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
   fail?: Record<string, [number, string]>;
 };
@@ -84,7 +111,7 @@ export function fakeBackend(options: Options = {}) {
       }
     }
     if ((m = path.match(/^lists\/([^/]+)\/items$/)) && method === "POST") {
-      const added = item(body.name, { id: body.id });
+      const added = item(body.name, { id: body.id, category: body.category ?? null, offer: body.offer ?? null });
       find(m[1])!.items.push(added);
       return reply(201, added);
     }
@@ -112,6 +139,24 @@ export function fakeBackend(options: Options = {}) {
       else l.members = l.members.filter((u) => u.id !== m![2]);
       return reply(204);
     }
+    if (path.startsWith("discounts/search")) {
+      const params = new URLSearchParams(path.split("?")[1]);
+      const q = (params.get("q") ?? "").toLowerCase();
+      const all = (options.offers ?? []) as { name: string; discount?: unknown }[];
+      const matching = all.filter(
+        (o) => o.name.toLowerCase().includes(q) && (params.get("scope") === "all" || o.discount),
+      );
+      const offset = Number(params.get("offset") ?? 0);
+      const limit = Number(params.get("limit") ?? 25);
+      return reply(200, { items: matching.slice(offset, offset + limit), total: matching.length, offset });
+    }
+    if (path === "discounts/supermarkets")
+      return reply(200, [
+        { key: "albert-heijn", name: "Albert Heijn" },
+        { key: "jumbo", name: "Jumbo" },
+      ]);
+    if (path.startsWith("discounts/categories")) return reply(200, [{ name: "Zuivel", count: 3 }]);
+    if (path === "discounts/compare") return reply(200, options.comparison);
     if (path.startsWith("items/suggestions")) {
       const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();
       return reply(

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
-import { fakeBackend, item, list } from "../test/backend";
+import { fakeBackend, item, list, rawOffer } from "../test/backend";
 
 function open(path: string) {
   window.history.pushState({}, "", path);
@@ -242,5 +242,29 @@ describe("a list", () => {
     fakeBackend({ lists: [] });
     open("/lists/l-Gone");
     expect(await screen.findByRole("heading", { name: "This list no longer exists" })).toBeInTheDocument();
+  });
+});
+
+describe("offers in a list", () => {
+  it("suggests offers while typing and adds one with its price", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend")], offers: [rawOffer("Halfvolle melk")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "melk");
+    const offers = await screen.findByLabelText("On offer");
+    await userEvent.click(within(offers).getByRole("button", { name: "Add Halfvolle melk from Albert Heijn, €1,99" }));
+    const added = row("Halfvolle melk");
+    expect(within(added).getByText("Albert Heijn €1,99")).toBeInTheDocument();
+    expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
+    await waitFor(() => expect(state.lists[0].items[0].category).toBe("Zuivel"));
+  });
+
+  it("opens the price comparison from the menu", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Melk")])], comparison: { itemCount: 1, supermarkets: [] } });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Compare prices" }));
+    expect(await heading("Compare prices")).toBeInTheDocument();
   });
 });

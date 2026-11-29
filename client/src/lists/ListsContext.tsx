@@ -14,8 +14,11 @@ type ListsState = {
   createList(name: string): Promise<ShoppingList>;
   renameList(listId: string, name: string): Promise<void>;
   deleteList(listId: string): Promise<void>;
-  /** Adds an item; a checked-off item with the same name is put back instead. */
-  addItem(listId: string, name: string): Promise<void>;
+  /**
+   * Adds an item; a checked-off item with the same name is put back instead,
+   * unless the item comes from an offer (it carries that offer).
+   */
+  addItem(listId: string, name: string, extra?: Pick<ListItem, "category" | "offer">): Promise<void>;
   updateItem(
     listId: string,
     itemId: string,
@@ -126,22 +129,22 @@ export function ListsProvider({ children }: { children: ReactNode }) {
           (all) => all.filter((list) => list.id !== listId),
           () => api("DELETE", `lists/${listId}`),
         ),
-      addItem(listId, name) {
+      addItem(listId, name, extra) {
         const list = current.current?.find((l) => l.id === listId);
         const done = list?.items.find((i) => i.is_completed && i.name.toLowerCase() === name.toLowerCase());
-        if (done) return updateItem(listId, done.id, { is_completed: false });
+        if (done && !extra?.offer) return updateItem(listId, done.id, { is_completed: false });
         const item: ListItem = {
           id: uuid(),
           name,
           quantity: null,
-          category: null,
+          category: extra?.category ?? null,
           is_completed: false,
-          offer: null,
+          offer: extra?.offer ?? null,
           created_at: new Date().toISOString(),
         };
         return change(
           mapList(listId, (l) => ({ ...l, items: [...l.items, item] })),
-          () => api("POST", `lists/${listId}/items`, { id: item.id, name }),
+          () => api("POST", `lists/${listId}/items`, { id: item.id, name, ...extra }),
         );
       },
       updateItem,

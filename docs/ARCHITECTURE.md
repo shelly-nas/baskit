@@ -11,7 +11,8 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
   `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
-  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Favorites`, `Profile`.
+  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Compare`
+  (`/lists/:id/compare`), `Favorites`, `Profile`.
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
@@ -27,6 +28,12 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
   added, choice under the Flutter app's key `baskit.lists.sort_by_layout`), check off with Undo (toast
   action), suggestions from the item history (`/api/items/suggestions`), the favorites as one-tap chips,
   an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
+- `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
+  Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, categories,
+  compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
+  (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the best match on
+  offer, kept 30 min, FR-010). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
+  `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
   `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.

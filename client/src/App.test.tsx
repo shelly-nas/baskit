@@ -143,7 +143,7 @@ describe("the tab bar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(field).toHaveValue("");
     await userEvent.type(field, " melk {Enter}");
-    expect(await screen.findByRole("heading", { name: 'Searching for "melk"' })).toBeInTheDocument();
+    expect(await screen.findByText('Results for "melk"')).toBeInTheDocument();
     expect(window.location.search).toBe("?q=melk");
   });
 

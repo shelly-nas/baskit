@@ -7,9 +7,21 @@ export type ListItem = {
   quantity: string | null;
   category: string | null;
   is_completed: boolean;
-  offer: unknown;
+  /** A snapshot of the offer the item was added from. */
+  offer: OfferSnapshot | null;
   created_at: string;
   updated_at?: string;
+};
+
+/** The offer an item was added from, as stored on the server (the Flutter app's shape). */
+export type OfferSnapshot = {
+  product_id: number;
+  supermarket_key: string;
+  supermarket_name: string;
+  price: number;
+  original_price: number | null;
+  special_discount: string | null;
+  expire_date: string | null;
 };
 
 export type ShoppingList = {
