@@ -39,14 +39,16 @@ jobs:
               if (pct < 80) { print "Below the 80% minimum"; exit 1 }
             }' coverage/lcov.info
 
-  # Server: typecheck, schema (database/init.sql), migrations twice and the
-  # server tests against Postgres - the shared shelly-nas CI.
+  # Server and React client: typecheck, schema (database/init.sql),
+  # migrations twice, the server tests against Postgres and the client tests
+  # - the shared shelly-nas CI.
   server:
-    name: Server
+    name: Server and client
     uses: shelly-nas/shared-workflows/.github/workflows/ci-node-postgres.yml@main
     with:
-      typecheck_projects: '["server"]'
-      client_directory: ''
+      typecheck_projects: '["server", "client"]'
+      client_directory: client
+      client_coverage_threshold: '80'
       server_directory: server
       db_user: baskit
       db_name: baskit

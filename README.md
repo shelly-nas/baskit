@@ -1,7 +1,9 @@
 # Baskit
 
 Baskit is your smart shopping companion designed to help you save money on groceries.
-It is a Flutter app (web first, also built for iOS and Android) with a Notion style UI.
+It is a Flutter app (web first, also built for iOS and Android) with a Notion style UI. The web app
+is being rebuilt in React + Vite (`client/`) to make it faster; acceptance runs the React app,
+production keeps the Flutter app until the React app does everything.
 
 ## How it fits together
 
@@ -43,6 +45,7 @@ supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
 ## Project structure
 
 ```
+client/              React + TypeScript + Vite web app (the rebuild; runs on acc)
 lib/
   config/            build-time configuration (API URLs)
   backend/           domain models and services (business logic)
@@ -119,12 +122,14 @@ BASE_URL=http://localhost:8080 npm test    # against docker compose
 Every run writes a readable report of the scenarios to `e2e/reports/scenarios.html` (and the
 Playwright report with traces of failures to `e2e/reports/playwright`). Each scenario creates its
 own accounts (`e2e-...@baskit.test`), so it can run any number of times on the same database.
-Flutter draws the app on a canvas; the steps switch on its accessibility tree and find buttons and
-fields by their label, so a button without a label (an icon without `tooltip`) cannot be tested.
+The steps find buttons and fields by their role and label, so a button without a label (an icon
+without `aria-label`) cannot be tested. They drive the React app; features it does not have yet are
+tagged `@pending-rebuild` and skipped (`BDD_TAGS=""` runs them all).
 
 ## Docker and deployment
 
-The root `Dockerfile` builds the Flutter web bundle and serves it with nginx. nginx proxies
+The root `Dockerfile` builds the Flutter web bundle (production) and `client/Dockerfile` the React
+app (acceptance); both serve it with nginx. nginx proxies
 `/api/discounts/*` to `${DISCOUNT_API_UPSTREAM}/api/public/v1/*` and `/api/*` to
 `${BASKIT_API_UPSTREAM}/api/*`, so the web build uses relative API URLs and needs no CORS.
 
@@ -140,11 +145,11 @@ The root `Dockerfile` builds the Flutter web bundle and serves it with nginx. ng
 
 ### CI and deployment
 
-- `.github/workflows/ci.yml`: `flutter analyze` and `flutter test --coverage` (at least 80% of the lines), plus the shared shelly-nas
+- `.github/workflows/ci.yml`: the React client (typecheck, Vitest with at least 80% coverage), `flutter analyze` and `flutter test --coverage` (at least 80% of the lines), plus the shared shelly-nas
   Node + Postgres CI for `server/` (typecheck, `database/init.sql`, migrations twice, server tests).
 - `.github/workflows/acc.yml` deploys every pull request to the acceptance environment
   `baskit-acc.shelly-nas.nl` (`docker-compose.acc.yml`, `/volume1/docker/baskit-acc`) with images
-  tagged `acc-<commit>`. Its database is rebuilt on every deploy from `database/init.sql` plus the
+  tagged `acc-<commit>`; its web image is the React app from `client/`. Its database is rebuilt on every deploy from `database/init.sql` plus the
   demo data in `database/seed-demo.sql`, and torn down when the pull request closes. Demo
   accounts: `admin@baskit.demo` (admin), `anna@baskit.demo`, `bram@baskit.demo` (shares a list with
   Anna), `cees@baskit.demo` (disabled); password `baskit-demo`. Offers come from the supermarket-scraper acc stack (`supermarket-scraper-acc-api`, override with the

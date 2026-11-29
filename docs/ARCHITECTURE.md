@@ -3,6 +3,51 @@
 Module map of Baskit (app, server, deployment). `CLAUDE.md` holds the rules and commands; this file is read on demand.
 Update the section of a module when you add, remove or rename it, or when its responsibility changes.
 
+## React app (`client/`, being rebuilt)
+
+The web app is being rebuilt in React 18 + TypeScript + Vite (plain CSS) to make it fast; acc runs it,
+production keeps the Flutter app in `lib/` until the React app does everything (then `lib/` goes).
+Features move over step by step; the E2E features not yet in it are tagged `@pending-rebuild`.
+
+- `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
+  `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
+  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Compare`
+  (`/lists/:id/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
+- `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
+  into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
+  floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
+  From 900px wide the tab bar moves to the top center, in one row with search and the profile.
+- `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
+  kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
+  (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.
+- `lists/ListsContext.tsx`: the lists (`GET /api/lists`), fetched again every 10 s while the app is in
+  view, on coming back and when the connection returns (FR-003); changes show at once and are sent with
+  client-made ids (`lib/uuid.ts`, works on plain http); a refused change reloads the lists. Adding a
+  checked-off item's name puts it back. Offline (FR-007): a copy of the lists per account in
+  `localStorage` (`baskit.lists.copy.<user>`), and changes that cannot reach the server wait in order in
+  `baskit.lists.outbox.<user>` and are sent first on the next refresh; both are removed on sign-out. The
+  shell shows "Offline: ... N changes waiting." `public/sw.js` (registered in `main.tsx`, built app only)
+  keeps the page and `/assets` so the app opens without a connection; it never touches `/api`.
+  `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
+- `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
+  added, choice under the Flutter app's key `baskit.lists.sort_by_layout`), check off with Undo (toast
+  action), suggestions from the item history (`/api/items/suggestions`), the favorites as one-tap chips,
+  an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
+- `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
+  Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, categories,
+  compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
+  (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the best match on
+  offer, kept 30 min, FR-010). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
+  `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
+- `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
+- `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
+  `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.
+- Styles: `tokens.css` and `components.css` (shelly-nas design guidelines), `app.css` (Liquid Glass and screens).
+- `public/flutter_service_worker.js` replaces a service worker the Flutter app may have left.
+- Tests: Vitest + Testing Library (`npm test`, at least 80% coverage), with fake servers in `src/test/api.ts`
+  (fixed replies) and `src/test/backend.ts` (lists and favorites kept in memory, for whole flows).
+- Image: `client/Dockerfile` (Vite build + nginx, `client/deploy/nginx.conf.template`, same proxying as `deploy/`).
+
 ## App (`lib/`)
 
 - Two backends, neither database is read by the app directly:
@@ -92,10 +137,10 @@ Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and t
 
 ## Deployment
 
-CI (`.github/workflows/ci.yml`): `flutter analyze` (must be clean, infos included) and `flutter test --coverage` (line coverage at least 80%, checked on `coverage/lcov.info`)
+CI (`.github/workflows/ci.yml`): the React client (typecheck, Vitest with at least 80% coverage) in the shared CI, `flutter analyze` (must be clean, infos included) and `flutter test --coverage` (line coverage at least 80%, checked on `coverage/lcov.info`)
 with Flutter 3.44.0 (same as the Dockerfile build image), and the shared `ci-node-postgres.yml` for
 `server/` (which also applies `database/seed-demo.sql` twice to check it is idempotent). Acc
-(`.github/workflows/acc.yml`): every pull request is deployed to `baskit-acc.shelly-nas.nl`
+(`.github/workflows/acc.yml`, web image from `client/`): every pull request is deployed to `baskit-acc.shelly-nas.nl`
 (`docker-compose.acc.yml`) with a fresh database: `init.sql` + `database/seed-demo.sql` (demo
 accounts, password `baskit-demo`; guarded no-op when accounts exist; never in the db image, so never
 in production). Deploy (`.github/workflows/deploy.yml`): every push to `main` builds `baskit-web`,
@@ -115,9 +160,8 @@ host such as `host.docker.internal` for its IP, `/api/` to `${BASKIT_API_UPSTREA
 Gherkin scenarios in `e2e/features/*.feature` (English, one file per feature, tagged `@FR-00x`), steps
 in `e2e/steps/` (`fixtures.ts`: the `Baskit` page driver and a `World` per scenario; `account.steps.ts`,
 `lists.steps.ts`), run by playwright-bdd 9.2.1 and Playwright 1.63.0 against `BASE_URL` (default acc).
-The steps switch on Flutter's accessibility tree (`flt-semantics-placeholder`) and find widgets by role
-and label; Flutter ignores synthetic key presses, so `Baskit.type` sets the field and sends an `input`
-event. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
+The steps drive the React app and find controls by role and label. Features tagged
+`@pending-rebuild` are skipped (`BDD_TAGS` overrides the filter) until the rebuild brings them over. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
 `e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. The `acc.yml` job `e2e-acc`
 runs them after every acc deploy in a Playwright container on `shelly-network`
 (`http://baskit-acc-web`) and uploads the reports as artifact `e2e-reports`; acc sets

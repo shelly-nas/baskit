@@ -43,6 +43,9 @@ jobs:
       - id: tag
         run: echo "tag=acc-${{ github.event.pull_request.head.sha || github.sha }}" >> "$GITHUB_OUTPUT"
 
+  # Acc runs the React app in client/ while it is being rebuilt; production
+  # keeps the Flutter app (Dockerfile at the root, deploy.yml) until the
+  # React app does everything the Flutter app does.
   build-web:
     name: Build and Push Web
     needs: prepare
@@ -50,7 +53,7 @@ jobs:
     with:
       registry: ${{ vars.REGISTRY_URL }}
       image_tag: ${{ vars.REGISTRY_URL }}/baskit-web:${{ needs.prepare.outputs.tag }}
-      context: .
+      context: ./client
     secrets:
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
 
@@ -101,7 +104,8 @@ jobs:
         DISCOUNT_API_UPSTREAM=${{ vars.DISCOUNT_API_UPSTREAM_ACC || 'http://supermarket-scraper-acc-api:3001' }}
         TZ=${{ vars.TZ || 'Europe/Amsterdam' }}
 
-  # The Gherkin scenarios in e2e/features run against the fresh acc. Playwright
+  # The Gherkin scenarios in e2e/features run against the fresh acc, except
+  # the features tagged @pending-rebuild (not in the React app yet). Playwright
   # runs in a container on shelly-network and reaches the web container by
   # name, so it does not depend on DNS or Traefik. Files go in and out with
   # docker cp: the runner may itself run in a container, so a bind mount of

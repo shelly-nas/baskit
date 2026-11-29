@@ -189,7 +189,7 @@ async function resultCount(baskit: import("./fixtures").Baskit, unit: RegExp): P
 }
 
 When("I switch off {string}", async ({ baskit, world }, filter: string) => {
-  await baskit.tab("Search");
+  await baskit.tab("Offers");
   world.offerCount = await resultCount(baskit, /offers?/);
   await baskit.button(filter).click();
 });
@@ -200,7 +200,7 @@ Then("I see products at their regular price", async ({ baskit, world }) => {
 });
 
 When("I add the first offer to a new list {string}", async ({ baskit }, name: string) => {
-  await baskit.tab("Search");
+  await baskit.tab("Offers");
   await baskit.page.getByRole("button", { name: /€/ }).first().click();
   await baskit.button("Add to list").click();
   await baskit.button("New list").click();

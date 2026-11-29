@@ -1,6 +1,6 @@
 @FR-010
 Feature: Favorites on offer
-  When something you buy often is on offer, the Search tab shows it first.
+  When something you buy often is on offer, the Offers tab shows it first.
   Which offers exist changes every week, so the scenario takes a product
   that is on offer now and makes it a favorite.
 

@@ -1,0 +1,270 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "../App";
+import { fakeBackend, item, list, rawOffer } from "../test/backend";
+
+function open(path: string) {
+  window.history.pushState({}, "", path);
+  return render(<App />);
+}
+
+const row = (name: string) => screen.getByRole("group", { name });
+const heading = (name: string) => screen.findByRole("heading", { name, level: 1 });
+
+describe("a list", () => {
+  it("adds items and groups them in the order of the shop", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Wc-papier")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    const field = screen.getByRole("textbox", { name: "Add an item" });
+    expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+    await userEvent.type(field, "Appels");
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(field).toHaveValue("");
+    const sections = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(sections).toEqual(["Vegetables and fruit", "Household"]);
+    await waitFor(() => expect(state.lists[0].items.map((i) => i.name)).toEqual(["Wc-papier", "Appels"]));
+  });
+
+  it("sorts as added, and remembers it", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Wc-papier"), item("Appels")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sort as added" }));
+    expect(screen.queryByRole("region", { name: "Household" })).not.toBeInTheDocument();
+    const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(names).toEqual(["Wc-papier", "Appels"]);
+    expect(localStorage.getItem("flutter.baskit.lists.sort_by_layout")).toBe('"false"');
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Sort by shop layout" }));
+    expect(screen.getByRole("region", { name: "Household" })).toBeInTheDocument();
+  });
+
+  it("checks off an item, and undoes it", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" }));
+    expect(screen.getByRole("heading", { name: "Completed (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Checked off Coffee");
+    await waitFor(() => expect(state.lists[0].items[0].is_completed).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
+    await waitFor(() => expect(state.lists[0].items[0].is_completed).toBe(false));
+  });
+
+  it("unchecks a completed item, and puts it back when its name is added again", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee", { is_completed: true })])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "coffee{Enter}");
+    expect(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" })).toBeInTheDocument();
+    expect(state.lists[0].items).toHaveLength(1);
+    await userEvent.click(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" }));
+    await userEvent.click(within(row("Coffee")).getByRole("checkbox", { name: "Mark as not done" }));
+    expect(screen.queryByRole("heading", { name: /Completed/ })).not.toBeInTheDocument();
+  });
+
+  it("suggests earlier items while typing", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Tea")])], suggestions: ["Coffee", "Coffee beans", "Tea"] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "e");
+    const suggestions = await screen.findByLabelText("Suggestions");
+    // Tea is already on the list.
+    expect(
+      within(suggestions)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Coffee", "Coffee beans"]);
+    await userEvent.click(within(suggestions).getByRole("button", { name: "Coffee" }));
+    expect(row("Coffee")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Suggestions")).not.toBeInTheDocument();
+  });
+
+  it("puts a favorite on the list with one tap", async () => {
+    fakeBackend({
+      lists: [list("Weekend", [item("Tea")])],
+      favorites: [
+        { id: "f1", name: "Milk", quantity: null, created_at: "" },
+        { id: "f2", name: "Tea", quantity: null, created_at: "" },
+      ],
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(await screen.findByRole("button", { name: "Add Milk" }));
+    expect(row("Milk")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add Tea" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Tea is already on the list");
+  });
+
+  it("makes an item a favorite, sets its quantity and removes it", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    let sheet = await screen.findByRole("dialog", { name: "Coffee" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Add to favorites" }));
+    expect(await screen.findByRole("button", { name: "Add Coffee" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Added Coffee to favorites");
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    sheet = await screen.findByRole("dialog", { name: "Coffee" });
+    await userEvent.type(within(sheet).getByLabelText("Quantity"), "2 bags");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("2 bags")).toBeInTheDocument();
+    await waitFor(() => expect(state.lists[0].items[0].quantity).toBe("2 bags"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    sheet = await screen.findByRole("dialog", { name: "Coffee" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Remove from favorites" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Add Coffee" })).not.toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    sheet = await screen.findByRole("dialog", { name: "Coffee" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Remove from list" }));
+    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+    expect(screen.getByText(/This list is empty/)).toBeInTheDocument();
+  });
+
+  it("closes the item sheet", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
+    (await screen.findByRole("dialog")).dispatchEvent(new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("removes the completed items", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Coffee", { is_completed: true }), item("Tea")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Remove completed items" }));
+    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+    expect(row("Tea")).toBeInTheDocument();
+  });
+
+  it("renames and deletes the list", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    let dialog = await screen.findByRole("dialog");
+    const field = within(dialog).getByLabelText("Name");
+    await userEvent.clear(field);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Give the list a name");
+    await userEvent.type(field, "Saturday");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await heading("Saturday")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete list" }));
+    dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/lists"));
+    expect(state.lists).toHaveLength(0);
+  });
+
+  it("shares the list and stops sharing", async () => {
+    const { state } = fakeBackend({ lists: [list("Household", [item("Milk")])] });
+    open("/lists/l-Household");
+    await heading("Household");
+    await userEvent.click(screen.getByRole("button", { name: "Share list" }));
+    const sheet = await screen.findByRole("dialog", { name: 'Share "Household"' });
+    const email = within(sheet).getByLabelText("Email address");
+    await userEvent.type(email, "nobody@baskit.demo");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Share" }));
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("No Baskit account with this email");
+    await userEvent.clear(email);
+    await userEvent.type(email, "bram@baskit.demo");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Share" }));
+    expect(await within(sheet).findByText("Bram")).toBeInTheDocument();
+    expect(screen.getByText("Shared with Bram")).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Stop sharing with Bram" }));
+    await waitFor(() => expect(within(sheet).queryByText("Bram")).not.toBeInTheDocument());
+    await waitFor(() => expect(state.lists[0].members).toHaveLength(0));
+  });
+
+  it("lets someone it is shared with leave it", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Household", [], { role: "editor", owner: { id: "u2", display_name: "Bram", email: "b@x" } })],
+    });
+    open("/lists/l-Household");
+    await heading("Household");
+    expect(screen.getByText("Shared by Bram")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Share list" }));
+    expect(await screen.findByText("Only Bram can share this list with others.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Leave list" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Leave" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/lists"));
+    expect(state.lists).toHaveLength(0);
+  });
+
+  it("shows the server's message and the real state when a change fails", async () => {
+    fakeBackend({
+      lists: [list("Weekend", [item("Coffee")])],
+      fail: { "PATCH lists/l-Weekend/items/i-Coffee": [403, "Not allowed"] },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Not allowed"));
+    expect(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
+  });
+
+  it("goes back to the lists, and closes the menu on Escape or a tap outside", async () => {
+    fakeBackend({ lists: [list("Weekend")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    // The list has its own buttons at the top instead of search and profile.
+    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("heading", { name: "Weekend" }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("link", { name: /^Weekend/ })).toBeInTheDocument();
+  });
+
+  it("says so when the list is gone", async () => {
+    fakeBackend({ lists: [] });
+    open("/lists/l-Gone");
+    expect(await screen.findByRole("heading", { name: "This list no longer exists" })).toBeInTheDocument();
+  });
+});
+
+describe("offers in a list", () => {
+  it("suggests offers while typing and adds one with its price", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend")], offers: [rawOffer("Halfvolle melk")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "melk");
+    const offers = await screen.findByLabelText("On offer");
+    await userEvent.click(within(offers).getByRole("button", { name: "Add Halfvolle melk from Albert Heijn, €1,99" }));
+    const added = row("Halfvolle melk");
+    expect(within(added).getByText("Albert Heijn €1,99")).toBeInTheDocument();
+    expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
+    await waitFor(() => expect(state.lists[0].items[0].category).toBe("Zuivel"));
+  });
+
+  it("opens the price comparison from the menu", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Melk")])], comparison: { itemCount: 1, supermarkets: [] } });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "List options" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Compare prices" }));
+    expect(await heading("Compare prices")).toBeInTheDocument();
+  });
+});

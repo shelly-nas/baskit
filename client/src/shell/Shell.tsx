@@ -1,0 +1,178 @@
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { Icon, type IconName } from "../components/Icon";
+import { initialsOf } from "../lib/initials";
+import { useLists } from "../lists/ListsContext";
+
+const TABS: { to: string; label: string; icon: IconName }[] = [
+  { to: "/offers", label: "Offers", icon: "tag" },
+  { to: "/lists", label: "Lists", icon: "list" },
+  { to: "/favorites", label: "Favorites", icon: "star" },
+];
+
+/**
+ * The app frame in Liquid Glass. At the top right two small glass buttons:
+ * search and the profile. Search turns into a search field across the top;
+ * Escape or the close button turns it back. At the bottom a floating tab bar
+ * with a spring selection pill, compact while scrolling down.
+ */
+export function Shell() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  const compact = useCompactOnScroll();
+  const input = useRef<HTMLInputElement>(null);
+  const indicator = useRef<HTMLSpanElement>(null);
+
+  // A list has its own buttons at the top (back, share, options).
+  const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
+  // -1 on a page without a tab (the profile): no selection pill.
+  const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
+
+  // The selection pill moves with a spring; it stretches while it travels,
+  // like a drop of liquid.
+  const previous = useRef(active);
+  useEffect(() => {
+    if (previous.current === active) return;
+    previous.current = active;
+    indicator.current?.animate?.([{ scale: "1 1" }, { scale: "1.25 0.88", offset: 0.4 }, { scale: "1 1" }], {
+      duration: 420,
+      easing: "ease-out",
+    });
+  }, [active]);
+
+  useEffect(() => {
+    if (searching) input.current?.focus();
+  }, [searching]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const q = query.trim();
+    navigate(q ? `/offers?q=${encodeURIComponent(q)}` : "/offers");
+    input.current?.blur();
+  }
+
+  function closeSearch() {
+    setSearching(false);
+    setQuery("");
+  }
+
+  return (
+    <div className={`app${searching ? " is-searching" : ""}`}>
+      {!ownTopBar && (
+        <div
+          className={`topbar${searching ? " is-searching" : ""}`}
+          onKeyDown={(event) => event.key === "Escape" && closeSearch()}
+        >
+          {searching ? (
+            <>
+              <form className="glass topbar-search" role="search" onSubmit={submit}>
+                <Icon name="search" size={18} />
+                <input
+                  ref={input}
+                  className="topbar-search-input"
+                  type="search"
+                  enterKeyHint="search"
+                  aria-label="Search products"
+                  placeholder="Search products"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="topbar-search-clear"
+                    aria-label="Clear search"
+                    onClick={() => setQuery("")}
+                  >
+                    <Icon name="close" size={16} />
+                  </button>
+                )}
+              </form>
+              <button type="button" className="glass topbar-button" aria-label="Close search" onClick={closeSearch}>
+                <Icon name="close" size={20} />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="glass topbar-button"
+                aria-label="Search"
+                onClick={() => setSearching(true)}
+              >
+                <Icon name="search" size={20} />
+              </button>
+              <ProfileButton />
+            </>
+          )}
+        </div>
+      )}
+
+      <main className="page">
+        <OfflineBanner />
+        <Suspense fallback={<div className="page-skeleton skel" aria-busy="true" />}>
+          <Outlet />
+        </Suspense>
+      </main>
+
+      <nav
+        className={`glass tabbar${compact ? " is-compact" : ""}`}
+        aria-label="Main"
+        style={{ "--active": active } as CSSProperties}
+      >
+        {active >= 0 && <span ref={indicator} className="tabbar-indicator" aria-hidden="true" />}
+        {TABS.map((tab) => (
+          <NavLink key={tab.to} to={tab.to} className="tabbar-item">
+            <Icon name={tab.icon} />
+            <span className="tabbar-label">{tab.label}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/** The profile and settings, as the user's initials in a small glass circle. */
+function ProfileButton() {
+  const { user } = useAuth();
+  const initials = initialsOf(user!.display_name);
+  return (
+    <NavLink to="/profile" className="glass topbar-button topbar-profile" aria-label="Profile">
+      {initials || <Icon name="person" size={20} />}
+    </NavLink>
+  );
+}
+
+/** Shown while the server cannot be reached or changes still wait on the device (FR-007). */
+function OfflineBanner() {
+  const { offline, waiting } = useLists();
+  if (!offline && waiting === 0) return null;
+  const count = waiting === 0 ? "" : waiting === 1 ? " 1 change waiting." : ` ${waiting} changes waiting.`;
+  return (
+    <div className="alert alert-warning offline-banner" role="status">
+      <Icon name="offline" size={20} />
+      <span>Offline: changes are kept on this device and sent when you are back online.{count}</span>
+    </div>
+  );
+}
+
+/** True after scrolling down, false again as soon as the user scrolls up. */
+function useCompactOnScroll(): boolean {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setCompact(y > last && y > 48);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return compact;
+}
