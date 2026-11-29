@@ -15,6 +15,7 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
+  From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
   (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.

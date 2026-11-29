@@ -63,8 +63,10 @@
 .page-header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 /* The title sits beside the top bar buttons: same height, room on the right. */
 .page-header h1 { min-height: 44px; display: flex; align-items: center; padding-right: 104px; transition: opacity 0.2s ease; }
-/* The open search field takes the title's place. */
-.is-searching .page-header h1 { opacity: 0; }
+/* On a phone the open search field takes the title's place. */
+@media (max-width: 899px) {
+  .is-searching .page-header h1 { opacity: 0; }
+}
 .page-skeleton { height: 160px; border-radius: 12px; margin-top: 64px; }
 .splash { min-height: 100dvh; }
 
@@ -209,6 +211,39 @@
 
 /* Toasts sit above the tab bar. */
 .toast-region { bottom: calc(104px + env(safe-area-inset-bottom)); }
+
+/* ---- Wide screens (tablet landscape, desktop) ----
+ * Like iPadOS and macOS: the tab bar floats at the top center, in one row
+ * with search and the profile, labels beside the icons. The content gets
+ * the width to show more at once. */
+@media (min-width: 900px) {
+  .page {
+    max-width: 1040px;
+    padding: calc(16px + env(safe-area-inset-top)) 32px 64px;
+  }
+  .topbar { max-width: 1040px; padding: 0 32px; }
+  .page-header { margin-top: 64px; }
+  .page-header h1 { padding-right: 0; }
+  .tabbar,
+  .tabbar.is-compact {
+    top: calc(16px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: max-content;
+    max-width: none;
+    height: 44px;
+  }
+  .tabbar-item { flex-direction: row; gap: 8px; padding: 0 16px; font-size: 14px; }
+  .tabbar-item svg { width: 20px; height: 20px; }
+  .tabbar-indicator { width: calc((100% - 8px) / 3); }
+  .is-compact .tabbar-label { opacity: 1; max-height: 16px; }
+  /* Never under the centered tab bar (about 360px wide): half the top bar
+     (at most 1040px), minus half the tabs, the side padding, the close
+     button and a gap. */
+  .topbar-search { flex: 0 0 min(320px, calc(min(50vw, 520px) - 180px - 32px - 52px - 12px)); }
+  .toast-region { bottom: 32px; }
+}
 
 /* ---- Sign in ---- */
 .auth {
