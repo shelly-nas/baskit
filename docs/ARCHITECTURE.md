@@ -12,7 +12,7 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
   `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
   frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Compare`
-  (`/lists/:id/compare`), `Favorites`, `Profile`.
+  (`/lists/:id/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
@@ -21,8 +21,13 @@ Features move over step by step; the E2E features not yet in it are tagged `@pen
   kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
   (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.
 - `lists/ListsContext.tsx`: the lists (`GET /api/lists`), fetched again every 10 s while the app is in
-  view and on coming back (FR-003); changes show at once and are sent with client-made ids (`lib/uuid.ts`,
-  works on plain http); a refused change reloads the lists. Adding a checked-off item's name puts it back.
+  view, on coming back and when the connection returns (FR-003); changes show at once and are sent with
+  client-made ids (`lib/uuid.ts`, works on plain http); a refused change reloads the lists. Adding a
+  checked-off item's name puts it back. Offline (FR-007): a copy of the lists per account in
+  `localStorage` (`baskit.lists.copy.<user>`), and changes that cannot reach the server wait in order in
+  `baskit.lists.outbox.<user>` and are sent first on the next refresh; both are removed on sign-out. The
+  shell shows "Offline: ... N changes waiting." `public/sw.js` (registered in `main.tsx`, built app only)
+  keeps the page and `/assets` so the app opens without a connection; it never touches `/api`.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
   added, choice under the Flutter app's key `baskit.lists.sort_by_layout`), check off with Undo (toast

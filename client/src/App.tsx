@@ -13,6 +13,7 @@ const Lists = lazy(() => import("./pages/Lists"));
 const ListDetail = lazy(() => import("./pages/ListDetail"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Favorites = lazy(() => import("./pages/Favorites"));
+const Admin = lazy(() => import("./pages/Admin"));
 const Profile = lazy(() => import("./pages/Profile"));
 
 export default function App() {
@@ -52,6 +53,7 @@ function SignedInRoutes() {
         <Route path="/lists/:id/compare" element={<Compare />} />
         <Route path="/favorites" element={<Favorites />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Navigate to="/offers" replace />} />
       </Route>
     </Routes>

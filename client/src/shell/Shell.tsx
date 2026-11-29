@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "reac
 import { useAuth } from "../auth/AuthContext";
 import { Icon, type IconName } from "../components/Icon";
 import { initialsOf } from "../lib/initials";
+import { useLists } from "../lists/ListsContext";
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: "/offers", label: "Offers", icon: "tag" },
@@ -27,7 +28,7 @@ export function Shell() {
   const indicator = useRef<HTMLSpanElement>(null);
 
   // A list has its own buttons at the top (back, share, options).
-  const ownTopBar = /^\/lists\/./.test(location.pathname);
+  const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -112,6 +113,7 @@ export function Shell() {
       )}
 
       <main className="page">
+        <OfflineBanner />
         <Suspense fallback={<div className="page-skeleton skel" aria-busy="true" />}>
           <Outlet />
         </Suspense>
@@ -142,6 +144,19 @@ function ProfileButton() {
     <NavLink to="/profile" className="glass topbar-button topbar-profile" aria-label="Profile">
       {initials || <Icon name="person" size={20} />}
     </NavLink>
+  );
+}
+
+/** Shown while the server cannot be reached or changes still wait on the device (FR-007). */
+function OfflineBanner() {
+  const { offline, waiting } = useLists();
+  if (!offline && waiting === 0) return null;
+  const count = waiting === 0 ? "" : waiting === 1 ? " 1 change waiting." : ` ${waiting} changes waiting.`;
+  return (
+    <div className="alert alert-warning offline-banner" role="status">
+      <Icon name="offline" size={20} />
+      <span>Offline: changes are kept on this device and sent when you are back online.{count}</span>
+    </div>
   );
 }
 

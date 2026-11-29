@@ -5,7 +5,12 @@ import { anna, fakeServer, storeSignIn, type Reply } from "../test/api";
 
 function openProfile(routes: Record<string, Reply | ((body: any) => Reply)> = {}, user: object = anna) {
   storeSignIn(user);
-  const fetch = fakeServer({ "GET auth/me": { body: user }, ...routes });
+  const fetch = fakeServer({
+    "GET auth/me": { body: user },
+    "GET lists": { body: [] },
+    "GET favorites": { body: [] },
+    ...routes,
+  });
   window.history.pushState({}, "", "/profile");
   render(<App />);
   return fetch;
@@ -24,7 +29,7 @@ describe("profile", () => {
 
   it("marks an admin", async () => {
     openProfile({}, { ...anna, role: "admin" });
-    expect(await screen.findByText("Admin")).toBeInTheDocument();
+    expect(await screen.findByText("Admin", { selector: ".badge" })).toBeInTheDocument();
   });
 
   it("changes the name", async () => {

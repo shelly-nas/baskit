@@ -77,12 +77,15 @@ export function fakeBackend(options: Options = {}) {
     lists: structuredClone(options.lists ?? []),
     favorites: structuredClone(options.favorites ?? []),
     users: [{ id: "u2", display_name: "Bram", email: "bram@baskit.demo" }],
+    /** True: every request fails as without a connection. */
+    offline: false,
   };
   const reply = (status: number, body?: unknown) =>
     new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });
   const find = (id: string) => state.lists.find((l) => l.id === id);
 
   const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
+    if (state.offline) throw new TypeError("Failed to fetch");
     const method = init.method ?? "GET";
     const path = url.replace(/^\/api\//, "");
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
@@ -116,7 +119,8 @@ export function fakeBackend(options: Options = {}) {
       return reply(201, added);
     }
     if ((m = path.match(/^lists\/([^/]+)\/items\/([^/]+)$/))) {
-      const l = find(m[1])!;
+      const l = find(m[1]);
+      if (!l) return reply(404, { error: "List not found" });
       const it = l.items.find((i) => i.id === m![2]);
       if (method === "PATCH") {
         Object.assign(it!, body);

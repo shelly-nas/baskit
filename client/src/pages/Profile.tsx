@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
@@ -16,6 +17,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 
 export default function Profile() {
   const auth = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const user = auth.user!;
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -57,6 +59,17 @@ export default function Profile() {
           <MenuRow icon="lock" label="Change password" onClick={() => setDialog("password")} />
         </div>
       </section>
+
+      {user.role === "admin" && (
+        <section className="section" aria-labelledby="admin-heading">
+          <h2 id="admin-heading" className="t-label">
+            Admin
+          </h2>
+          <div className="card menu">
+            <MenuRow icon="person" label="Users and usage" onClick={() => navigate("/admin")} />
+          </div>
+        </section>
+      )}
 
       <section className="section" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading" className="t-label">

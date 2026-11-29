@@ -1,4 +1,4 @@
-@pending-rebuild @FR-001
+@FR-001
 Feature: Admin
   Admins see who uses Baskit and can disable accounts.
 

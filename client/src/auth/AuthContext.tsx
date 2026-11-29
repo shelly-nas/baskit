@@ -56,6 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     storage.remove(TOKEN_KEY);
     storage.remove(USER_KEY);
+    // The lists kept on this device belong to this account.
+    storage.removeWhere((key) => key.startsWith("baskit.lists.copy.") || key.startsWith("baskit.lists.outbox."));
     setToken(null);
     setUser(null);
     navigate("/", { replace: true });
