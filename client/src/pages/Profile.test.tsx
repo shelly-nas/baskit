@@ -84,11 +84,16 @@ describe("profile", () => {
     expect(localStorage.getItem("flutter.baskit.auth.token")).toBeNull();
   });
 
-  it("signs out", async () => {
-    openProfile();
+  it("signs out, and the next sign-in starts on the offers", async () => {
+    openProfile({ "POST auth/login": { body: { token: "t2", user: anna } } });
     await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(localStorage.getItem("flutter.baskit.auth.user")).toBeNull();
+    expect(window.location.pathname).toBe("/");
+    await userEvent.type(screen.getByLabelText("Email"), "anna@baskit.demo");
+    await userEvent.type(screen.getByLabelText("Password"), "baskit-demo");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Find the best offers across all supermarkets")).toBeInTheDocument();
   });
 
   it("switches the theme", async () => {

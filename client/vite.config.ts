@@ -13,6 +13,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ["src/test/setup.ts"],
     css: false,
+    // Whole flows through several pages take a while on a slow machine (the Pi).
+    testTimeout: 20_000,
     coverage: {
       provider: "v8",
       include: ["src/**"],

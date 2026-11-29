@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, setToken, setUnauthorizedHandler } from "../lib/api";
+import { useNavigate } from "react-router-dom";
 import * as storage from "../lib/storage";
 
 export type User = {
@@ -49,12 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(next);
   }, []);
 
+  const navigate = useNavigate();
+
+  // The next sign-in starts on the offers, wherever this one ended.
   const signOut = useCallback(() => {
     storage.remove(TOKEN_KEY);
     storage.remove(USER_KEY);
     setToken(null);
     setUser(null);
-  }, []);
+    navigate("/", { replace: true });
+  }, [navigate]);
 
   // Restore a stored sign-in. Without a connection the user kept on the
   // device is used; the server checks the token on the next request.
