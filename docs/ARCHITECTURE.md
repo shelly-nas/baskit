@@ -3,6 +3,27 @@
 Module map of Baskit (app, server, deployment). `CLAUDE.md` holds the rules and commands; this file is read on demand.
 Update the section of a module when you add, remove or rename it, or when its responsibility changes.
 
+## React app (`client/`, being rebuilt)
+
+The web app is being rebuilt in React 18 + TypeScript + Vite (plain CSS) to make it fast; acc runs it,
+production keeps the Flutter app in `lib/` until the React app does everything (then `lib/` goes).
+Features move over step by step; the E2E features not yet in it are tagged `@pending-rebuild`.
+
+- `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
+  `pages/SignIn.tsx`; signed in the `shell/Shell.tsx` frame with the lazy pages `Offers`, `Lists`, `Profile`.
+- `shell/Shell.tsx`: the floating Liquid Glass dock: tab bar (spring selection pill, compact while
+  scrolling down) and a round search button that turns into a search field (`/offers?q=`).
+- `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
+  kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
+  (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.
+- `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
+- `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
+  `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.
+- Styles: `tokens.css` and `components.css` (shelly-nas design guidelines), `app.css` (Liquid Glass and screens).
+- `public/flutter_service_worker.js` replaces a service worker the Flutter app may have left.
+- Tests: Vitest + Testing Library (`npm test`, at least 80% coverage), with a fake server in `src/test/api.ts`.
+- Image: `client/Dockerfile` (Vite build + nginx, `client/deploy/nginx.conf.template`, same proxying as `deploy/`).
+
 ## App (`lib/`)
 
 - Two backends, neither database is read by the app directly:
@@ -92,10 +113,10 @@ Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and t
 
 ## Deployment
 
-CI (`.github/workflows/ci.yml`): `flutter analyze` (must be clean, infos included) and `flutter test --coverage` (line coverage at least 80%, checked on `coverage/lcov.info`)
+CI (`.github/workflows/ci.yml`): the React client (typecheck, Vitest with at least 80% coverage) in the shared CI, `flutter analyze` (must be clean, infos included) and `flutter test --coverage` (line coverage at least 80%, checked on `coverage/lcov.info`)
 with Flutter 3.44.0 (same as the Dockerfile build image), and the shared `ci-node-postgres.yml` for
 `server/` (which also applies `database/seed-demo.sql` twice to check it is idempotent). Acc
-(`.github/workflows/acc.yml`): every pull request is deployed to `baskit-acc.shelly-nas.nl`
+(`.github/workflows/acc.yml`, web image from `client/`): every pull request is deployed to `baskit-acc.shelly-nas.nl`
 (`docker-compose.acc.yml`) with a fresh database: `init.sql` + `database/seed-demo.sql` (demo
 accounts, password `baskit-demo`; guarded no-op when accounts exist; never in the db image, so never
 in production). Deploy (`.github/workflows/deploy.yml`): every push to `main` builds `baskit-web`,
@@ -115,9 +136,8 @@ host such as `host.docker.internal` for its IP, `/api/` to `${BASKIT_API_UPSTREA
 Gherkin scenarios in `e2e/features/*.feature` (English, one file per feature, tagged `@FR-00x`), steps
 in `e2e/steps/` (`fixtures.ts`: the `Baskit` page driver and a `World` per scenario; `account.steps.ts`,
 `lists.steps.ts`), run by playwright-bdd 9.2.1 and Playwright 1.63.0 against `BASE_URL` (default acc).
-The steps switch on Flutter's accessibility tree (`flt-semantics-placeholder`) and find widgets by role
-and label; Flutter ignores synthetic key presses, so `Baskit.type` sets the field and sends an `input`
-event. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
+The steps drive the React app and find controls by role and label. Features tagged
+`@pending-rebuild` are skipped (`BDD_TAGS` overrides the filter) until the rebuild brings them over. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
 `e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. The `acc.yml` job `e2e-acc`
 runs them after every acc deploy in a Playwright container on `shelly-network`
 (`http://baskit-acc-web`) and uploads the reports as artifact `e2e-reports`; acc sets

@@ -35,9 +35,8 @@ export function newEmail(name: string): string {
 }
 
 /**
- * Drives the Flutter web app. Flutter draws on a canvas; with its
- * accessibility tree switched on, buttons, fields and texts become real
- * elements with roles and names that Playwright can find.
+ * Drives the Baskit web app (React). Controls are plain HTML with roles and
+ * labels, so Playwright finds them the way a screen reader would.
  */
 export class Baskit {
   constructor(
@@ -45,9 +44,10 @@ export class Baskit {
     readonly request: APIRequestContext,
   ) {}
 
+  /** Open the app and wait until it shows the sign-in screen or a tab. */
   async open(): Promise<void> {
     await this.page.goto("/");
-    await this.enableSemantics();
+    await this.page.locator("main").first().waitFor();
   }
 
   /** Open the app on the sign-in screen, forgetting an earlier sign-in. */
@@ -63,29 +63,17 @@ export class Baskit {
     await this.open();
   }
 
-  private async enableSemantics(): Promise<void> {
-    // Flutter hides a "Enable accessibility" button off-screen until the
-    // first frame; clicking it builds the accessibility tree.
-    const placeholder = this.page.locator("flt-semantics-placeholder");
-    await placeholder.waitFor({ state: "attached", timeout: 30_000 });
-    await placeholder.evaluate((el: HTMLElement) => el.click());
-    await this.page.locator("flt-semantics").first().waitFor({ state: "attached" });
-  }
-
   button(name: string | RegExp) {
     return this.page.getByRole("button", { name, exact: typeof name === "string" });
   }
 
+  /** A form field by its label; password fields have no textbox role. */
   field(name: string) {
-    return this.page.getByRole("textbox", { name });
+    return this.page.getByLabel(name, { exact: true });
   }
 
-  /**
-   * A text on screen. Flutter's accessibility texts are present but not
-   * "visible" to Playwright, so check them with toBeAttached().
-   */
+  /** A text on screen, or the label of an element (a row in the users overview). */
   text(text: string | RegExp) {
-    // Some texts are part of a label, such as a row in the users overview.
     const label = typeof text === "string" ? new RegExp(escape(text)) : text;
     return this.page
       .getByText(text, { exact: typeof text === "string" })
@@ -97,20 +85,11 @@ export class Baskit {
     await this.type(this.field(name), value);
   }
 
-  /**
-   * Flutter swallows synthetic key presses, and fill() does not reach it
-   * either. It does read the field on an "input" event, so focus the field,
-   * set its value and send that event, like a paste would.
-   */
   async type(field: Locator, value: string): Promise<void> {
-    await field.click();
-    await expect(field).toBeFocused();
-    await field.evaluate((el: HTMLInputElement, text) => {
-      el.value = text;
-      el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: text }));
-    }, value);
+    await field.fill(value);
   }
 
+  /** Sign in and wait for the answer: the button is back once the server replied. */
   async signIn(email: string, password: string): Promise<void> {
     await this.fill("Email", email);
     await this.fill("Password", password);
@@ -123,40 +102,38 @@ export class Baskit {
   }
 
   async expectSearchScreen(): Promise<void> {
-    await expect(this.text("Find the best offers across all supermarkets")).toBeAttached();
+    await expect(this.text("Find the best offers across all supermarkets")).toBeVisible();
   }
 
   /**
-   * Go to a tab, first leaving a screen opened on top of the tabs (a list,
-   * the users overview; never more than one deep). Wait until that screen is
-   * gone: during the slide-out its Back button is still there but not
-   * clickable.
+   * Go to a tab in the dock, first leaving a screen opened on top of the
+   * tabs (a list, the users overview; never more than one deep).
    */
-  async tab(name: "Search" | "Lists" | "Profile"): Promise<void> {
+  async tab(name: "Offers" | "Lists" | "Profile"): Promise<void> {
     const back = this.button("Back");
     if ((await back.count()) > 0) {
       await back.click();
       await expect(back).toHaveCount(0);
     }
-    await this.button(name).click();
+    await this.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
   }
 
   async signOut(): Promise<void> {
     await this.tab("Profile");
-    await this.button("Log Out").click();
+    await this.button("Sign out").click();
     await this.expectSignInScreen();
   }
 
-  /** Fill the single text field of an open dialog and press its button. */
+  /** Fill the last field of the open dialog and press its button. */
   async answerDialog(value: string, confirm: string): Promise<void> {
-    await this.type(this.page.getByRole("textbox").last(), value);
-    await this.button(confirm).click();
+    const dialog = this.page.getByRole("dialog");
+    await dialog.locator("input").last().fill(value);
+    await dialog.getByRole("button", { name: confirm, exact: true }).click();
   }
 
   /**
    * A card on the Lists tab. Its label starts with the list name, then
-   * "<done>/<total> items completed". It holds its own options button, so
-   * Flutter makes the card a group rather than a button.
+   * "<done>/<total> items completed".
    */
   listCard(name: string, details = "") {
     const label = new RegExp(`^${escape(name)}\\b${details}`);
@@ -213,7 +190,7 @@ export class Baskit {
     return (await res.json()).items;
   }
 
-  /** The sign-in token the app keeps in the browser (shared_preferences). */
+  /** The sign-in token the app keeps in the browser (the key the Flutter app used). */
   async storedToken(): Promise<string | undefined> {
     return this.page.evaluate(() => {
       for (let i = 0; i < localStorage.length; i++) {

@@ -1,4 +1,4 @@
-@FR-003
+@pending-rebuild @FR-003
 Feature: Shopping lists
   Lists are kept in the account, so they are the same on every device.
 

@@ -1,4 +1,4 @@
-@FR-002
+@pending-rebuild @FR-002
 Feature: Search offers
   Offers come from the supermarket-scraper. Which offers exist changes every
   week, so these scenarios only check that searching works.

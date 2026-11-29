@@ -1,4 +1,4 @@
-@FR-007
+@pending-rebuild @FR-007
 Feature: Offline
   In the shop the connection can drop. The open app keeps working: changes
   are kept on the device and sent when the connection is back.

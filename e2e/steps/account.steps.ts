@@ -53,6 +53,8 @@ When("I sign in with a wrong password {int} times", async ({ baskit, world }, ti
   world.current = account;
   for (let i = 0; i < times; i++) {
     await baskit.signIn(account.email, "wrong-password");
+    // The button reads "Signing in…" until the server answered.
+    await expect(baskit.button("Sign in")).toBeEnabled();
     await expect(baskit.text("Email or password is incorrect")).toBeAttached();
   }
 });
@@ -84,7 +86,7 @@ When("I change my name to {string}", async ({ baskit }, name: string) => {
 
 When("I delete my account with my password", async ({ baskit, world }) => {
   await baskit.tab("Profile");
-  await baskit.button("Delete account").click();
+  await baskit.button("Delete account…").click();
   await baskit.answerDialog(world.current!.password, "Delete");
 });
 
@@ -112,7 +114,7 @@ Then("I see {string}", async ({ baskit }, text: string) => {
 
 Then("I do not see {string}", async ({ baskit }, text: string) => {
   // Wait until the screen is there, then check the text is absent.
-  await expect(baskit.text("ACCOUNT")).toBeAttached();
+  await expect(baskit.page.getByRole("heading", { name: "Account" })).toBeVisible();
   await expect(baskit.text(text)).not.toBeAttached();
 });
 

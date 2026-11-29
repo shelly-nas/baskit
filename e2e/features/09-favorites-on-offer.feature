@@ -1,4 +1,4 @@
-@FR-010
+@pending-rebuild @FR-010
 Feature: Favorites on offer
   When something you buy often is on offer, the Search tab shows it first.
   Which offers exist changes every week, so the scenario takes a product
