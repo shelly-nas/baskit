@@ -50,8 +50,7 @@ services:
 
   web:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: client
     container_name: baskit-web
     environment:
       # nginx proxies /api/discounts to <upstream>/api/public/v1 and /api to the server

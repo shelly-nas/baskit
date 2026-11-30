@@ -3,13 +3,11 @@ import { cucumberReporter, defineBddConfig } from "playwright-bdd";
 
 // The scenarios in features/ are the source; bddgen turns them into
 // Playwright tests in .features-gen/ (generated, not committed).
-// Features tagged @pending-rebuild are not in the React app yet; each step of
-// the rebuild removes the tag from the features it brings over. BDD_TAGS
-// overrides the filter ("" runs everything).
+// BDD_TAGS runs a part, such as "@FR-003".
 const testDir = defineBddConfig({
   features: "features/**/*.feature",
   steps: "steps/**/*.ts",
-  tags: process.env.BDD_TAGS ?? "not @pending-rebuild",
+  tags: process.env.BDD_TAGS || undefined,
 });
 
 export default defineConfig({

@@ -12,33 +12,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  flutter:
-    name: Analyze and test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      # Keep in sync with the build image in the Dockerfile.
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.44.0
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test --coverage
-
-      # Line coverage minimum of the shelly-nas standard (skill `testen`).
-      - name: Coverage minimum (80%)
-        run: |
-          awk -F: '/^LF:/ { total += $2 } /^LH:/ { hit += $2 }
-            END {
-              pct = 100 * hit / total
-              printf "Flutter line coverage: %.1f%%\n", pct
-              if (pct < 80) { print "Below the 80% minimum"; exit 1 }
-            }' coverage/lcov.info
-
   # Server and React client: typecheck, schema (database/init.sql),
   # migrations twice, the server tests against Postgres and the client tests
   # - the shared shelly-nas CI.
