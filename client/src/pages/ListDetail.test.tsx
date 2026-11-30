@@ -35,7 +35,7 @@ describe("a list", () => {
     expect(screen.queryByRole("region", { name: "Household" })).not.toBeInTheDocument();
     const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
     expect(names).toEqual(["Wc-papier", "Appels"]);
-    expect(localStorage.getItem("flutter.baskit.lists.sort_by_layout")).toBe('"false"');
+    expect(localStorage.getItem("baskit.lists.sort_by_layout")).toBe("false");
     await userEvent.click(screen.getByRole("button", { name: "List options" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Sort by shop layout" }));
     expect(screen.getByRole("region", { name: "Household" })).toBeInTheDocument();

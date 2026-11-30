@@ -24,8 +24,8 @@ export function fakeServer(routes: Record<string, Reply | Handler>) {
 
 export const anna = { id: "u1", email: "anna@baskit.demo", display_name: "Anna de Vries", role: "user" as const };
 
-/** Store a sign-in the way the app (and the Flutter app before it) keeps it. */
+/** Store a sign-in the way the app keeps it. */
 export function storeSignIn(user: object = anna, token = "stored-token") {
-  localStorage.setItem("flutter.baskit.auth.token", JSON.stringify(token));
-  localStorage.setItem("flutter.baskit.auth.user", JSON.stringify(JSON.stringify(user)));
+  localStorage.setItem("baskit.auth.token", token);
+  localStorage.setItem("baskit.auth.user", JSON.stringify(user));
 }

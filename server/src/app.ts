@@ -13,8 +13,8 @@ export function createApp(): express.Express {
   // Behind nginx and Traefik: use X-Forwarded-For for the client IP (rate limit).
   app.set("trust proxy", 2);
   app.use(helmet());
-  // The web app is served from the same origin through nginx; CORS only
-  // matters for local development (flutter run -d chrome).
+  // The web app is served from the same origin through nginx (and the Vite
+  // proxy in development); CORS only matters for other local tools.
   app.use(cors());
   app.use(express.json({ limit: "1mb" }));
 

@@ -16,7 +16,7 @@ import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import { sharedLabel, type ListItem, type ShoppingList } from "../lists/types";
 
-/** The Flutter app's key, so the choice carries over. */
+/** Grouped by shop section, or in the order the items were added. */
 const SORT_KEY = "baskit.lists.sort_by_layout";
 
 type Dialog = "rename" | "share" | "delete" | "leave" | { item: ListItem } | null;

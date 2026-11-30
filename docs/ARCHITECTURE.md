@@ -5,8 +5,7 @@ Update the section of a module when you add, remove or rename it, or when its re
 
 ## Web app (`client/`)
 
-React 18 + TypeScript + Vite, plain CSS. It replaced the Flutter app (2026-11), keeping its device
-keys in `localStorage`, so users stayed signed in and kept their settings.
+React 18 + TypeScript + Vite, plain CSS.
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
   `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
@@ -17,8 +16,8 @@ keys in `localStorage`, so users stayed signed in and kept their settings.
   floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
-  kept user), profile changes, delete. Token and user in `localStorage` under the Flutter app's keys
-  (`flutter.baskit.auth.token`, JSON-encoded, via `lib/storage.ts`), so a signed-in user stays signed in.
+  kept user), profile changes, delete. Token and user in `localStorage`
+  (`baskit.auth.token`, `baskit.auth.user`, via `lib/storage.ts`), so a user stays signed in.
 - `lists/ListsContext.tsx`: the lists (`GET /api/lists`), fetched again every 10 s while the app is in
   view, on coming back and when the connection returns (FR-003); changes show at once and are sent with
   client-made ids (`lib/uuid.ts`, works on plain http); a refused change reloads the lists. Adding a
@@ -29,7 +28,7 @@ keys in `localStorage`, so users stayed signed in and kept their settings.
   keeps the page and `/assets` so the app opens without a connection; it never touches `/api`.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
-  added, choice under the Flutter app's key `baskit.lists.sort_by_layout`), check off with Undo (toast
+  added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
   action), suggestions from the item history (`/api/items/suggestions`), the favorites as one-tap chips,
   an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
@@ -42,7 +41,6 @@ keys in `localStorage`, so users stayed signed in and kept their settings.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
   `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.
 - Styles: `tokens.css` and `components.css` (shelly-nas design guidelines), `app.css` (Liquid Glass and screens).
-- `public/flutter_service_worker.js` replaces a service worker the Flutter app may have left.
 - Tests: Vitest + Testing Library (`npm test`, at least 80% coverage), with fake servers in `src/test/api.ts`
   (fixed replies) and `src/test/backend.ts` (lists and favorites kept in memory, for whole flows).
 - Image: `client/Dockerfile` (Vite build + nginx, see Deployment).
@@ -81,7 +79,7 @@ Conventional Commits.
 `${DISCOUNT_API_UPSTREAM}/api/public/v1/`, resolved per request through Docker DNS so the web container
 starts while the supermarket-scraper is down; `client/deploy/05-discount-upstream.envsh` swaps an
 `/etc/hosts`-only host such as `host.docker.internal` for its IP; `/api/` to `${BASKIT_API_UPSTREAM}/api/`;
-`index.html`, `sw.js` and `flutter_service_worker.js` never cached, `/assets/` cached for a year),
+`index.html` and `sw.js` never cached, `/assets/` cached for a year),
 `server/Dockerfile`, `database/Dockerfile`, `docker-compose.yml` (dev: db, server, web) and
 `docker-compose.prod.yml` (NAS: db bind mount `./data/postgres`, `shelly-network`, Traefik host
 `baskit.shelly-nas.nl`).
