@@ -519,7 +519,7 @@ Baskit follows a microservices architecture designed for scalability and maintai
 
 **Architecture Components:**
 
-- **Frontend Layer:** Flutter web application serving responsive UI
+- **Frontend Layer:** React web application (TypeScript, Vite) serving responsive UI
 - **API Gateway:** Nginx reverse proxy with load balancing and SSL termination
 - **Microservices Layer:** Independent services handling specific business domains
 - **Data Layer:** PostgreSQL for relational data, Redis for caching and real-time messaging
@@ -535,7 +535,7 @@ Baskit follows a microservices architecture designed for scalability and maintai
 
 **Frontend:**
 
-- **Framework:** Flutter Web (with future iOS/Android app capability)
+- **Framework:** React + TypeScript + Vite, an installable web app (PWA) for desktop and phone
 - **State Management:** Bloc/Cubit pattern for reactive state management
 - **HTTP Client:** Dio for API communication
 - **WebSocket:** Socket.IO client for real-time updates
@@ -633,7 +633,7 @@ Baskit follows a microservices architecture designed for scalability and maintai
 
 **WebSocket + Redis Pub/Sub Architecture:**
 
-**Client-Side (Flutter):**
+**Client-Side (React):**
 
 - WebSocket connection to API Gateway
 - Automatic reconnection with exponential backoff
@@ -649,12 +649,12 @@ Baskit follows a microservices architecture designed for scalability and maintai
 
 **Synchronization Flow:**
 
-1. User makes change to shared list in Flutter app
+1. User makes change to shared list in the app
 2. HTTP API call to List Service updates database
 3. List Service publishes event to Redis channel
 4. WebSocket handler subscribes to Redis events
 5. Handler broadcasts update to all connected clients for that list
-6. Other users receive real-time update in their Flutter apps
+6. Other users receive real-time update in their apps
 
 **Conflict Resolution:**
 
@@ -715,7 +715,7 @@ Baskit follows a microservices architecture designed for scalability and maintai
 - Database indexing strategy for fast queries
 - Redis caching for frequently accessed data
 - API response compression and pagination
-- Image optimization and lazy loading in Flutter
+- Image optimization and lazy loading in the web app
 - Background job processing for heavy operations
 
 ---
@@ -789,7 +789,7 @@ Baskit follows a microservices architecture designed for scalability and maintai
 
 - **Impact:** Medium to High - Potential data breaches or service compromise
 - **Probability:** Medium - Common in software ecosystems
-- **Description:** Node.js packages, Flutter dependencies, or infrastructure components may have security flaws
+- **Description:** Node.js and npm packages or infrastructure components may have security flaws
 - **Mitigation:** Automated dependency scanning, regular updates, and security monitoring
 - **Response Plan:** 24-hour security patch deployment process for critical vulnerabilities
 

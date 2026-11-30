@@ -3,8 +3,8 @@ import { badRequest, forbidden, HttpError, notFound } from "../middleware/errors
 import { recordAdded } from "./itemManager";
 import { idOrNew, isUuid, optionalText, requiredText } from "./validation";
 
-// List and item JSON use the same snake_case shape the app stores locally
-// (ShoppingListEntity.toJson in the Flutter app), so it can parse either.
+// List and item JSON use the same snake_case shape the app keeps on the
+// device (client/src/lists/types.ts), so it can use either as is.
 
 type Role = "owner" | "editor";
 

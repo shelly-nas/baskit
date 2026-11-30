@@ -192,15 +192,9 @@ export class Baskit {
     return (await res.json()).items;
   }
 
-  /** The sign-in token the app keeps in the browser (the key the Flutter app used). */
+  /** The sign-in token the app keeps in the browser. */
   async storedToken(): Promise<string | undefined> {
-    return this.page.evaluate(() => {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i)!;
-        if (key.endsWith("baskit.auth.token")) return JSON.parse(localStorage.getItem(key)!);
-      }
-      return undefined;
-    });
+    return this.page.evaluate(() => localStorage.getItem("baskit.auth.token") ?? undefined);
   }
 }
 

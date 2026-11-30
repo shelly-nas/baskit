@@ -2,8 +2,7 @@
 
 Baskit is your smart shopping companion designed to help you save money on groceries.
 It is a web app (React + TypeScript + Vite, `client/`) that can be added to the home screen and
-works offline, in the Liquid Glass style. It replaced the earlier Flutter app, which was much
-slower to open.
+works offline, in the Liquid Glass style.
 
 ## How it fits together
 

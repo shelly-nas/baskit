@@ -56,11 +56,6 @@ server {
         add_header Cache-Control "no-cache";
     }
 
-    # Replaces a service worker the Flutter app may have left; see the file.
-    location = /flutter_service_worker.js {
-        add_header Cache-Control "no-cache";
-    }
-
     # Vite puts a content hash in every file name under /assets: cache for good.
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";

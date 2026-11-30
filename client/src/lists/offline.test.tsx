@@ -28,13 +28,13 @@ describe("offline", () => {
     // A second change waits behind the first, even if the server were reachable.
     await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "Milk{Enter}");
     expect(await screen.findByText(/2 changes waiting\.$/)).toBeInTheDocument();
-    expect(JSON.parse(JSON.parse(localStorage.getItem("flutter.baskit.lists.outbox.u1")!))).toHaveLength(2);
+    expect(JSON.parse(localStorage.getItem("baskit.lists.outbox.u1")!)).toHaveLength(2);
 
     await goOnline(state);
     await waitFor(() => expect(banner()).not.toBeInTheDocument());
     expect(state.lists[0].items.find((i) => i.name === "Coffee")!.is_completed).toBe(true);
     expect(state.lists[0].items.map((i) => i.name)).toContain("Milk");
-    expect(localStorage.getItem("flutter.baskit.lists.outbox.u1")).toBeNull();
+    expect(localStorage.getItem("baskit.lists.outbox.u1")).toBeNull();
   });
 
   it("opens with the lists kept on the device", async () => {
@@ -51,13 +51,11 @@ describe("offline", () => {
   it("sends changes that waited from an earlier visit", async () => {
     const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
     localStorage.setItem(
-      "flutter.baskit.lists.outbox.u1",
-      JSON.stringify(
-        JSON.stringify([
-          { method: "PATCH", path: "lists/l-Gone/items/x", body: { is_completed: true } },
-          { method: "PATCH", path: "lists/l-Weekend/items/i-Coffee", body: { is_completed: true } },
-        ]),
-      ),
+      "baskit.lists.outbox.u1",
+      JSON.stringify([
+        { method: "PATCH", path: "lists/l-Gone/items/x", body: { is_completed: true } },
+        { method: "PATCH", path: "lists/l-Weekend/items/i-Coffee", body: { is_completed: true } },
+      ]),
     );
     open("/lists");
     // The first one is refused (the list is gone) and dropped; the second arrives.
@@ -82,8 +80,8 @@ describe("offline", () => {
     fakeBackend({ lists: [list("Weekend")] });
     open("/profile");
     await screen.findByText("anna@baskit.demo");
-    await waitFor(() => expect(localStorage.getItem("flutter.baskit.lists.copy.u1")).not.toBeNull());
+    await waitFor(() => expect(localStorage.getItem("baskit.lists.copy.u1")).not.toBeNull());
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(localStorage.getItem("flutter.baskit.lists.copy.u1")).toBeNull();
+    expect(localStorage.getItem("baskit.lists.copy.u1")).toBeNull();
   });
 });

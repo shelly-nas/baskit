@@ -28,7 +28,7 @@ describe("signing in", () => {
       email: "anna@baskit.demo",
       password: "baskit-demo",
     });
-    expect(localStorage.getItem("flutter.baskit.auth.token")).toBe('"t1"');
+    expect(localStorage.getItem("baskit.auth.token")).toBe("t1");
     expect(window.location.pathname).toBe("/offers");
   });
 
@@ -84,7 +84,7 @@ describe("a stored sign-in", () => {
     fakeServer({ "GET auth/me": { status: 401, body: { error: "Sign in again" } } });
     open();
     await signInScreen();
-    expect(localStorage.getItem("flutter.baskit.auth.token")).toBeNull();
+    expect(localStorage.getItem("baskit.auth.token")).toBeNull();
   });
 
   it("is used without a connection", async () => {
@@ -95,8 +95,8 @@ describe("a stored sign-in", () => {
   });
 
   it("without a connection and no kept user shows the sign-in screen", async () => {
-    localStorage.setItem("flutter.baskit.auth.token", JSON.stringify("t"));
-    localStorage.setItem("flutter.baskit.auth.user", JSON.stringify("{broken"));
+    localStorage.setItem("baskit.auth.token", "t");
+    localStorage.setItem("baskit.auth.user", "{broken");
     fakeServer({ "GET auth/me": "offline" });
     open();
     await signInScreen();

@@ -12,8 +12,6 @@ Module map of the app, the server and the deployment: [docs/ARCHITECTURE.md](doc
   UI copy is English.
 - Styles: plain CSS reading the roles from `tokens.css` (shelly-nas design guidelines), the Liquid
   Glass material from `.glass` in `app.css`; light and dark mode both.
-- Keep the `flutter.`-prefixed `localStorage` keys (`lib/storage.ts`): users of the old Flutter app stay
-  signed in with them.
 - **The app never reads a database directly.** Offers, catalog prices and price comparison come from the
   supermarket-scraper public API `/api/public/v1`; when data is missing, extend that API first (in
   `shelly-nas/supermarket-scraper`). Accounts and lists come from the Baskit server under `/api`.

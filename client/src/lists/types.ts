@@ -13,7 +13,7 @@ export type ListItem = {
   updated_at?: string;
 };
 
-/** The offer an item was added from, as stored on the server (the Flutter app's shape). */
+/** The offer an item was added from, as stored on the server. */
 export type OfferSnapshot = {
   product_id: number;
   supermarket_key: string;
