@@ -12,5 +12,9 @@ router.patch(
   "/users/:id",
   handle(async (req, res) => res.json(await users.adminUpdateUser(req.user!.id, req.params.id, req.body)))
 );
+router.post(
+  "/users/:id/password",
+  handle(async (req, res) => res.json(await users.adminResetPassword(req.user!.id, req.params.id)))
+);
 
 export default router;

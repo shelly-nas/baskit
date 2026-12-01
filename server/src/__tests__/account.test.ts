@@ -35,3 +35,28 @@ test("delete the account with its own lists", async () => {
   const members = await dbContext.query("SELECT COUNT(*)::int AS n FROM list_members");
   assert.equal(members.rows[0].n, 0);
 });
+
+test("an admin gives a user who forgot their password a temporary one", async () => {
+  const admin = await signUp(server.url, "admin@b.nl", "Admin");
+  await dbContext.query("UPDATE users SET role = 'admin' WHERE id = $1", [admin.userId]);
+  const user = await signUp(server.url, "forgot@b.nl", "Forgot");
+  await dbContext.query("UPDATE users SET locked_until = now() + interval '15 minutes' WHERE id = $1", [user.userId]);
+
+  assert.equal((await user.call("POST", `/admin/users/${admin.userId}/password`)).status, 403);
+  assert.equal((await admin.call("POST", `/admin/users/${admin.userId}/password`)).status, 400);
+  const missing = await admin.call("POST", "/admin/users/99999999-9999-4999-8999-999999999999/password");
+  assert.equal(missing.status, 404);
+
+  const reset = await admin.call("POST", `/admin/users/${user.userId}/password`);
+  assert.equal(reset.status, 200);
+  assert.match(reset.body.temporaryPassword, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+
+  // The old password stops working; the temporary one works despite the lockout.
+  const old = await client(server.url).call("POST", "/auth/login", { email: "forgot@b.nl", password: "correct horse" });
+  assert.equal(old.status, 401);
+  const fresh = await client(server.url).call("POST", "/auth/login", {
+    email: "forgot@b.nl",
+    password: reset.body.temporaryPassword,
+  });
+  assert.equal(fresh.status, 200);
+});

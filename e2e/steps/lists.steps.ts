@@ -215,6 +215,25 @@ When("I open the users overview", async ({ baskit }) => {
   await baskit.button("Users and usage").click();
 });
 
+When("I reset the password of {string}", async ({ baskit, world }, name: string) => {
+  await baskit.tab("Profile");
+  await baskit.button("Users and usage").click();
+  await baskit.button(`Account options for ${name}`).click();
+  await baskit.page.getByRole("menuitem", { name: "Reset password" }).click();
+  const dialog = baskit.page.getByRole("dialog", { name: "Reset password" });
+  await dialog.getByRole("button", { name: "Reset password" }).click();
+  const password = (await dialog.getByLabel("Temporary password").textContent())!.trim();
+  world.accounts.set(name, { ...world.accounts.get(name)!, password });
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await baskit.button("Back").click();
+});
+
+When("{string} signs in with the temporary password", async ({ baskit, world }, name: string) => {
+  const account = world.accounts.get(name)!;
+  world.current = account;
+  await baskit.signIn(account.email, account.password);
+});
+
 Then("I see {string} in the overview", async ({ baskit }, email: string) => {
   await expect(baskit.text(email)).toBeAttached();
 });

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Icon } from "../components/Icon";
 import { Menu } from "../components/Menu";
+import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { api, ApiError } from "../lib/api";
 
@@ -29,7 +30,7 @@ const STATS: [string, string][] = [
 const date = (value: string | null) =>
   value ? new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" }) : "Never";
 
-/** Admins: who uses Baskit, and disabling or promoting accounts (FR-001). */
+/** Admins: who uses Baskit, and disabling, promoting or resetting accounts (FR-001). */
 export default function Admin() {
   const me = useAuth().user!;
   const navigate = useNavigate();
@@ -37,6 +38,12 @@ export default function Admin() {
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resetting, setResetting] = useState<{
+    user: AdminUser;
+    password?: string;
+    busy?: boolean;
+    copied?: "yes" | "failed";
+  } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -63,6 +70,28 @@ export default function Admin() {
     } catch (e) {
       toast((e as Error).message);
     }
+  }
+
+  async function resetPassword(user: AdminUser) {
+    setResetting({ user, busy: true });
+    try {
+      const { temporaryPassword } = await api<{ temporaryPassword: string }>("POST", `admin/users/${user.id}/password`);
+      setResetting({ user, password: temporaryPassword });
+    } catch (e) {
+      setResetting(null);
+      toast((e as Error).message);
+    }
+  }
+
+  // Feedback stays in the dialog: a toast would sit behind it.
+  async function copy(password: string) {
+    let copied: "yes" | "failed" = "yes";
+    try {
+      await navigator.clipboard.writeText(password);
+    } catch {
+      copied = "failed";
+    }
+    setResetting((current) => current && { ...current, copied });
   }
 
   return (
@@ -125,6 +154,7 @@ export default function Admin() {
                       user.role === "admin"
                         ? { label: "Remove admin role", onSelect: () => void update(user, { role: "user" }) }
                         : { label: "Make admin", onSelect: () => void update(user, { role: "admin" }) },
+                      { label: "Reset password", onSelect: () => setResetting({ user }) },
                       user.is_active
                         ? {
                             label: "Disable account",
@@ -139,6 +169,53 @@ export default function Admin() {
             ))}
           </ul>
         </section>
+      )}
+
+      {resetting && (
+        <Sheet title="Reset password" onClose={() => setResetting(null)}>
+          {resetting.password ? (
+            <>
+              <p>
+                Give this temporary password to {resetting.user.display_name}. They sign in with it and choose a new
+                one under Profile.
+              </p>
+              <p className="temp-password" aria-label="Temporary password">
+                {resetting.password}
+              </p>
+              {resetting.copied === "failed" && (
+                <p className="t-small">Couldn't copy. Select the password and copy it yourself.</p>
+              )}
+              <div className="dialog-actions">
+                <button type="button" className="btn btn-secondary" onClick={() => void copy(resetting.password!)}>
+                  {resetting.copied === "yes" ? "Copied" : "Copy"}
+                </button>
+                <button type="button" className="btn btn-primary" onClick={() => setResetting(null)}>
+                  Done
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                {resetting.user.display_name} gets a temporary password and their current password stops working. This
+                also unlocks the account.
+              </p>
+              <div className="dialog-actions">
+                <button type="button" className="btn btn-quiet" onClick={() => setResetting(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={resetting.busy}
+                  onClick={() => void resetPassword(resetting.user)}
+                >
+                  {resetting.busy ? "Resetting…" : "Reset password"}
+                </button>
+              </div>
+            </>
+          )}
+        </Sheet>
       )}
     </>
   );
