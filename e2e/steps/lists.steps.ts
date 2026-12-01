@@ -218,12 +218,17 @@ When("I open the users overview", async ({ baskit }) => {
 When("I reset the password of {string}", async ({ baskit, world }, name: string) => {
   await baskit.tab("Profile");
   await baskit.button("Users and usage").click();
-  await baskit.button(`Account options for ${name}`).click();
+  // Every run registers a new account with this name, so find it by its unique email.
+  const account = world.accounts.get(name)!;
+  await baskit.page
+    .getByRole("listitem", { name: `${name}, ${account.email}` })
+    .getByRole("button", { name: `Account options for ${name}` })
+    .click();
   await baskit.page.getByRole("menuitem", { name: "Reset password" }).click();
   const dialog = baskit.page.getByRole("dialog", { name: "Reset password" });
   await dialog.getByRole("button", { name: "Reset password" }).click();
   const password = (await dialog.getByLabel("Temporary password").textContent())!.trim();
-  world.accounts.set(name, { ...world.accounts.get(name)!, password });
+  world.accounts.set(name, { ...account, password });
   await dialog.getByRole("button", { name: "Done" }).click();
   await baskit.button("Back").click();
 });
