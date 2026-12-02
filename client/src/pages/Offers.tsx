@@ -118,7 +118,6 @@ export default function Offers() {
           aria-pressed={filters.offersOnly}
           onClick={() => setFilters((f) => ({ ...f, offersOnly: !f.offersOnly }))}
         >
-          {filters.offersOnly && <Icon name="check" size={16} />}
           On offer
         </button>
         {supermarkets.map((s) => (
