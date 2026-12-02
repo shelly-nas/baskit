@@ -92,6 +92,8 @@ export default function Profile() {
         </div>
       </section>
 
+      <AppVersion />
+
       <section className="section">
         <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={auth.signOut}>
           Sign out
@@ -104,8 +106,6 @@ export default function Profile() {
         </button>
         <p className="t-small">Deletes your account and your own lists. Lists others shared with you stay with them.</p>
       </section>
-
-      <AppVersion />
 
       {dialog === "name" && (
         <FormDialog

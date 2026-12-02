@@ -28,10 +28,11 @@ React 18 + TypeScript + Vite, plain CSS.
   https, and the NAS serves http (shelly-fundamentals `web-app`).
 - Web app on the home screen (shelly-fundamentals `web-app`): `public/manifest.webmanifest` and the
   `<head>` of `index.html`; `lib/newBuild.ts` checks on return to the foreground and every 15 minutes whether
-  `index.html` loads another entry script, and `components/UpdatePrompt.tsx` then asks "A new version is
-  available · Update". `AppVersion` (foot of the profile) shows the version from `/api/health` (`APP_VERSION`,
-  the deployed commit) with a Reload button. `reloadApp()` empties the browser caches only, so the sign-in in
-  `localStorage` stays.
+  `index.html` loads another entry script; `components/UpdatePrompt.tsx` shares that one watch (`useNewBuild`)
+  and asks "A new version is available · Update", dismissable per build (`baskit.update.dismissed`). The App
+  section of the profile (`AppVersion`) always shows the version from `/api/health` (`APP_VERSION`, the
+  deployed commit), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
+  browser caches only, so the sign-in in `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast

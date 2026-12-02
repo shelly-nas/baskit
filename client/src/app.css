@@ -710,15 +710,16 @@ body:has(.offline-banner) .update-prompt { bottom: calc(var(--above-tabbar) + 80
   .update-prompt { bottom: 16px; }
   body:has(.offline-banner) .update-prompt { bottom: 96px; }
 }
+.update-prompt-actions { display: flex; align-items: center; gap: 4px; }
 .app-version {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 32px;
-  font-size: 14px;
-  color: var(--text-muted);
+  min-height: 52px;
+  padding: 8px 8px 8px 16px;
 }
+.app-version-text { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text); }
 
 /* A toast (with Undo) goes above the banner. */
 body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88px); }

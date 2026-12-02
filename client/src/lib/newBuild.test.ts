@@ -53,7 +53,7 @@ describe("watchForNewBuild", () => {
     await Promise.resolve();
   };
 
-  it("reports a new build once, when the app comes back to the foreground", async () => {
+  it("reports each new build once, when the app comes back to the foreground", async () => {
     const fetch = serve(page("/assets/index-def.js"));
     const onNewBuild = vi.fn();
     const stop = watchForNewBuild(onNewBuild);
@@ -65,10 +65,17 @@ describe("watchForNewBuild", () => {
     visibility = "visible";
     await comeBack();
     await vi.waitFor(() => expect(onNewBuild).toHaveBeenCalledTimes(1));
+    expect(onNewBuild).toHaveBeenCalledWith("/assets/index-def.js");
     expect(fetch).toHaveBeenCalledWith("/", { cache: "no-store" });
 
+    // The same new build is reported once; an even newer one again.
     await comeBack();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(onNewBuild).toHaveBeenCalledTimes(1);
+    serve(page("/assets/index-ghi.js"));
+    await comeBack();
+    await vi.waitFor(() => expect(onNewBuild).toHaveBeenCalledWith("/assets/index-ghi.js"));
+    expect(onNewBuild).toHaveBeenCalledTimes(2);
     stop();
   });
 
