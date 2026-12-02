@@ -34,6 +34,9 @@ export default function Favorites() {
 
       <div className="add-item">
         <form className="add-item-form" onSubmit={submit}>
+          <span className="add-item-icon">
+            <Icon name="plus" size={18} />
+          </span>
           <input
             className={`input${addError ? " is-error" : ""}`}
             aria-label="Add a favorite"
@@ -48,7 +51,7 @@ export default function Favorites() {
             aria-label="Add favorite"
             disabled={busy || !name.trim()}
           >
-            <Icon name="plus" size={20} />
+            <Icon name="arrowUp" size={18} />
           </button>
         </form>
         {addError && (

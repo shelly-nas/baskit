@@ -420,16 +420,17 @@ body { overflow-x: clip; }
 }
 
 .add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-/* One field: the input and its + button inside one border, one focus ring.
-   The + is blue once there is something to add, else a quiet icon. */
+/* The add field, in the shape of the search field on Offers: a pill with the
+   + on the left, and a round send button (blue once there is something to
+   add). Solid, not glass: glass is for what floats above the content. */
 .add-item-form {
   display: flex;
   align-items: center;
   gap: 4px;
   height: 44px;
-  padding-right: 2px;
+  padding: 0 4px 0 14px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--surface);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -437,11 +438,12 @@ body { overflow-x: clip; }
 .add-item-form:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft-2); }
 .add-item-form:has(.input.is-error) { border-color: var(--error); }
 .add-item-form:has(.input.is-error):focus-within { box-shadow: 0 0 0 3px var(--error-soft); }
-.add-item-form .input { flex: 1; height: 42px; border: 0; background: transparent; box-shadow: none; }
+.add-item-icon { display: inline-flex; flex: none; color: var(--text-muted); }
+.add-item-form .input { flex: 1; height: 42px; padding: 0 4px; border: 0; background: transparent; box-shadow: none; }
 .add-item-form .input:focus { box-shadow: none; }
-.add-item-form .icon-btn { position: relative; width: 40px; height: 40px; flex: none; border-radius: 6px; }
-/* A 44px tap target around the 40px button. */
-.add-item-form .icon-btn::after { content: ""; position: absolute; inset: -2px; }
+.add-item-form .icon-btn { position: relative; width: 36px; height: 36px; flex: none; border-radius: var(--radius-full); }
+/* A 44px tap target around the 36px button. */
+.add-item-form .icon-btn::after { content: ""; position: absolute; inset: -4px; }
 .add-item-form .icon-btn:disabled { background: transparent; color: var(--text-disabled); }
 .add-error { margin-top: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }

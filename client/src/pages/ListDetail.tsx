@@ -316,6 +316,9 @@ function AddItem({
           add(text);
         }}
       >
+        <span className="add-item-icon">
+          <Icon name="plus" size={18} />
+        </span>
         <input
           className="input"
           aria-label="Add an item"
@@ -326,7 +329,7 @@ function AddItem({
           onChange={(event) => setText(event.target.value)}
         />
         <button type="submit" className="btn btn-primary icon-btn" aria-label="Add" disabled={!text.trim()}>
-          <Icon name="plus" size={20} />
+          <Icon name="arrowUp" size={18} />
         </button>
       </form>
       {shown.length > 0 && (
