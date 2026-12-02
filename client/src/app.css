@@ -656,7 +656,6 @@ body { overflow-x: clip; }
 .item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
 .item-offer { color: var(--text-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .item-offer .tag { height: 18px; }
-.compare-button { margin-bottom: 24px; }
 
 /* ---- Compare prices ---- */
 .compare-card { padding: 0; }

@@ -109,6 +109,16 @@ export default function ListDetail() {
       <div className="detail-head">
         {back}
         <div className="detail-actions">
+          {open.length > 0 && (
+            <button
+              type="button"
+              className="glass topbar-button"
+              aria-label="Compare prices"
+              onClick={() => navigate(`/lists/${list.id}/compare`)}
+            >
+              <Icon name="compare" size={20} />
+            </button>
+          )}
           <button
             type="button"
             className="glass topbar-button"
@@ -152,16 +162,6 @@ export default function ListDetail() {
             </div>
           )
         : open.length > 0 && <div className="card item-list item-groups">{open.map(row)}</div>}
-
-      {open.length > 0 && (
-        <button
-          type="button"
-          className="btn btn-secondary btn-block compare-button"
-          onClick={() => navigate(`/lists/${list.id}/compare`)}
-        >
-          Compare prices
-        </button>
-      )}
 
       {done.length > 0 && (
         <section className="item-section" aria-label="Completed">
