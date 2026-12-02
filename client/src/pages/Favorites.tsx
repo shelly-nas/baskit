@@ -32,30 +32,32 @@ export default function Favorites() {
         <p className="t-small">Groceries you buy often. In a list, tap one to put it on.</p>
       </header>
 
-      <form className="add-item-form" onSubmit={submit}>
-        <input
-          className={`input${addError ? " is-error" : ""}`}
-          aria-label="Add a favorite"
-          placeholder="Add a favorite"
-          autoComplete="off"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <button
-          type="submit"
-          className="btn btn-primary icon-btn"
-          aria-label="Add favorite"
-          disabled={busy || !name.trim()}
-        >
-          <Icon name="plus" size={20} />
-        </button>
-      </form>
-      {addError && (
-        <p className="field-error add-error" role="alert">
-          <Icon name="alert" size={16} />
-          {addError}
-        </p>
-      )}
+      <div className="add-item">
+        <form className="add-item-form" onSubmit={submit}>
+          <input
+            className={`input${addError ? " is-error" : ""}`}
+            aria-label="Add a favorite"
+            placeholder="Add a favorite"
+            autoComplete="off"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <button
+            type="submit"
+            className="btn btn-primary icon-btn"
+            aria-label="Add favorite"
+            disabled={busy || !name.trim()}
+          >
+            <Icon name="plus" size={20} />
+          </button>
+        </form>
+        {addError && (
+          <p className="field-error add-error" role="alert">
+            <Icon name="alert" size={16} />
+            {addError}
+          </p>
+        )}
+      </div>
 
       {favorites === null && !error && <div className="skel list-card-skeleton" aria-busy="true" />}
       {favorites === null && error && <p className="t-small list-empty">{error}</p>}

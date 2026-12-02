@@ -26,6 +26,7 @@ export function Shell() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const compact = useCompactOnScroll();
+  const scrolled = useScrolled();
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
@@ -69,7 +70,7 @@ export function Shell() {
   }
 
   return (
-    <div className={`app${searching ? " is-searching" : ""}`}>
+    <div className={`app${searching ? " is-searching" : ""}${scrolled ? " is-scrolled" : ""}`}>
       <div className="scroll-edge" aria-hidden="true" />
       {!ownTopBar && (
         <div
@@ -186,4 +187,15 @@ function useCompactOnScroll(): boolean {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return compact;
+}
+
+/** True once the page has scrolled away from the top: shows the scroll edge. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return scrolled;
 }

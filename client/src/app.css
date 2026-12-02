@@ -67,7 +67,11 @@
   backdrop-filter: blur(6px);
   -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  /* Only once content scrolls under it: at the top a title sits beside the buttons. */
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
+.app.is-scrolled .scroll-edge { opacity: 1; }
 @media (min-width: 900px) {
   /* The tab bar sits at the top here too. */
   .scroll-edge { height: calc(104px + env(safe-area-inset-top)); }
@@ -401,9 +405,29 @@
 }
 
 .add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-.add-item-form { display: flex; gap: 8px; }
-.add-item-form .input { height: 44px; }
-.add-item-form .icon-btn { width: 44px; height: 44px; flex: none; }
+/* One field: the input and its + button inside one border, one focus ring.
+   The + is blue once there is something to add, else a quiet icon. */
+.add-item-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding-right: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.add-item-form:hover { border-color: var(--text-disabled); }
+.add-item-form:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft-2); }
+.add-item-form:has(.input.is-error) { border-color: var(--error); }
+.add-item-form:has(.input.is-error):focus-within { box-shadow: 0 0 0 3px var(--error-soft); }
+.add-item-form .input { flex: 1; height: 46px; border: 0; background: transparent; box-shadow: none; }
+.add-item-form .input:focus { box-shadow: none; }
+.add-item-form .icon-btn { position: relative; width: 40px; height: 40px; flex: none; border-radius: 6px; }
+/* A 44px tap target around the 40px button. */
+.add-item-form .icon-btn::after { content: ""; position: absolute; inset: -2px; }
+.add-item-form .icon-btn:disabled { background: transparent; color: var(--text-disabled); }
 .add-error { margin-top: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-sm { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; font-weight: 500; }

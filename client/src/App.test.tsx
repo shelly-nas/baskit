@@ -202,6 +202,19 @@ describe("the tab bar", () => {
     scrollTo(0);
   });
 
+  it("shows the scroll edge only once the page has scrolled", async () => {
+    const { container } = open();
+    await screen.findByRole("navigation", { name: "Main" });
+    const app = container.querySelector(".app")!;
+    expect(app).not.toHaveClass("is-scrolled");
+    Object.defineProperty(window, "scrollY", { value: 40, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(app).toHaveClass("is-scrolled"));
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(app).not.toHaveClass("is-scrolled"));
+  });
+
   it("sends unknown paths to the offers", async () => {
     open("/nothing-here");
     await screen.findByText("Find the best offers across all supermarkets");
