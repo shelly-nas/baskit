@@ -394,7 +394,7 @@
 }
 .detail-head > * { pointer-events: auto; }
 .detail-actions { display: flex; gap: 8px; }
-.detail-header { margin-top: 60px; }
+.detail-header { margin-top: 56px; margin-bottom: 16px; gap: 2px; }
 .detail-header h1 { padding-right: 0; overflow-wrap: anywhere; }
 @media (min-width: 600px) {
   .detail-head { padding: 0 24px; }
@@ -404,15 +404,15 @@
   .detail-header { margin-top: 64px; }
 }
 
-.add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
 /* One field: the input and its + button inside one border, one focus ring.
    The + is blue once there is something to add, else a quiet icon. */
 .add-item-form {
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 48px;
-  padding-right: 4px;
+  height: 44px;
+  padding-right: 2px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -422,7 +422,7 @@
 .add-item-form:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft-2); }
 .add-item-form:has(.input.is-error) { border-color: var(--error); }
 .add-item-form:has(.input.is-error):focus-within { box-shadow: 0 0 0 3px var(--error-soft); }
-.add-item-form .input { flex: 1; height: 46px; border: 0; background: transparent; box-shadow: none; }
+.add-item-form .input { flex: 1; height: 42px; border: 0; background: transparent; box-shadow: none; }
 .add-item-form .input:focus { box-shadow: none; }
 .add-item-form .icon-btn { position: relative; width: 40px; height: 40px; flex: none; border-radius: 6px; }
 /* A 44px tap target around the 40px button. */
@@ -436,14 +436,22 @@
 .favorites-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 .list-empty { margin: 16px 0; }
 
-.item-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
-.item-list { padding: 4px 0; margin: 0; list-style: none; }
+/* Dense, like a grouped list in iOS: more of the list fits on one screen.
+   A one-line row is 44px (the checkbox's tap target), a row with its offer 48px. */
+.item-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.item-section > .t-label { padding: 0 16px; }
+.item-groups { margin-bottom: 16px; }
+.item-group + .item-group { border-top: 1px solid var(--border); }
+/* The section name as a thin header row inside the card. */
+.item-group-label { padding: 10px 16px 2px; }
+.item-group-label + .item-row { border-top: 0; }
+.item-list { padding: 0; margin: 0; list-style: none; }
 .item-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 48px;
-  padding: 0 8px 0 4px;
+  gap: 0;
+  min-height: 44px;
+  padding: 0 4px 0 0;
 }
 .item-row + .item-row { border-top: 1px solid var(--border); }
 .item-check { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; }
@@ -457,7 +465,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 4px 8px 4px 4px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -628,8 +636,9 @@
 .offer-suggestion:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .offer-suggestion .offer-meta,
 .item-offer { display: flex; align-items: center; gap: 6px; }
-.item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.item-offer { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
+.item-offer { color: var(--text-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.item-offer .tag { height: 18px; }
 .compare-button { margin-bottom: 24px; }
 
 /* ---- Compare prices ---- */

@@ -139,14 +139,19 @@ export default function ListDetail() {
         <p className="t-small list-empty">This list is empty. Type an item above, or tap a favorite.</p>
       )}
 
+      {/* One card, the shop sections as thin headers inside it (like Reminders). */}
       {byShop
-        ? groupByShop(open).map((group) => (
-            <section key={group.section} className="item-section" aria-label={group.label}>
-              <h2 className="t-label">{group.label}</h2>
-              <div className="card item-list">{group.items.map(row)}</div>
-            </section>
-          ))
-        : open.length > 0 && <div className="card item-list item-section">{open.map(row)}</div>}
+        ? open.length > 0 && (
+            <div className="card item-list item-groups">
+              {groupByShop(open).map((group) => (
+                <section key={group.section} className="item-group" aria-label={group.label}>
+                  <h2 className="t-label item-group-label">{group.label}</h2>
+                  {group.items.map(row)}
+                </section>
+              ))}
+            </div>
+          )
+        : open.length > 0 && <div className="card item-list item-groups">{open.map(row)}</div>}
 
       {open.length > 0 && (
         <button
