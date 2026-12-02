@@ -6,7 +6,7 @@
  * edge catches the light at the top, and a soft sheen runs across. */
 :root,
 .theme-light {
-  --glass-fill: rgba(255, 255, 255, 0.52);
+  --glass-fill: rgba(255, 255, 255, 0.26);
   --glass-rim: rgba(18, 22, 28, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.95);
   --glass-sheen: rgba(255, 255, 255, 0.55);
@@ -15,7 +15,7 @@
   --spring: cubic-bezier(0.34, 1.45, 0.55, 1);
 }
 .theme-dark {
-  --glass-fill: rgba(40, 46, 57, 0.5);
+  --glass-fill: rgba(40, 46, 57, 0.3);
   --glass-rim: rgba(255, 255, 255, 0.1);
   --glass-highlight: rgba(255, 255, 255, 0.22);
   --glass-sheen: rgba(255, 255, 255, 0.1);
@@ -28,8 +28,8 @@
   position: relative;
   isolation: isolate;
   background: var(--glass-fill);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(190%);
+  backdrop-filter: blur(12px) saturate(190%);
   border: 1px solid var(--glass-rim);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
@@ -45,13 +45,33 @@
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(160deg, var(--glass-sheen) 0%, transparent 38%, transparent 72%, var(--glass-sheen) 130%);
-  opacity: 0.7;
+  opacity: 0.5;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: var(--surface); }
 }
 
 /* ---- App frame ---- */
+/* Scroll edge: content scrolling up softens under the status bar and the glass
+   buttons instead of running into them (the iOS scroll edge effect). */
+.scroll-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  height: calc(72px + env(safe-area-inset-top));
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+@media (min-width: 900px) {
+  /* The tab bar sits at the top here too. */
+  .scroll-edge { height: calc(104px + env(safe-area-inset-top)); }
+}
 .page {
   max-width: 640px;
   margin: 0 auto;
@@ -451,6 +471,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
+  z-index: 30;
   min-width: 220px;
   padding: 4px;
   border: 1px solid var(--border);
@@ -460,6 +481,7 @@
   animation: glass-pop-in 0.2s var(--ease-out);
   transform-origin: top right;
 }
+.menu-popover.opens-up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom right; }
 .menu-row.is-danger { color: var(--error); }
 @keyframes glass-pop-in {
   from { opacity: 0; transform: scale(0.92); }

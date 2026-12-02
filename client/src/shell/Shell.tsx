@@ -62,6 +62,7 @@ export function Shell() {
 
   return (
     <div className={`app${searching ? " is-searching" : ""}`}>
+      <div className="scroll-edge" aria-hidden="true" />
       {!ownTopBar && (
         <div
           className={`topbar${searching ? " is-searching" : ""}`}
