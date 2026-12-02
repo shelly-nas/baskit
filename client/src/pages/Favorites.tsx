@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
+import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
 
 /** Groceries you buy often (FR-010). In a list, one tap puts one on it. */
 export default function Favorites() {
@@ -10,19 +11,26 @@ export default function Favorites() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  // Products from the whole catalog while typing; a tap adds the product's name.
+  const [products, clearProducts] = useProductSuggestions(name);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!name.trim()) return;
+  async function save(value: string) {
+    if (!value.trim()) return;
     setBusy(true);
     setAddError(null);
     try {
-      await add(name);
+      await add(value);
       setName("");
+      clearProducts();
     } catch (e) {
       setAddError((e as Error).message);
     }
     setBusy(false);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save(name);
   }
 
   return (
@@ -60,6 +68,7 @@ export default function Favorites() {
             {addError}
           </p>
         )}
+        <ProductSuggestions products={products} onPick={(product) => void save(product.name)} />
       </div>
 
       {favorites === null && !error && <div className="skel list-card-skeleton" aria-busy="true" />}

@@ -6,9 +6,9 @@ import { Menu, type MenuItem } from "../components/Menu";
 import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { api } from "../lib/api";
-import { searchOffers } from "../offers/api";
 import { dealLabel, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
+import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
 import type { Offer } from "../offers/types";
 import * as storage from "../lib/storage";
 import { groupByShop } from "../lib/storeLayout";
@@ -254,7 +254,7 @@ function ItemRow({ item, onToggle, onOpen }: { item: ListItem; onToggle(): void;
 
 /**
  * The field to add an item, with the user's earlier items and matching
- * offers as suggestions (FR-002).
+ * products (on offer or at their regular price) as suggestions (FR-002).
  */
 function AddItem({
   list,
@@ -267,13 +267,12 @@ function AddItem({
 }) {
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [offers, setOffers] = useState<Offer[]>([]);
+  const [products, clearProducts] = useProductSuggestions(text);
 
   useEffect(() => {
     const q = text.trim();
     if (!q) {
       setSuggestions([]);
-      setOffers([]);
       return;
     }
     let cancelled = false;
@@ -281,9 +280,6 @@ function AddItem({
       api<{ name: string }[]>("GET", `items/suggestions?q=${encodeURIComponent(q)}&limit=6`)
         .then((rows) => !cancelled && setSuggestions(rows.map((r) => r.name)))
         .catch(() => !cancelled && setSuggestions([]));
-      searchOffers({ text: q, supermarkets: [], category: null, sort: "relevance", offersOnly: true }, 0, 3)
-        .then((page) => !cancelled && setOffers(page.items))
-        .catch(() => !cancelled && setOffers([]));
     }, 250);
     return () => {
       cancelled = true;
@@ -304,7 +300,7 @@ function AddItem({
   function clear() {
     setText("");
     setSuggestions([]);
-    setOffers([]);
+    clearProducts();
   }
 
   return (
@@ -341,28 +337,13 @@ function AddItem({
           ))}
         </div>
       )}
-      {offers.length > 0 && (
-        <div className="offer-suggestions" aria-label="On offer">
-          {offers.map((offer) => (
-            <button
-              key={`${offer.supermarket.key}-${offer.productId}`}
-              type="button"
-              className="offer-suggestion"
-              aria-label={`Add ${offer.name} from ${offer.supermarket.name}, ${price(offer.price)}`}
-              onClick={() => {
-                onAddOffer(offer);
-                clear();
-              }}
-            >
-              <span className="offer-name">{offer.name}</span>
-              <span className="offer-meta">
-                {offer.supermarket.name} {price(offer.price)}
-                {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <ProductSuggestions
+        products={products}
+        onPick={(product) => {
+          onAddOffer(product);
+          clear();
+        }}
+      />
     </div>
   );
 }
