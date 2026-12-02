@@ -31,3 +31,8 @@ Feature: Account
     When I sign in with a wrong password 10 times
     And I sign in with the right password
     Then I see the message "Too many failed attempts, try again in 15 minutes"
+
+  Scenario: The profile shows which version runs
+    Given I am signed in with a new account named "Iris"
+    When I go to my profile
+    Then I see the running version with a Reload button

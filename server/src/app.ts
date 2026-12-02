@@ -7,6 +7,7 @@ import adminRoutes from "./routes/admin";
 import favoriteRoutes from "./routes/favorites";
 import itemRoutes from "./routes/items";
 import { errorHandler } from "./middleware/errors";
+import { config } from "./config";
 
 export function createApp(): express.Express {
   const app = express();
@@ -18,7 +19,7 @@ export function createApp(): express.Express {
   app.use(cors());
   app.use(express.json({ limit: "1mb" }));
 
-  app.get("/api/health", (req, res) => res.json({ status: "healthy" }));
+  app.get("/api/health", (req, res) => res.json({ status: "healthy", version: config.version }));
   app.use("/api/auth", authRoutes);
   app.use("/api/lists", listRoutes);
   app.use("/api/admin", adminRoutes);

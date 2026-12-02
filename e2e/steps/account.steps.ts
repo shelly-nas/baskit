@@ -148,3 +148,9 @@ function onlyAccount(accounts: Map<string, Account>): Account {
   expect(accounts.size, "this step needs exactly one account").toBe(1);
   return [...accounts.values()][0];
 }
+
+Then("I see the running version with a Reload button", async ({ baskit }) => {
+  // Acc passes the commit as APP_VERSION; never "Version unknown".
+  await expect(baskit.text(/^Version [0-9a-f]{7}$/)).toBeVisible();
+  await expect(baskit.button("Reload")).toBeVisible();
+});

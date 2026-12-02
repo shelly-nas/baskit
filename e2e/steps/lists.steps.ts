@@ -230,7 +230,8 @@ When("I reset the password of {string}", async ({ baskit, world }, name: string)
   const password = (await dialog.getByLabel("Temporary password").textContent())!.trim();
   world.accounts.set(name, { ...account, password });
   await dialog.getByRole("button", { name: "Done" }).click();
-  await baskit.button("Back").click();
+  // tab() waits until the overview has gone, so the next step never clicks a vanishing Back.
+  await baskit.tab("Profile");
 });
 
 When("{string} signs in with the temporary password", async ({ baskit, world }, name: string) => {

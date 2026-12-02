@@ -24,8 +24,14 @@ React 18 + TypeScript + Vite, plain CSS.
   checked-off item's name puts it back. Offline (FR-007): a copy of the lists per account in
   `localStorage` (`baskit.lists.copy.<user>`), and changes that cannot reach the server wait in order in
   `baskit.lists.outbox.<user>` and are sent first on the next refresh; both are removed on sign-out. The
-  shell shows "Offline: ... N changes waiting." `public/sw.js` (registered in `main.tsx`, built app only)
-  keeps the page and `/assets` so the app opens without a connection; it never touches `/api`.
+  shell shows "Offline: ... N changes waiting." There is no service worker: browsers only allow one on
+  https, and the NAS serves http (shelly-fundamentals `web-app`).
+- Web app on the home screen (shelly-fundamentals `web-app`): `public/manifest.webmanifest` and the
+  `<head>` of `index.html`; `lib/newBuild.ts` checks on return to the foreground and every 15 minutes whether
+  `index.html` loads another entry script, and `components/UpdatePrompt.tsx` then asks "A new version is
+  available · Update". `AppVersion` (foot of the profile) shows the version from `/api/health` (`APP_VERSION`,
+  the deployed commit) with a Reload button. `reloadApp()` empties the browser caches only, so the sign-in in
+  `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
@@ -79,7 +85,7 @@ Conventional Commits.
 `${DISCOUNT_API_UPSTREAM}/api/public/v1/`, resolved per request through Docker DNS so the web container
 starts while the supermarket-scraper is down; `client/deploy/05-discount-upstream.envsh` swaps an
 `/etc/hosts`-only host such as `host.docker.internal` for its IP; `/api/` to `${BASKIT_API_UPSTREAM}/api/`;
-`index.html` and `sw.js` never cached, `/assets/` cached for a year),
+`index.html` and `manifest.webmanifest` revalidated (`no-cache`), `/assets/` cached for a year),
 `server/Dockerfile`, `database/Dockerfile`, `docker-compose.yml` (dev: db, server, web) and
 `docker-compose.prod.yml` (NAS: db bind mount `./data/postgres`, `shelly-network`, Traefik host
 `baskit.shelly-nas.nl`).

@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -25,6 +27,24 @@ export function positiveInt(name: string, value: string | undefined, fallback: n
   return Number(value);
 }
 
+/**
+ * The release that runs, for /api/health and the version in the app. Deploys pass the
+ * commit as APP_VERSION (shortened to 7 characters); locally it is the package.json version.
+ */
+export function appVersion(value: string | undefined, fallback: string): string {
+  const version = value?.trim();
+  if (!version) return fallback;
+  return /^[0-9a-f]{40}$/i.test(version) ? version.slice(0, 7) : version;
+}
+
+function packageVersion(): string {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version;
+  } catch {
+    return "unknown";
+  }
+}
+
 export const config = {
   port: parseInt(process.env.SERVER_PORT || "3000", 10),
   isProduction,
@@ -38,4 +58,5 @@ export const config = {
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.length > 0),
+  version: appVersion(process.env.APP_VERSION, packageVersion()),
 };

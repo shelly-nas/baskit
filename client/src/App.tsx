@@ -2,6 +2,7 @@ import { lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { ToastProvider } from "./components/Toast";
+import { UpdatePrompt } from "./components/UpdatePrompt";
 import { FavoritesProvider } from "./lists/FavoritesContext";
 import { ListsProvider } from "./lists/ListsContext";
 import { followSystemTheme } from "./lib/theme";
@@ -23,6 +24,7 @@ export default function App() {
       <AuthProvider>
         <ToastProvider>
           <AppRoutes />
+          <UpdatePrompt />
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
