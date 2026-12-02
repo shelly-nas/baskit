@@ -36,13 +36,15 @@ React 18 + TypeScript + Vite, plain CSS.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
-  action), suggestions from the item history (`/api/items/suggestions`), the favorites as one-tap chips,
+  action), suggestions from the item history (`/api/items/suggestions`) and matching products
+  (`offers/ProductSuggestions.tsx`), the favorites as one-tap chips,
   an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, categories,
   compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
   (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the best match on
-  offer, kept 30 min, FR-010). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
+  offer, kept 30 min, FR-010), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
+  their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
   `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
