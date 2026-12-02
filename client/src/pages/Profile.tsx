@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { AppVersion } from "../components/UpdatePrompt";
 import { initialsOf } from "../lib/initials";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "../lib/theme";
 
@@ -103,6 +104,8 @@ export default function Profile() {
         </button>
         <p className="t-small">Deletes your account and your own lists. Lists others shared with you stay with them.</p>
       </section>
+
+      <AppVersion />
 
       {dialog === "name" && (
         <FormDialog

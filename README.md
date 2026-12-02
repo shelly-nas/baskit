@@ -34,7 +34,7 @@ supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
 | Lists synced to the account | Working |
 | Share a list with other accounts by email; members edit, the owner manages sharing | Working |
 | Shared lists stay current: refreshed every 10 seconds while the app is open, and when you come back to it | Working |
-| Offline: the app opens and lists stay usable without a connection; changes are kept on the device and sent when back online | Working |
+| Offline: open lists stay usable without a connection; changes are kept on the device and sent when back online | Working |
 | Suggestions while adding an item: items you added before (also after removing them) and matching offers | Working |
 | Favorites: items you buy often, put on a list with one tap; manage them on the Favorites tab | Working |
 | Favorites on offer: the Offers tab shows "Your favorites on offer" first | Working, live data |
@@ -46,7 +46,7 @@ supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
 ```
 client/              Baskit web app: React + TypeScript + Vite, plain CSS
   src/               App, shell (Liquid Glass frame), pages, auth, lists, offers, lib, components
-  public/            icons, manifest, service worker
+  public/            icons, web-app manifest
   deploy/            nginx config of the web image
 server/              Baskit server: Express + TypeScript + Postgres
   src/               routes, managers (SQL), middleware (auth, errors, rate limit)

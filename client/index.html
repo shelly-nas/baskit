@@ -6,13 +6,17 @@
     <meta name="description" content="Baskit: shopping lists with the offers of all supermarkets." />
     <meta name="theme-color" content="#F8F9FB" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1217" media="(prefers-color-scheme: dark)" />
+    <!-- A web app on the home screen: its own window without browser bars,
+         named and coloured as the app itself. The status bar takes the page
+         background (--bg): Baskit has no solid top bar, only glass buttons. -->
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Baskit" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Baskit</title>
     <script>
       // Set the theme class before the first paint, so dark mode never flashes white.

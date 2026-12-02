@@ -612,6 +612,35 @@
 @media (min-width: 900px) {
   .offline-banner { bottom: 16px; }
 }
+/* ---- Web app on the home screen (shelly-fundamentals web-app) ---- */
+/* Like the offline banner: above the tab bar, clear of the home indicator. */
+.update-prompt {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 20;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 480px;
+  margin: 0 auto;
+  box-shadow: var(--shadow-2);
+}
+body:has(.offline-banner) .update-prompt { bottom: calc(176px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .update-prompt { bottom: 16px; }
+  body:has(.offline-banner) .update-prompt { bottom: 96px; }
+}
+.app-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 32px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 /* A toast (with Undo) goes above the banner. */
 body:has(.offline-banner) .toast-region { bottom: calc(176px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) {

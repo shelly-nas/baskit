@@ -48,6 +48,7 @@ services:
       SERVER_PORT: 3000
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      APP_VERSION: ${APP_VERSION:-}
       # acc.yml sets 1000: the E2E scenarios sign in far more than 20 times in 15 minutes.
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
       TZ: ${TZ:-Europe/Amsterdam}
