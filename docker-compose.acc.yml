@@ -32,7 +32,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      # A fresh acc database runs init.sql first; on a busy NAS disk that took over a minute.
+      start_period: 120s
 
   server:
     image: ${REGISTRY}/baskit-server:${IMAGE_TAG:?IMAGE_TAG is required}

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { config } from "../config";
 import dbContext from "../context/dbContext";
@@ -174,6 +175,28 @@ export async function adminUpdateUser(adminId: string, id: string, body: any): P
     await dbContext.query("UPDATE users SET is_active = $2 WHERE id = $1", [id, Boolean(body.isActive)]);
   }
   return getUser(id);
+}
+
+/** No 0/o, 1/l/i, so the password can be read out loud or typed over. */
+const TEMP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+/**
+ * Admin: give a user who forgot their password a temporary one (FR-001).
+ * Also lifts a lockout. The admin passes it on; the user changes it under Profile.
+ */
+export async function adminResetPassword(adminId: string, id: string): Promise<{ temporaryPassword: string }> {
+  if (id === adminId) throw badRequest("Change your own password under Profile");
+  const groups = Array.from({ length: 3 }, () =>
+    Array.from({ length: 4 }, () => TEMP_ALPHABET[randomInt(TEMP_ALPHABET.length)]).join("")
+  );
+  const temporaryPassword = groups.join("-");
+  const hash = await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS);
+  const result = await dbContext.query(
+    "UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL WHERE id = $1",
+    [id, hash]
+  );
+  if (result.rowCount === 0) throw notFound("User not found");
+  return { temporaryPassword };
 }
 
 export async function stats(): Promise<Record<string, number>> {

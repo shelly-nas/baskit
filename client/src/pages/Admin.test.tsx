@@ -25,6 +25,7 @@ function openAdmin(
     if (body.isActive !== undefined) users[1].is_active = body.isActive;
     return { body: users[1] };
   },
+  routes: Parameters<typeof fakeServer>[0] = {},
 ) {
   storeSignIn(admin);
   fakeServer({
@@ -36,6 +37,7 @@ function openAdmin(
     },
     "GET admin/users": { body: users },
     "PATCH admin/users/u2": patch,
+    ...routes,
   });
   window.history.pushState({}, "", "/profile");
   render(<App />);
@@ -78,6 +80,46 @@ describe("admin", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Account options for Bram" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Make admin" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Unknown role"));
+  });
+
+  it("resets a password and copies the temporary one", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    openAdmin(undefined, { "POST admin/users/u2/password": { body: { temporaryPassword: "abcd-efgh-jkmn" } } });
+    await userEvent.click(await screen.findByRole("button", { name: "Users and usage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Account options for Bram" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Reset password" }));
+
+    // First a confirmation; cancelling changes nothing.
+    const dialog = await screen.findByRole("dialog", { name: "Reset password" });
+    expect(dialog).toHaveTextContent("Bram gets a temporary password");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Account options for Bram" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Reset password" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reset password" }));
+    const shown = await screen.findByLabelText("Temporary password");
+    expect(shown).toHaveTextContent("abcd-efgh-jkmn");
+    await userEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith("abcd-efgh-jkmn");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await userEvent.click(screen.getByRole("button", { name: "Copied" }));
+    expect(await screen.findByText(/Couldn't copy/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows a refused reset", async () => {
+    openAdmin(undefined, { "POST admin/users/u2/password": { status: 404, body: { error: "User not found" } } });
+    await userEvent.click(await screen.findByRole("button", { name: "Users and usage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Account options for Bram" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Reset password" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reset password" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("User not found"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("goes back to the profile", async () => {
