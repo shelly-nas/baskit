@@ -120,7 +120,7 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
             )
           }
         >
-          <Icon name="star" size={16} />
+          <Icon name="star" size={16} filled={favorite} />
           {favorite ? "Remove from favorites" : "Add to favorites"}
         </button>
         {offer.productUrl && (

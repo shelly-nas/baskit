@@ -96,6 +96,8 @@ describe("favorites tab", () => {
     fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }] });
     open("/favorites");
     expect(await screen.findByText("Milk")).toBeInTheDocument();
+    // A favorite's star is filled: it marks one, it is not a button.
+    expect(document.querySelector(".favorite-star svg")).toHaveAttribute("fill", "currentColor");
     const field = screen.getByRole("textbox", { name: "Add a favorite" });
     await userEvent.type(field, "Coffee{Enter}");
     expect(await screen.findByText("Coffee")).toBeInTheDocument();

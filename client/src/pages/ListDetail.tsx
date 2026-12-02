@@ -368,7 +368,7 @@ function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string)
               aria-label={`Add ${favorite.name}`}
               onClick={() => (there ? toast(`${favorite.name} is already on the list`) : onAdd(favorite.name))}
             >
-              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} />}
+              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} filled />}
               {favorite.name}
             </button>
           );
@@ -426,7 +426,7 @@ function ItemSheet({ list, item, onClose }: { list: ShoppingList; item: ListItem
             onClose();
           }}
         >
-          <Icon name="star" size={16} />
+          <Icon name="star" size={16} filled={favorite} />
           {favorite ? "Remove from favorites" : "Add to favorites"}
         </button>
         <button

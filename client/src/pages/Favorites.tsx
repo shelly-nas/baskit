@@ -87,7 +87,7 @@ export default function Favorites() {
           {favorites.map((favorite) => (
             <li key={favorite.id} className="item-row">
               <span className="favorite-star">
-                <Icon name="star" size={20} />
+                <Icon name="star" size={20} filled />
               </span>
               <span className="item-name is-static">{favorite.name}</span>
               <button
