@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { FormDialog } from "../components/FormDialog";
 import { Icon } from "../components/Icon";
 import { useLists } from "../lists/ListsContext";
@@ -10,6 +10,14 @@ export default function Lists() {
   const { lists, error, reload, createList } = useLists();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [params, setParams] = useSearchParams();
+
+  // The New list button at the top (Shell) opens the dialog through ?new=1.
+  useEffect(() => {
+    if (!params.has("new")) return;
+    setCreating(true);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const newList = (
     <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
@@ -21,10 +29,7 @@ export default function Lists() {
     <>
       <header className="page-header">
         <h1 className="t-title">Lists</h1>
-        <div className="page-header-row">
-          <p className="t-small">Your shopping lists and the lists shared with you</p>
-          {lists && lists.length > 0 && newList}
-        </div>
+        <p className="t-small">Your shopping lists and the lists shared with you</p>
       </header>
 
       {lists === null && !error && (

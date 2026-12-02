@@ -32,6 +32,26 @@ describe("lists overview", () => {
     expect(screen.getByRole("link", { name: "Party, 0/1 item completed, Shared with 2 people" })).toBeInTheDocument();
   });
 
+  it("creates a list from the New list button at the top", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Melk")])] });
+    open("/lists");
+    await screen.findByRole("link", { name: /Weekend/ });
+    expect(screen.getAllByRole("button", { name: "New list" })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "New list" }));
+    const dialog = await screen.findByRole("dialog", { name: "New list" });
+    expect(window.location.search).toBe("");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Party");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("heading", { name: "Party", level: 1 })).toBeInTheDocument();
+  });
+
+  it("shows New list at the top only on Lists", async () => {
+    fakeBackend({ lists: [list("Weekend")] });
+    open("/favorites");
+    await screen.findByRole("heading", { name: "Favorites" });
+    expect(screen.queryByRole("button", { name: "New list" })).not.toBeInTheDocument();
+  });
+
   it("invites to create the first list and opens it", async () => {
     fakeBackend();
     open("/lists");

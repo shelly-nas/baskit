@@ -13,8 +13,8 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 
 /**
  * The app frame in Liquid Glass. At the top right small glass buttons: the
- * profile everywhere, and search on Offers, the only page whose content it
- * searches (lists and favorites have their own add field with suggestions).
+ * profile everywhere, New list on Lists, and search on Offers, the only page
+ * whose content it searches (lists and favorites have their own add field).
  * Search turns into a search field across the top;
  * Escape or the close button turns it back. At the bottom a floating tab bar
  * with a spring selection pill, compact while scrolling down.
@@ -33,6 +33,9 @@ export function Shell() {
   // A list has its own buttons at the top (back, share, options).
   const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
   const onOffers = location.pathname.startsWith("/offers");
+  // New list at the top of Lists, once there are lists (the empty state has its own button).
+  const { lists } = useLists();
+  const newList = location.pathname === "/lists" && (lists?.length ?? 0) > 0;
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -116,6 +119,16 @@ export function Shell() {
                   onClick={() => setSearching(true)}
                 >
                   <Icon name="search" size={20} />
+                </button>
+              )}
+              {newList && (
+                <button
+                  type="button"
+                  className="glass topbar-button"
+                  aria-label="New list"
+                  onClick={() => navigate("/lists?new=1")}
+                >
+                  <Icon name="plus" size={20} />
                 </button>
               )}
               <ProfileButton />

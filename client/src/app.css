@@ -377,7 +377,6 @@ body { overflow-x: clip; }
 }
 
 /* ---- Lists ---- */
-.page-header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 /* minmax(0, 1fr): a 1fr column never gets narrower than its widest unbreakable
    content, and a long nowrap line would push the page wider than the screen. */
 .list-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
