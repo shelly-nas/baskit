@@ -134,7 +134,7 @@ describe("the tab bar", () => {
   });
 
   it("opens the search field and searches", async () => {
-    open("/lists");
+    open("/offers");
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
     const field = screen.getByRole("searchbox", { name: "Search products" });
@@ -147,16 +147,35 @@ describe("the tab bar", () => {
     expect(window.location.search).toBe("?q=melk");
   });
 
-  it("an empty search goes to the offers", async () => {
-    open("/lists");
+  it("an empty search clears the query", async () => {
+    open("/offers?q=kaas");
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
-    await userEvent.type(screen.getByRole("searchbox"), "{Enter}");
+    // The field opens with the current query; emptying it shows all offers again.
+    const field = screen.getByRole("searchbox");
+    expect(field).toHaveValue("kaas");
+    await userEvent.clear(field);
+    await userEvent.type(field, "{Enter}");
     await waitFor(() => expect(window.location.pathname).toBe("/offers"));
     expect(window.location.search).toBe("");
   });
 
+  it("offers search only on Offers, and closes it when leaving", async () => {
+    open("/offers");
+    await userEvent.click(await screen.findByRole("button", { name: "Search" }));
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Lists" }));
+    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Favorites" }));
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Profile" }));
+    expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+  });
+
   it("closes the search field with the close button or Escape", async () => {
-    open("/lists");
+    open("/offers");
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
     await userEvent.click(screen.getByRole("button", { name: "Close search" }));
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();

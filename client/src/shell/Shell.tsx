@@ -12,8 +12,10 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 /**
- * The app frame in Liquid Glass. At the top right two small glass buttons:
- * search and the profile. Search turns into a search field across the top;
+ * The app frame in Liquid Glass. At the top right small glass buttons: the
+ * profile everywhere, and search on Offers, the only page whose content it
+ * searches (lists and favorites have their own add field with suggestions).
+ * Search turns into a search field across the top;
  * Escape or the close button turns it back. At the bottom a floating tab bar
  * with a spring selection pill, compact while scrolling down.
  */
@@ -29,6 +31,7 @@ export function Shell() {
 
   // A list has its own buttons at the top (back, share, options).
   const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
+  const onOffers = location.pathname.startsWith("/offers");
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -47,6 +50,11 @@ export function Shell() {
   useEffect(() => {
     if (searching) input.current?.focus();
   }, [searching]);
+
+  // Leaving Offers (a tab, the profile) closes the search field.
+  useEffect(() => {
+    if (!onOffers) closeSearch();
+  }, [onOffers]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -99,14 +107,16 @@ export function Shell() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="glass topbar-button"
-                aria-label="Search"
-                onClick={() => setSearching(true)}
-              >
-                <Icon name="search" size={20} />
-              </button>
+              {onOffers && (
+                <button
+                  type="button"
+                  className="glass topbar-button"
+                  aria-label="Search"
+                  onClick={() => setSearching(true)}
+                >
+                  <Icon name="search" size={20} />
+                </button>
+              )}
               <ProfileButton />
             </>
           )}

@@ -144,7 +144,14 @@
   transform-origin: right center;
   animation: glass-expand 0.45s var(--spring);
 }
-.topbar-search:focus-within { border-color: var(--focus); }
+/* Focused: a clean ring all round. The glass's light line along the top edge
+   and its sheen would otherwise sit right under the blue border and make the
+   top look faded next to the bottom. */
+.topbar-search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--primary-soft), var(--glass-shadow);
+}
+.topbar-search:focus-within::before { opacity: 0; }
 .topbar-search-input {
   flex: 1;
   min-width: 0;
