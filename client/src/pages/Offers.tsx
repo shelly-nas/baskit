@@ -66,8 +66,8 @@ export default function Offers() {
   }, []);
   const supermarketKey = filters.supermarkets.join(",");
   useEffect(() => {
-    getCategories(supermarketKey ? supermarketKey.split(",") : []).then(setCategories, () => {});
-  }, [supermarketKey]);
+    getCategories(supermarketKey ? supermarketKey.split(",") : [], filters.offersOnly).then(setCategories, () => {});
+  }, [supermarketKey, filters.offersOnly]);
 
   async function loadMore() {
     const id = request.current;
@@ -144,11 +144,11 @@ export default function Offers() {
           </button>
           {categories.map((c) => (
             <button
-              key={c.name}
+              key={c.key}
               type="button"
-              className={`chip chip-sm${filters.category === c.name ? " is-active" : ""}`}
-              aria-pressed={filters.category === c.name}
-              onClick={() => setFilters((f) => ({ ...f, category: c.name }))}
+              className={`chip chip-sm${filters.category === c.key ? " is-active" : ""}`}
+              aria-pressed={filters.category === c.key}
+              onClick={() => setFilters((f) => ({ ...f, category: c.key }))}
             >
               {c.name}
             </button>

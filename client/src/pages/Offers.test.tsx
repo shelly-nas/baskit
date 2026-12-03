@@ -11,23 +11,33 @@ function open(path: string) {
 
 beforeEach(clearFavoriteDeals);
 
-const offers = [rawOffer("Halfvolle melk"), rawOffer("Volle melk"), rawOffer("Koffiebonen", false)];
+const offers = [
+  rawOffer("Halfvolle melk"),
+  rawOffer("Volle melk"),
+  // Not yet given a Baskit category by the scraper.
+  rawOffer("Koffiebonen", false, { category: "Koffie, thee", baskitCategory: null }),
+];
 
 describe("offers", () => {
   it("shows the offers with their deal and price", async () => {
-    fakeBackend({ offers });
+    const { fetch } = fakeBackend({ offers });
     open("/offers");
     const card = await screen.findByRole("button", { name: "Halfvolle melk, Albert Heijn, €1,99" });
     expect(within(card).getByText("2e halve prijs")).toBeInTheDocument();
     expect(within(card).getByText("€2,49")).toBeInTheDocument();
     expect(within(card).getByText("-20%")).toBeInTheDocument();
+    // Baskit's category, the same at every supermarket.
+    expect(within(card).getByText("Albert Heijn / Dairy and eggs")).toBeInTheDocument();
     expect(screen.getByText("2 offers")).toBeInTheDocument();
     // Products at their regular price only come with "On offer" switched off.
     expect(screen.queryByRole("button", { name: /Koffiebonen/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "On offer" }));
     expect(await screen.findByText("3 products")).toBeInTheDocument();
+    // The category counts follow: all products now.
+    expect(fetch).toHaveBeenCalledWith("/api/discounts/baskit-categories?scope=all", undefined);
     const regular = screen.getByRole("button", { name: "Koffiebonen, Albert Heijn, €2,49" });
     expect(within(regular).getByText("Regular price")).toBeInTheDocument();
+    expect(within(regular).getByText("Albert Heijn / Koffie, thee")).toBeInTheDocument();
   });
 
   it("searches with the text from the top and clears it", async () => {
@@ -44,11 +54,11 @@ describe("offers", () => {
     open("/offers");
     await userEvent.click(await screen.findByRole("button", { name: "Jumbo" }));
     expect(screen.getByRole("button", { name: "Jumbo" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(await screen.findByRole("button", { name: "Zuivel" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Dairy and eggs" }));
     await userEvent.selectOptions(screen.getByLabelText("Sort"), "Lowest price");
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
-        "/api/discounts/search?sort=price&limit=25&offset=0&supermarket=jumbo&category=Zuivel",
+        "/api/discounts/search?sort=price&limit=25&offset=0&supermarket=jumbo&baskitCategory=dairy",
         undefined,
       ),
     );

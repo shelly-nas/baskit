@@ -1,27 +1,33 @@
 /**
  * Puts list items in the order of a walk through a Dutch supermarket (FR-006).
- * The section comes from the supermarket category when the item has one
- * (added from an offer or product), otherwise from words in the name. When
+ * The section is the item's Baskit category when it was added from an offer or
+ * product, otherwise it comes from words in the name. When
  * several words match, the longest wins: "melkchocolade" is sweets, not dairy.
  */
 import type { ListItem } from "../lists/types";
 
-/** Sections in shop order, with their label. */
+/**
+ * Sections in shop order, with their label: Baskit's own categories, the same
+ * keys and names as the supermarket-scraper's (its utils/BaskitCategory.ts),
+ * so a list groups like the Offers filter.
+ */
 export const SECTIONS = [
   { key: "produce", label: "Vegetables and fruit" },
-  { key: "bakery", label: "Bakery" },
-  { key: "meatAndFish", label: "Meat and fish" },
+  { key: "bakery", label: "Bread and bakery" },
+  { key: "meatAndFish", label: "Meat, fish and vegetarian" },
   { key: "cheeseAndCuts", label: "Cheese and cold cuts" },
   { key: "dairy", label: "Dairy and eggs" },
   { key: "meals", label: "Meals and salads" },
   { key: "breakfast", label: "Breakfast and spreads" },
   { key: "pastaAndWorld", label: "Pasta, rice and world food" },
   { key: "pantry", label: "Soups, sauces and tins" },
-  { key: "sweets", label: "Sweets, biscuits and snacks" },
+  { key: "sweets", label: "Biscuits, sweets and chocolate" },
+  { key: "snacks", label: "Crisps, nuts and nibbles" },
   { key: "coffeeAndTea", label: "Coffee and tea" },
-  { key: "drinks", label: "Drinks" },
+  { key: "drinks", label: "Soft drinks, juice and water" },
+  { key: "alcohol", label: "Beer, wine and spirits" },
   { key: "frozen", label: "Frozen" },
-  { key: "household", label: "Household" },
+  { key: "household", label: "Household and pets" },
   { key: "personalCare", label: "Personal care and baby" },
   { key: "other", label: "Other" },
 ] as const;
@@ -166,22 +172,21 @@ const WORDS: Partial<Record<Section, string[]>> = {
     "snoep",
     "chocolade",
     "melkchocolade",
-    "chips",
-    "borrel",
-    "snacks",
     "tussendoortjes",
     "drop",
-    "nootjes",
-    "pinda",
-    "kaasstengels",
     "stroopwafels",
     "reep",
   ],
+  snacks: ["chips", "borrel", "snacks", "nootjes", "noten", "pinda", "kaasstengels", "zoutjes"],
   coffeeAndTea: ["koffie", "koffiebonen", "thee", "cappuccino"],
-  drinks: ["frisdrank", "sappen", "sap", "water", "bier", "wijn", "drank", "cola", "limonade", "ranja", "aperitieven"],
+  drinks: ["frisdrank", "sappen", "sap", "water", "cola", "limonade", "ranja"],
+  alcohol: ["bier", "wijn", "drank", "aperitieven", "pils", "cider", "jenever", "whisky"],
   frozen: ["diepvries", "ijs", "ijsjes", "friet", "patat"],
   household: [
     "huishouden",
+    "huisdier",
+    "kattenvoer",
+    "hondenvoer",
     "wc-papier",
     "toiletpapier",
     "keukenrol",
@@ -208,7 +213,17 @@ const WORDS: Partial<Record<Section, string[]>> = {
   ],
 };
 
+const isSection = (key: string | null): key is Section => SECTIONS.some((s) => s.key === key);
+
+/** The label of a section key, or null for an unknown key. */
+export const sectionLabel = (key: string | null) => SECTIONS.find((s) => s.key === key)?.label ?? null;
+
+/**
+ * An item's section: its Baskit category when it was added from a product,
+ * else the words of an older item's supermarket category, else of its name.
+ */
 export function sectionOf(item: Pick<ListItem, "name" | "category">): Section {
+  if (isSection(item.category)) return item.category;
   if (item.category?.trim()) {
     const fromCategory = match(item.category);
     if (fromCategory !== "other") return fromCategory;

@@ -10,7 +10,7 @@ Feature: In the shop
 
   Scenario: Items are in the order of the shop
     When I add "Appels" to the list
-    Then I see "Vegetables and fruit" above "Household"
+    Then I see "Vegetables and fruit" above "Household and pets"
     And I see "Appels" above "Wc-papier"
 
   Scenario: Undo checking off an item

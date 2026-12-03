@@ -1,5 +1,5 @@
 import { dealLabel, expiry, price } from "./format";
-import { brandColor, isOnOffer, type Offer } from "./types";
+import { brandColor, categoryLabel, isOnOffer, type Offer } from "./types";
 
 /** A compact card for an offer or a product at its regular price. */
 export function OfferCard({ offer, onOpen }: { offer: Offer; onOpen(): void }) {
@@ -15,7 +15,7 @@ export function OfferCard({ offer, onOpen }: { offer: Offer; onOpen(): void }) {
       <span className="offer-accent" style={{ background: brandColor(offer.supermarket.key) }} aria-hidden="true" />
       <span className="offer-main">
         <span className="offer-name">{offer.name}</span>
-        <span className="offer-meta">{[offer.supermarket.name, offer.category].filter(Boolean).join(" / ")}</span>
+        <span className="offer-meta">{[offer.supermarket.name, categoryLabel(offer)].filter(Boolean).join(" / ")}</span>
         <span className="offer-badges">
           {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
           <span className="tag">{onOffer ? expiry(offer.expireDate!) : "Regular price"}</span>

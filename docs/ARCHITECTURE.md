@@ -34,13 +34,16 @@ React 18 + TypeScript + Vite, plain CSS.
   deployed commit), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
   browser caches only, so the sign-in in `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
-- `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006; or as
+- `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006: Baskit's 18
+  categories in shop order, the same keys as the scraper's `baskitCategory`; an item added from a product keeps
+  that key, other items are matched by words; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
   action), suggestions from the item history (`/api/items/suggestions`) and matching products
   (`offers/ProductSuggestions.tsx`), the favorites as one-tap chips,
   an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
-  Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, categories,
+  Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
+  `baskitCategory`; a card shows Baskit's category name, else the supermarket's),
   compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
   (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the best match on
   offer, kept 30 min, FR-010), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at

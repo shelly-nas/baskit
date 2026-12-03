@@ -379,6 +379,7 @@ See [docs/features/FR-005.md](features/FR-005.md) for full detail.
 **FR-006: In-Store Shopping Assistance**
 
 - The system SHALL reorder shopping list items based on typical supermarket layouts for efficient in-store navigation
+- The system SHALL use one set of product categories for every supermarket (Baskit's own, from supermarket-scraper `GET /baskit-categories`), both as the shop sections of a list and as the category filter of the offers
 - The system SHALL allow users to check off items as they shop
 - The system SHALL mute completed items while preserving them in list history
 - The system SHALL provide option to permanently remove completed items

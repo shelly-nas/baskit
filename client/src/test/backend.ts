@@ -23,6 +23,7 @@ export function rawOffer(name: string, onOffer = true, extra: Record<string, unk
     id: name.length,
     name,
     category: "Zuivel",
+    baskitCategory: "dairy",
     supermarket: { key: "albert-heijn", name: "Albert Heijn" },
     productUrl: "https://www.ah.nl/p",
     price: 2.49,
@@ -159,7 +160,8 @@ export function fakeBackend(options: Options = {}) {
         { key: "albert-heijn", name: "Albert Heijn" },
         { key: "jumbo", name: "Jumbo" },
       ]);
-    if (path.startsWith("discounts/categories")) return reply(200, [{ name: "Zuivel", count: 3 }]);
+    if (path.startsWith("discounts/baskit-categories"))
+      return reply(200, [{ key: "dairy", name: "Dairy and eggs", count: 3 }]);
     if (path === "discounts/compare") return reply(200, options.comparison);
     if (path.startsWith("items/suggestions")) {
       const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();

@@ -1,12 +1,17 @@
 /** Offers and products from the supermarket-scraper public API (`/api/discounts`). */
+import { sectionLabel } from "../lib/storeLayout";
 export type Supermarket = { key: string; name: string; activeDiscounts?: number };
-export type Category = { name: string; count: number };
+/** One of Baskit's own categories (the keys of `lib/storeLayout.ts` SECTIONS), with its product count. */
+export type Category = { key: string; name: string; count: number };
 
 /** A search result: on offer when it has a discount, else a product at its regular price. */
 export type Offer = {
   productId: number;
   name: string;
+  /** The supermarket's own category. */
   category: string;
+  /** Baskit's category key, the same at every supermarket; null while the scraper has not set it. */
+  baskitCategory: string | null;
   supermarket: Supermarket;
   productUrl: string | null;
   price: number;
@@ -32,6 +37,7 @@ export const SORTS: { value: Sort; label: string }[] = [
 export type OfferQuery = {
   text: string;
   supermarkets: string[];
+  /** A Baskit category key. */
   category: string | null;
   sort: Sort;
   /** Offers only (the default), or all products at their current price. */
@@ -39,6 +45,12 @@ export type OfferQuery = {
 };
 
 export const isOnOffer = (offer: Offer) => offer.expireDate !== null;
+
+/** The category to show: Baskit's, or the supermarket's while Baskit's is not set. */
+export const categoryLabel = (offer: Offer) => sectionLabel(offer.baskitCategory) ?? offer.category;
+
+/** The category a list item keeps: Baskit's key, so it lands in that shop section. */
+export const itemCategory = (offer: Offer) => offer.baskitCategory ?? (offer.category || null);
 
 /** Brand colors of the supermarkets, for the accent bar on a card. */
 const BRAND: Record<string, string> = {
