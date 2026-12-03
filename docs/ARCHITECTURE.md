@@ -13,7 +13,8 @@ React 18 + TypeScript + Vite, plain CSS.
   (`/lists/:id/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
-  floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down).
+  floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down; a red
+  counter on Favorites with the number of favorites on offer, `useFavoriteDeals`).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage`
@@ -45,8 +46,9 @@ React 18 + TypeScript + Vite, plain CSS.
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
   `baskitCategory`; a card shows Baskit's category name, else the supermarket's),
   compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
-  (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the best match on
-  offer, kept 30 min, FR-010), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
+  (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the matches on
+  offer, best first, kept 30 min, FR-010; on the Offers tab, as the tab counter and in the Favorites rows:
+  "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
   `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.

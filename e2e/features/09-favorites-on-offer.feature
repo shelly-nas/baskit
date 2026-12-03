@@ -9,3 +9,12 @@ Feature: Favorites on offer
     And a product on offer now is one of my favorites
     When I open Baskit again
     Then I see that favorite under "Your favorites on offer"
+
+  Scenario: The Favorites tab counts the favorites on offer and shows where
+    Given I am signed in with a new account named "Noor"
+    And a product on offer now is one of my favorites
+    When I open Baskit again
+    Then the Favorites tab says 1 favorite is on offer
+    When I open the "Favorites" tab
+    And I tap that favorite
+    Then I see the supermarket that has it on offer

@@ -3,7 +3,9 @@ import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "reac
 import { useAuth } from "../auth/AuthContext";
 import { Icon, type IconName } from "../components/Icon";
 import { initialsOf } from "../lib/initials";
+import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
+import { useFavoriteDeals } from "../offers/favoriteDeals";
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: "/offers", label: "Offers", icon: "tag" },
@@ -26,6 +28,8 @@ export function Shell() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const compact = useCompactOnScroll();
+  // How many favorites are on offer, as a counter on the Favorites tab.
+  const onOffer = useFavoriteDeals(useFavorites().favorites).length;
   const scrolled = useScrolled();
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -151,12 +155,29 @@ export function Shell() {
       >
         {active >= 0 && <span ref={indicator} className="tabbar-indicator" aria-hidden="true" />}
         {TABS.map((tab) => (
-          <NavLink key={tab.to} to={tab.to} className="tabbar-item">
-            <Icon name={tab.icon} />
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            className="tabbar-item"
+            aria-describedby={tab.to === "/favorites" && onOffer > 0 ? "favorites-on-offer" : undefined}
+          >
+            <span className="tabbar-icon">
+              <Icon name={tab.icon} />
+              {tab.to === "/favorites" && onOffer > 0 && (
+                <span className="tab-badge" aria-hidden="true">
+                  {onOffer > 9 ? "9+" : onOffer}
+                </span>
+              )}
+            </span>
             <span className="tabbar-label">{tab.label}</span>
           </NavLink>
         ))}
       </nav>
+      {onOffer > 0 && (
+        <span id="favorites-on-offer" className="sr-only">
+          {onOffer === 1 ? "1 favorite on offer" : `${onOffer} favorites on offer`}
+        </span>
+      )}
     </div>
   );
 }

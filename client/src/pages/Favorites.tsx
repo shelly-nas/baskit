@@ -2,9 +2,17 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
+import type { Favorite } from "../lists/types";
+import { useFavoriteDeals, type FavoriteDeal } from "../offers/favoriteDeals";
+import { dealLabel, price } from "../offers/format";
+import { OfferSheet } from "../offers/OfferSheet";
 import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
+import type { Offer } from "../offers/types";
 
-/** Groceries you buy often (FR-010). In a list, one tap puts one on it. */
+/**
+ * Groceries you buy often (FR-010). In a list, one tap puts one on it. A
+ * favorite on offer says so in its row; a tap shows where.
+ */
 export default function Favorites() {
   const { favorites, error, add, remove } = useFavorites();
   const toast = useToast();
@@ -13,6 +21,9 @@ export default function Favorites() {
   const [addError, setAddError] = useState<string | null>(null);
   // Products from the whole catalog while typing; a tap adds the product's name.
   const [products, clearProducts] = useProductSuggestions(name);
+  const deals = useFavoriteDeals(favorites);
+  const [shown, setShown] = useState<string | null>(null);
+  const [open, setOpen] = useState<Offer | null>(null);
 
   async function save(value: string) {
     if (!value.trim()) return;
@@ -85,23 +96,88 @@ export default function Favorites() {
       {favorites && favorites.length > 0 && (
         <ul className="card item-list">
           {favorites.map((favorite) => (
-            <li key={favorite.id} className="item-row">
-              <span className="favorite-star">
-                <Icon name="star" size={20} filled />
+            <FavoriteRow
+              key={favorite.id}
+              favorite={favorite}
+              deal={deals.find((d) => d.favorite.id === favorite.id) ?? null}
+              shown={shown === favorite.id}
+              onToggle={() => setShown(shown === favorite.id ? null : favorite.id)}
+              onOpen={setOpen}
+              onRemove={() => void remove(favorite.id).catch((e: Error) => toast(e.message))}
+            />
+          ))}
+        </ul>
+      )}
+      {open && <OfferSheet offer={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/** A favorite; on offer, a tap shows the supermarkets that have it on offer. */
+function FavoriteRow({
+  favorite,
+  deal,
+  shown,
+  onToggle,
+  onOpen,
+  onRemove,
+}: {
+  favorite: Favorite;
+  deal: FavoriteDeal | null;
+  shown: boolean;
+  onToggle(): void;
+  onOpen(offer: Offer): void;
+  onRemove(): void;
+}) {
+  const offersId = `favorite-offers-${favorite.id}`;
+  return (
+    <li className={`favorite-item${shown ? " is-open" : ""}`}>
+      <div className="item-row">
+        <span className="favorite-star">
+          <Icon name="star" size={20} filled />
+        </span>
+        {deal ? (
+          <button type="button" className="item-name" aria-expanded={shown} aria-controls={offersId} onClick={onToggle}>
+            <span>{favorite.name}</span>
+            <span className="favorite-deal">
+              <span className="tag tag-deal">On offer</span>
+              <span className="favorite-chevron">
+                <Icon name="chevron" size={16} />
               </span>
-              <span className="item-name is-static">{favorite.name}</span>
+            </span>
+          </button>
+        ) : (
+          <span className="item-name is-static">{favorite.name}</span>
+        )}
+        <button
+          type="button"
+          className="btn btn-quiet icon-btn"
+          aria-label={`Remove ${favorite.name} from favorites`}
+          onClick={onRemove}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      {deal && shown && (
+        <ul id={offersId} className="favorite-offers" aria-label={`${favorite.name} on offer`}>
+          {deal.offers.map((offer) => (
+            <li key={`${offer.supermarket.key}-${offer.productId}`}>
               <button
                 type="button"
-                className="btn btn-quiet icon-btn"
-                aria-label={`Remove ${favorite.name} from favorites`}
-                onClick={() => void remove(favorite.id).catch((e: Error) => toast(e.message))}
+                className="favorite-offer"
+                aria-label={`${offer.name}, ${offer.supermarket.name}, ${price(offer.price)}`}
+                onClick={() => onOpen(offer)}
               >
-                <Icon name="close" size={16} />
+                <span className="offer-name">{offer.name}</span>
+                <span className="offer-meta">
+                  {offer.supermarket.name} {price(offer.price)}
+                  {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
+                </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-    </>
+    </li>
   );
 }

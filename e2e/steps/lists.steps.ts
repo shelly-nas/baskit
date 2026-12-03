@@ -106,7 +106,9 @@ When("I undo it", async ({ baskit }) => {
 Given("a product on offer now is one of my favorites", async ({ baskit, world }) => {
   const search = await baskit.request.get("/api/discounts/search?limit=1");
   expect(search.status(), await search.text()).toBe(200);
-  const name: string = (await search.json()).items[0].name;
+  const first = (await search.json()).items[0];
+  const name: string = first.name;
+  world.favoriteSupermarket = first.supermarket.name;
   const res = await baskit.request.post("/api/favorites", {
     headers: { Authorization: `Bearer ${world.current!.token}` },
     data: { name },
@@ -122,6 +124,24 @@ When("I open Baskit again", async ({ baskit }) => {
 Then("I see that favorite under {string}", async ({ baskit, world }, title: string) => {
   await expect(baskit.text(title)).toBeAttached();
   await expect(baskit.text(new RegExp(escape(world.favoriteName!)))).toBeAttached();
+});
+
+Then("the Favorites tab says {int} favorite(s) is/are on offer", async ({ baskit }, count: number) => {
+  const tab = baskit.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Favorites", exact: true });
+  await expect(tab).toHaveAccessibleDescription(count === 1 ? "1 favorite on offer" : `${count} favorites on offer`);
+});
+
+When("I open the {string} tab", async ({ baskit }, name: "Offers" | "Lists" | "Favorites") => {
+  await baskit.tab(name);
+});
+
+When("I tap that favorite", async ({ baskit, world }) => {
+  await baskit.button(`${world.favoriteName} On offer`).click();
+});
+
+Then("I see the supermarket that has it on offer", async ({ baskit, world }) => {
+  const where = baskit.page.getByRole("list", { name: `${world.favoriteName} on offer` });
+  await expect(where.getByRole("button", { name: new RegExp(`, ${escape(world.favoriteSupermarket!)}, `) }).first()).toBeVisible();
 });
 
 // ---- Offline ----
