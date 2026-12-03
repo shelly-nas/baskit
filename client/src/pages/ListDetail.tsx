@@ -9,7 +9,7 @@ import { api } from "../lib/api";
 import { dealLabel, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
 import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
-import type { Offer } from "../offers/types";
+import { itemCategory, type Offer } from "../offers/types";
 import * as storage from "../lib/storage";
 import { groupByShop } from "../lib/storeLayout";
 import { useFavorites } from "../lists/FavoritesContext";
@@ -140,7 +140,7 @@ export default function ListDetail() {
         list={list}
         onAdd={(name) => run(lists.addItem(list.id, name))}
         onAddOffer={(offer) =>
-          run(lists.addItem(list.id, offer.name, { category: offer.category || null, offer: snapshotOf(offer) }))
+          run(lists.addItem(list.id, offer.name, { category: itemCategory(offer), offer: snapshotOf(offer) }))
         }
       />
       <FavoritesBar list={list} onAdd={(name) => run(lists.addItem(list.id, name))} />

@@ -7,7 +7,7 @@ import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import type { OfferSnapshot } from "../lists/types";
 import { expiry, price } from "./format";
-import { isOnOffer, type Offer } from "./types";
+import { categoryLabel, isOnOffer, itemCategory, type Offer } from "./types";
 
 export function snapshotOf(offer: Offer): OfferSnapshot {
   return {
@@ -33,7 +33,7 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
   const favorite = favorites.isFavorite(offer.name);
 
   async function addTo(listId: string, listName: string) {
-    await lists.addItem(listId, offer.name, { category: offer.category || null, offer: snapshotOf(offer) });
+    await lists.addItem(listId, offer.name, { category: itemCategory(offer), offer: snapshotOf(offer) });
     toast(`Added to ${listName}`);
     onClose();
   }
@@ -82,7 +82,7 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
 
   const rows: [string, string][] = [
     ["Supermarket", offer.supermarket.name],
-    ...(offer.category ? [["Category", offer.category] as [string, string]] : []),
+    ...(categoryLabel(offer) ? [["Category", categoryLabel(offer)] as [string, string]] : []),
     [isOnOffer(offer) ? "Offer price" : "Price", price(offer.price)],
     ...(offer.originalPrice !== null && offer.originalPrice > offer.price
       ? ([

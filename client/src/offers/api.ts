@@ -26,6 +26,7 @@ type RawItem = {
   id: number;
   name: string;
   category?: string | null;
+  baskitCategory?: string | null;
   supermarket: Supermarket;
   productUrl?: string | null;
   price?: number;
@@ -45,6 +46,7 @@ export function offerFromJson(raw: RawItem): Offer {
     productId: raw.id,
     name: raw.name,
     category: raw.category ?? "",
+    baskitCategory: raw.baskitCategory ?? null,
     supermarket: raw.supermarket,
     productUrl: raw.productUrl ?? null,
     price: d ? d.discountPrice : raw.price!,
@@ -62,7 +64,7 @@ export async function searchOffers(query: OfferQuery, offset = 0, limit = PAGE_S
   const params: Record<string, string> = { sort: query.sort, limit: String(limit), offset: String(offset) };
   if (query.text.trim()) params.q = query.text.trim();
   if (query.supermarkets.length) params.supermarket = query.supermarkets.join(",");
-  if (query.category) params.category = query.category;
+  if (query.category) params.baskitCategory = query.category;
   // Catalog products at their regular price too, when asked.
   if (!query.offersOnly) params.scope = "all";
   const json = await get<{ items: RawItem[]; total: number; offset: number }>("search", params);
@@ -71,8 +73,12 @@ export async function searchOffers(query: OfferQuery, offset = 0, limit = PAGE_S
 
 export const getSupermarkets = () => get<Supermarket[]>("supermarkets");
 
-export const getCategories = (supermarkets: string[]) =>
-  get<Category[]>("categories", supermarkets.length ? { supermarket: supermarkets.join(",") } : {});
+/** Baskit's categories in shop order, with the number of offers (or of all products) in each. */
+export const getCategories = (supermarkets: string[], offersOnly = true) =>
+  get<Category[]>("baskit-categories", {
+    ...(supermarkets.length ? { supermarket: supermarkets.join(",") } : {}),
+    ...(offersOnly ? {} : { scope: "all" }),
+  });
 
 export type CompareItem = { id: string; query: string; count: number; productId?: number };
 

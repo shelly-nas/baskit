@@ -22,7 +22,7 @@ describe("a list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(field).toHaveValue("");
     const sections = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
-    expect(sections).toEqual(["Vegetables and fruit", "Household"]);
+    expect(sections).toEqual(["Vegetables and fruit", "Household and pets"]);
     await waitFor(() => expect(state.lists[0].items.map((i) => i.name)).toEqual(["Wc-papier", "Appels"]));
   });
 
@@ -32,13 +32,13 @@ describe("a list", () => {
     await heading("Weekend");
     await userEvent.click(screen.getByRole("button", { name: "List options" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Sort as added" }));
-    expect(screen.queryByRole("region", { name: "Household" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Household and pets" })).not.toBeInTheDocument();
     const names = screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
     expect(names).toEqual(["Wc-papier", "Appels"]);
     expect(localStorage.getItem("baskit.lists.sort_by_layout")).toBe("false");
     await userEvent.click(screen.getByRole("button", { name: "List options" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Sort by shop layout" }));
-    expect(screen.getByRole("region", { name: "Household" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Household and pets" })).toBeInTheDocument();
   });
 
   it("checks off an item, and undoes it", async () => {
@@ -256,7 +256,8 @@ describe("offers in a list", () => {
     const added = row("Halfvolle melk");
     expect(within(added).getByText("Albert Heijn €1,99")).toBeInTheDocument();
     expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
-    await waitFor(() => expect(state.lists[0].items[0].category).toBe("Zuivel"));
+    // Baskit's category, so the item lands in that shop section.
+    await waitFor(() => expect(state.lists[0].items[0].category).toBe("dairy"));
   });
 
   it("suggests products at their regular price too", async () => {

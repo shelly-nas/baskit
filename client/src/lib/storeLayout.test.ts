@@ -22,7 +22,19 @@ describe("shop layout", () => {
     expect(section("Rode ui")).toBe("produce");
   });
 
-  it("prefers the supermarket category", () => {
+  it("takes an item's Baskit category as it is", () => {
+    expect(section("Lekker", "alcohol")).toBe("alcohol");
+    expect(section("Appels", "snacks")).toBe("snacks");
+  });
+
+  it("splits sweets from crisps and drinks from beer and wine", () => {
+    expect(section("Chips naturel")).toBe("snacks");
+    expect(section("Stroopwafels")).toBe("sweets");
+    expect(section("Rode wijn")).toBe("alcohol");
+    expect(section("Cola zero")).toBe("drinks");
+  });
+
+  it("prefers the supermarket category of an older item", () => {
     expect(section("Lekker", "Zuivel, eieren")).toBe("dairy");
     expect(section("Appels", "Onbekend")).toBe("produce");
   });
@@ -35,7 +47,7 @@ describe("shop layout", () => {
     ]);
     expect(groups.map((g) => [g.label, g.items.map((i) => i.name)])).toEqual([
       ["Vegetables and fruit", ["Appels", "Peren"]],
-      ["Household", ["Wc-papier"]],
+      ["Household and pets", ["Wc-papier"]],
     ]);
   });
 });
