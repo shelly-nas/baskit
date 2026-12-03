@@ -245,6 +245,25 @@ body { overflow-x: clip; }
 .tabbar-item:active { transform: scale(0.92); }
 .tabbar-item.active { color: var(--primary); font-weight: 600; }
 .tabbar-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.tabbar-icon { position: relative; display: inline-flex; }
+/* The number of favorites on offer: a red counter, as on a home-screen app icon. */
+.tab-badge {
+  position: absolute;
+  top: -6px;
+  left: calc(100% - 8px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--error);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--surface);
+}
 .tabbar-label { transition: opacity 0.2s ease, max-height 0.3s var(--spring); max-height: 16px; overflow: hidden; }
 .is-compact .tabbar-label { opacity: 0; max-height: 0; }
 
@@ -499,6 +518,31 @@ body { overflow-x: clip; }
 .item-quantity { flex: none; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .is-done .item-name { color: var(--text-muted); text-decoration: line-through; }
 .favorite-star { display: inline-flex; width: 44px; justify-content: center; color: var(--star); }
+.favorite-item + .favorite-item { border-top: 1px solid var(--border); }
+.favorite-deal { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.favorite-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.2s var(--spring); }
+.is-open .favorite-chevron { transform: rotate(90deg); }
+/* Where a favorite is on offer, indented under its name. */
+.favorite-offers { margin: 0; padding: 0 12px 8px 44px; list-style: none; }
+.favorite-offer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.favorite-offer:hover { background: var(--surface-2); }
+.favorite-offer:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.favorite-offer .offer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* ---- Sheets and menus ---- */
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

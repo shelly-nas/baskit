@@ -19,6 +19,8 @@ export class World {
   offerCount?: number;
   /** A favorite made from a product on offer. */
   favoriteName?: string;
+  /** The supermarket that has that favorite on offer. */
+  favoriteSupermarket?: string;
 }
 
 export const test = base.extend<{ world: World; baskit: Baskit }>({

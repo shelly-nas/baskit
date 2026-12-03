@@ -3,7 +3,8 @@ import type { Favorite } from "../lists/types";
 import { searchOffers } from "./api";
 import { isOnOffer, type Offer } from "./types";
 
-export type FavoriteDeal = { favorite: Favorite; offer: Offer };
+/** A favorite on offer: the best match, and every match on offer (best first, at most 5). */
+export type FavoriteDeal = { favorite: Favorite; offer: Offer; offers: Offer[] };
 
 const MAX_FAVORITES = 20;
 /** Offers change weekly, not by the minute. */
@@ -17,7 +18,7 @@ export function clearFavoriteDeals() {
 }
 
 /**
- * Per favorite the best match on offer right now (FR-010), through the
+ * Per favorite the matches on offer right now (FR-010), through the
  * offer search; kept for 30 minutes. A favorite whose search fails has no deal.
  */
 export async function favoriteDeals(favorites: Favorite[], now = Date.now()): Promise<FavoriteDeal[]> {
@@ -31,8 +32,8 @@ export async function favoriteDeals(favorites: Favorite[], now = Date.now()): Pr
           0,
           5,
         );
-        const offer = page.items.find(isOnOffer);
-        return offer ? { favorite, offer } : null;
+        const offers = page.items.filter(isOnOffer);
+        return offers.length ? { favorite, offer: offers[0], offers } : null;
       } catch {
         return null;
       }
