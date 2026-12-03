@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
+import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
 
 /** Groceries you buy often (FR-010). In a list, one tap puts one on it. */
 export default function Favorites() {
@@ -10,19 +11,26 @@ export default function Favorites() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  // Products from the whole catalog while typing; a tap adds the product's name.
+  const [products, clearProducts] = useProductSuggestions(name);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!name.trim()) return;
+  async function save(value: string) {
+    if (!value.trim()) return;
     setBusy(true);
     setAddError(null);
     try {
-      await add(name);
+      await add(value);
       setName("");
+      clearProducts();
     } catch (e) {
       setAddError((e as Error).message);
     }
     setBusy(false);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void save(name);
   }
 
   return (
@@ -32,30 +40,36 @@ export default function Favorites() {
         <p className="t-small">Groceries you buy often. In a list, tap one to put it on.</p>
       </header>
 
-      <form className="add-item-form" onSubmit={submit}>
-        <input
-          className={`input${addError ? " is-error" : ""}`}
-          aria-label="Add a favorite"
-          placeholder="Add a favorite"
-          autoComplete="off"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <button
-          type="submit"
-          className="btn btn-primary icon-btn"
-          aria-label="Add favorite"
-          disabled={busy || !name.trim()}
-        >
-          <Icon name="plus" size={20} />
-        </button>
-      </form>
-      {addError && (
-        <p className="field-error add-error" role="alert">
-          <Icon name="alert" size={16} />
-          {addError}
-        </p>
-      )}
+      <div className="add-item">
+        <form className="add-item-form" onSubmit={submit}>
+          <span className="add-item-icon">
+            <Icon name="plus" size={18} />
+          </span>
+          <input
+            className={`input${addError ? " is-error" : ""}`}
+            aria-label="Add a favorite"
+            placeholder="Add a favorite"
+            autoComplete="off"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <button
+            type="submit"
+            className="btn btn-primary icon-btn"
+            aria-label="Add favorite"
+            disabled={busy || !name.trim()}
+          >
+            <Icon name="arrowUp" size={18} />
+          </button>
+        </form>
+        {addError && (
+          <p className="field-error add-error" role="alert">
+            <Icon name="alert" size={16} />
+            {addError}
+          </p>
+        )}
+        <ProductSuggestions products={products} onPick={(product) => void save(product.name)} />
+      </div>
 
       {favorites === null && !error && <div className="skel list-card-skeleton" aria-busy="true" />}
       {favorites === null && error && <p className="t-small list-empty">{error}</p>}
@@ -73,7 +87,7 @@ export default function Favorites() {
           {favorites.map((favorite) => (
             <li key={favorite.id} className="item-row">
               <span className="favorite-star">
-                <Icon name="star" size={20} />
+                <Icon name="star" size={20} filled />
               </span>
               <span className="item-name is-static">{favorite.name}</span>
               <button

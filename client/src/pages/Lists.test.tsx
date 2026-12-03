@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { REFRESH_MS } from "../lists/ListsContext";
-import { fakeBackend, item, list } from "../test/backend";
+import { fakeBackend, item, list, rawOffer } from "../test/backend";
 
 function open(path: string) {
   window.history.pushState({}, "", path);
@@ -30,6 +30,26 @@ describe("lists overview", () => {
     expect(await screen.findByRole("link", { name: "Weekend, 1/2 items completed" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Household, 0/0 items completed, Shared by Bram" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Party, 0/1 item completed, Shared with 2 people" })).toBeInTheDocument();
+  });
+
+  it("creates a list from the New list button at the top", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Melk")])] });
+    open("/lists");
+    await screen.findByRole("link", { name: /Weekend/ });
+    expect(screen.getAllByRole("button", { name: "New list" })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "New list" }));
+    const dialog = await screen.findByRole("dialog", { name: "New list" });
+    expect(window.location.search).toBe("");
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Party");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+    expect(await screen.findByRole("heading", { name: "Party", level: 1 })).toBeInTheDocument();
+  });
+
+  it("shows New list at the top only on Lists", async () => {
+    fakeBackend({ lists: [list("Weekend")] });
+    open("/favorites");
+    await screen.findByRole("heading", { name: "Favorites" });
+    expect(screen.queryByRole("button", { name: "New list" })).not.toBeInTheDocument();
   });
 
   it("invites to create the first list and opens it", async () => {
@@ -76,6 +96,8 @@ describe("favorites tab", () => {
     fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }] });
     open("/favorites");
     expect(await screen.findByText("Milk")).toBeInTheDocument();
+    // A favorite's star is filled: it marks one, it is not a button.
+    expect(document.querySelector(".favorite-star svg")).toHaveAttribute("fill", "currentColor");
     const field = screen.getByRole("textbox", { name: "Add a favorite" });
     await userEvent.type(field, "Coffee{Enter}");
     expect(await screen.findByText("Coffee")).toBeInTheDocument();
@@ -84,6 +106,19 @@ describe("favorites tab", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("milk is already a favorite");
     await userEvent.click(screen.getByRole("button", { name: "Remove Milk from favorites" }));
     await waitFor(() => expect(screen.queryByText("Milk")).not.toBeInTheDocument());
+  });
+
+  it("suggests products from the whole catalog and adds one as a favorite", async () => {
+    const { state } = fakeBackend({ offers: [rawOffer("Hagelslag puur", false), rawOffer("Pindakaashagelslag")] });
+    open("/favorites");
+    await screen.findByRole("heading", { name: "No favorites yet" });
+    await userEvent.type(screen.getByRole("textbox", { name: "Add a favorite" }), "hagel");
+    const products = await screen.findByLabelText("Products");
+    expect(within(products).getByRole("button", { name: /Pindakaashagelslag/ })).toHaveTextContent("2e halve prijs");
+    await userEvent.click(within(products).getByRole("button", { name: /Hagelslag puur/ }));
+    await waitFor(() => expect(state.favorites.map((f) => f.name)).toEqual(["Hagelslag puur"]));
+    expect(screen.getByRole("textbox", { name: "Add a favorite" })).toHaveValue("");
+    expect(screen.queryByLabelText("Products")).not.toBeInTheDocument();
   });
 
   it("invites to add the first favorite", async () => {

@@ -18,30 +18,33 @@ export const isNewBuild = (runningScript: string | null, freshHtml: string) => {
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 /**
- * Calls `onNewBuild` once a newer build than the running one is deployed.
+ * Calls `onNewBuild` with the new build's entry script once a newer build than
+ * the running one is deployed, and again for each later one.
  *
  * Opened from the home screen, a phone keeps the web app suspended in memory
  * and resumes it as it was - it never asks for index.html again, so a deploy
  * goes unnoticed until the system happens to close the app. This checks when
  * the app comes back to the foreground and every quarter of an hour while it
- * is in view. It only reports: reloading is the user"s choice, so nothing
+ * is in view. It only reports: reloading is the user's choice, so nothing
  * half-typed is thrown away. Returns a function that stops watching.
  *
  * A service worker would do this the standard way, but browsers only allow
  * one on https, and the apps are served over http.
  */
-export const watchForNewBuild = (onNewBuild: () => void): (() => void) => {
+export const watchForNewBuild = (onNewBuild: (script: string) => void): (() => void) => {
   const running = entryScript(document.documentElement.outerHTML);
   if (!running) return () => undefined;
 
-  let reported = false;
+  let reported: string | null = null;
   const check = async () => {
-    if (reported || document.visibilityState !== "visible") return;
+    if (document.visibilityState !== "visible") return;
     try {
       const response = await fetch("/", { cache: "no-store" });
-      if (response.ok && isNewBuild(running, await response.text())) {
-        reported = true;
-        onNewBuild();
+      const html = response.ok ? await response.text() : "";
+      const fresh = entryScript(html);
+      if (fresh && isNewBuild(running, html) && fresh !== reported) {
+        reported = fresh;
+        onNewBuild(fresh);
       }
     } catch {
       // Offline or the server restarting: try again on the next check.

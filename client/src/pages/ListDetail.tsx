@@ -6,9 +6,9 @@ import { Menu, type MenuItem } from "../components/Menu";
 import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { api } from "../lib/api";
-import { searchOffers } from "../offers/api";
 import { dealLabel, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
+import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
 import type { Offer } from "../offers/types";
 import * as storage from "../lib/storage";
 import { groupByShop } from "../lib/storeLayout";
@@ -109,6 +109,16 @@ export default function ListDetail() {
       <div className="detail-head">
         {back}
         <div className="detail-actions">
+          {open.length > 0 && (
+            <button
+              type="button"
+              className="glass topbar-button"
+              aria-label="Compare prices"
+              onClick={() => navigate(`/lists/${list.id}/compare`)}
+            >
+              <Icon name="compare" size={20} />
+            </button>
+          )}
           <button
             type="button"
             className="glass topbar-button"
@@ -139,24 +149,19 @@ export default function ListDetail() {
         <p className="t-small list-empty">This list is empty. Type an item above, or tap a favorite.</p>
       )}
 
+      {/* One card, the shop sections as thin headers inside it (like Reminders). */}
       {byShop
-        ? groupByShop(open).map((group) => (
-            <section key={group.section} className="item-section" aria-label={group.label}>
-              <h2 className="t-label">{group.label}</h2>
-              <div className="card item-list">{group.items.map(row)}</div>
-            </section>
-          ))
-        : open.length > 0 && <div className="card item-list item-section">{open.map(row)}</div>}
-
-      {open.length > 0 && (
-        <button
-          type="button"
-          className="btn btn-secondary btn-block compare-button"
-          onClick={() => navigate(`/lists/${list.id}/compare`)}
-        >
-          Compare prices
-        </button>
-      )}
+        ? open.length > 0 && (
+            <div className="card item-list item-groups">
+              {groupByShop(open).map((group) => (
+                <section key={group.section} className="item-group" aria-label={group.label}>
+                  <h2 className="t-label item-group-label">{group.label}</h2>
+                  {group.items.map(row)}
+                </section>
+              ))}
+            </div>
+          )
+        : open.length > 0 && <div className="card item-list item-groups">{open.map(row)}</div>}
 
       {done.length > 0 && (
         <section className="item-section" aria-label="Completed">
@@ -249,7 +254,7 @@ function ItemRow({ item, onToggle, onOpen }: { item: ListItem; onToggle(): void;
 
 /**
  * The field to add an item, with the user's earlier items and matching
- * offers as suggestions (FR-002).
+ * products (on offer or at their regular price) as suggestions (FR-002).
  */
 function AddItem({
   list,
@@ -262,13 +267,12 @@ function AddItem({
 }) {
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [offers, setOffers] = useState<Offer[]>([]);
+  const [products, clearProducts] = useProductSuggestions(text);
 
   useEffect(() => {
     const q = text.trim();
     if (!q) {
       setSuggestions([]);
-      setOffers([]);
       return;
     }
     let cancelled = false;
@@ -276,9 +280,6 @@ function AddItem({
       api<{ name: string }[]>("GET", `items/suggestions?q=${encodeURIComponent(q)}&limit=6`)
         .then((rows) => !cancelled && setSuggestions(rows.map((r) => r.name)))
         .catch(() => !cancelled && setSuggestions([]));
-      searchOffers({ text: q, supermarkets: [], category: null, sort: "relevance", offersOnly: true }, 0, 3)
-        .then((page) => !cancelled && setOffers(page.items))
-        .catch(() => !cancelled && setOffers([]));
     }, 250);
     return () => {
       cancelled = true;
@@ -299,7 +300,7 @@ function AddItem({
   function clear() {
     setText("");
     setSuggestions([]);
-    setOffers([]);
+    clearProducts();
   }
 
   return (
@@ -311,6 +312,9 @@ function AddItem({
           add(text);
         }}
       >
+        <span className="add-item-icon">
+          <Icon name="plus" size={18} />
+        </span>
         <input
           className="input"
           aria-label="Add an item"
@@ -321,7 +325,7 @@ function AddItem({
           onChange={(event) => setText(event.target.value)}
         />
         <button type="submit" className="btn btn-primary icon-btn" aria-label="Add" disabled={!text.trim()}>
-          <Icon name="plus" size={20} />
+          <Icon name="arrowUp" size={18} />
         </button>
       </form>
       {shown.length > 0 && (
@@ -333,28 +337,13 @@ function AddItem({
           ))}
         </div>
       )}
-      {offers.length > 0 && (
-        <div className="offer-suggestions" aria-label="On offer">
-          {offers.map((offer) => (
-            <button
-              key={`${offer.supermarket.key}-${offer.productId}`}
-              type="button"
-              className="offer-suggestion"
-              aria-label={`Add ${offer.name} from ${offer.supermarket.name}, ${price(offer.price)}`}
-              onClick={() => {
-                onAddOffer(offer);
-                clear();
-              }}
-            >
-              <span className="offer-name">{offer.name}</span>
-              <span className="offer-meta">
-                {offer.supermarket.name} {price(offer.price)}
-                {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      <ProductSuggestions
+        products={products}
+        onPick={(product) => {
+          onAddOffer(product);
+          clear();
+        }}
+      />
     </div>
   );
 }
@@ -379,7 +368,7 @@ function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string)
               aria-label={`Add ${favorite.name}`}
               onClick={() => (there ? toast(`${favorite.name} is already on the list`) : onAdd(favorite.name))}
             >
-              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} />}
+              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} filled />}
               {favorite.name}
             </button>
           );
@@ -437,7 +426,7 @@ function ItemSheet({ list, item, onClose }: { list: ShoppingList; item: ListItem
             onClose();
           }}
         >
-          <Icon name="star" size={16} />
+          <Icon name="star" size={16} filled={favorite} />
           {favorite ? "Remove from favorites" : "Add to favorites"}
         </button>
         <button

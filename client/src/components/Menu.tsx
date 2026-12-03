@@ -1,12 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 export type MenuItem = { label: string; onSelect(): void; danger?: boolean };
 
-/** A "more" button that opens a short menu of actions. */
+/** The lowest point a menu may reach: above the tab bar when that floats at the bottom. */
+function roomBelow(): number {
+  const tabbar = document.querySelector(".tabbar")?.getBoundingClientRect();
+  const bottom = tabbar && tabbar.top > window.innerHeight / 2 ? tabbar.top : window.innerHeight;
+  return bottom - 8;
+}
+
+/**
+ * A "more" button that opens a short menu of actions. The menu opens upward
+ * when it would otherwise run behind the tab bar or off the screen.
+ */
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
+  const [upward, setUpward] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const popover = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return setUpward(false);
+    const menu = popover.current!.getBoundingClientRect();
+    const button = root.current!.getBoundingClientRect();
+    // Only upward when there is room above; otherwise the page can scroll.
+    setUpward(menu.bottom > roomBelow() && button.top - menu.height - 8 > 0);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +55,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         <Icon name="more" size={20} />
       </button>
       {open && (
-        <div className="menu-popover" role="menu">
+        <div ref={popover} className={`menu-popover${upward ? " opens-up" : ""}`} role="menu">
           {items.map((item) => (
             <button
               key={item.label}

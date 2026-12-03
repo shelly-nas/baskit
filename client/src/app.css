@@ -1,12 +1,25 @@
 /* Baskit styles. Reads the roles from tokens.css; sizes and states follow components.css. */
 
+/* The page never pans sideways on a phone, whatever is a pixel too wide. */
+html,
+body { overflow-x: clip; }
+
+/* The floating tab bar sits low, like the iOS tab bar: just above the home
+   indicator. What floats above it (banner, toasts, update prompt) and the room
+   at the foot of a page follow from these. */
+:root {
+  --tabbar-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+  --tabbar-height: 64px;
+  --above-tabbar: calc(var(--tabbar-bottom) + var(--tabbar-height) + 16px);
+}
+
 /* ---- Liquid Glass ----
  * A thin, clear material that floats above the content: the content behind
  * shows through blurred and with more color (saturate), a bright specular
  * edge catches the light at the top, and a soft sheen runs across. */
 :root,
 .theme-light {
-  --glass-fill: rgba(255, 255, 255, 0.52);
+  --glass-fill: rgba(255, 255, 255, 0.26);
   --glass-rim: rgba(18, 22, 28, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.95);
   --glass-sheen: rgba(255, 255, 255, 0.55);
@@ -15,7 +28,7 @@
   --spring: cubic-bezier(0.34, 1.45, 0.55, 1);
 }
 .theme-dark {
-  --glass-fill: rgba(40, 46, 57, 0.5);
+  --glass-fill: rgba(40, 46, 57, 0.3);
   --glass-rim: rgba(255, 255, 255, 0.1);
   --glass-highlight: rgba(255, 255, 255, 0.22);
   --glass-sheen: rgba(255, 255, 255, 0.1);
@@ -28,8 +41,8 @@
   position: relative;
   isolation: isolate;
   background: var(--glass-fill);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(190%);
+  backdrop-filter: blur(12px) saturate(190%);
   border: 1px solid var(--glass-rim);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
@@ -45,17 +58,41 @@
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(160deg, var(--glass-sheen) 0%, transparent 38%, transparent 72%, var(--glass-sheen) 130%);
-  opacity: 0.7;
+  opacity: 0.5;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass { background: var(--surface); }
 }
 
 /* ---- App frame ---- */
+/* Scroll edge: content scrolling up softens under the status bar and the glass
+   buttons instead of running into them (the iOS scroll edge effect). */
+.scroll-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  height: calc(72px + env(safe-area-inset-top));
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  /* Only once content scrolls under it: at the top a title sits beside the buttons. */
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.app.is-scrolled .scroll-edge { opacity: 1; }
+@media (min-width: 900px) {
+  /* The tab bar sits at the top here too. */
+  .scroll-edge { height: calc(104px + env(safe-area-inset-top)); }
+}
 .page {
   max-width: 640px;
   margin: 0 auto;
-  padding: calc(16px + env(safe-area-inset-top)) 16px calc(128px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(var(--above-tabbar) + 32px);
 }
 @media (min-width: 600px) {
   .page { padding-left: 24px; padding-right: 24px; }
@@ -124,7 +161,14 @@
   transform-origin: right center;
   animation: glass-expand 0.45s var(--spring);
 }
-.topbar-search:focus-within { border-color: var(--focus); }
+/* Focused: a clean ring all round. The glass's light line along the top edge
+   and its sheen would otherwise sit right under the blue border and make the
+   top look faded next to the bottom. */
+.topbar-search:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--primary-soft), var(--glass-shadow);
+}
+.topbar-search:focus-within::before { opacity: 0; }
 .topbar-search-input {
   flex: 1;
   min-width: 0;
@@ -157,12 +201,12 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  bottom: var(--tabbar-bottom);
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: 400px;
-  height: 64px;
+  height: var(--tabbar-height);
   margin: 0 auto;
   padding: 4px;
   border-radius: var(--radius-full);
@@ -210,7 +254,7 @@
 }
 
 /* Toasts sit above the tab bar. */
-.toast-region { bottom: calc(104px + env(safe-area-inset-bottom)); }
+.toast-region { bottom: calc(var(--above-tabbar) + 8px); }
 
 /* ---- Wide screens (tablet landscape, desktop) ----
  * Like iPadOS and macOS: the tab bar floats at the top center, in one row
@@ -333,10 +377,11 @@
 }
 
 /* ---- Lists ---- */
-.page-header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.list-cards { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+/* minmax(0, 1fr): a 1fr column never gets narrower than its widest unbreakable
+   content, and a long nowrap line would push the page wider than the screen. */
+.list-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
 @media (min-width: 900px) {
-  .list-cards { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .list-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
 .list-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; color: inherit; text-decoration: none; }
 .list-card:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
@@ -363,7 +408,7 @@
 }
 .detail-head > * { pointer-events: auto; }
 .detail-actions { display: flex; gap: 8px; }
-.detail-header { margin-top: 60px; }
+.detail-header { margin-top: 56px; margin-bottom: 16px; gap: 2px; }
 .detail-header h1 { padding-right: 0; overflow-wrap: anywhere; }
 @media (min-width: 600px) {
   .detail-head { padding: 0 24px; }
@@ -373,10 +418,32 @@
   .detail-header { margin-top: 64px; }
 }
 
-.add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-.add-item-form { display: flex; gap: 8px; }
-.add-item-form .input { height: 44px; }
-.add-item-form .icon-btn { width: 44px; height: 44px; flex: none; }
+.add-item { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+/* The add field, in the shape of the search field on Offers: a pill with the
+   + on the left, and a round send button (blue once there is something to
+   add). Solid, not glass: glass is for what floats above the content. */
+.add-item-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.add-item-form:hover { border-color: var(--text-disabled); }
+.add-item-form:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft-2); }
+.add-item-form:has(.input.is-error) { border-color: var(--error); }
+.add-item-form:has(.input.is-error):focus-within { box-shadow: 0 0 0 3px var(--error-soft); }
+.add-item-icon { display: inline-flex; flex: none; color: var(--text-muted); }
+.add-item-form .input { flex: 1; height: 42px; padding: 0 4px; border: 0; background: transparent; box-shadow: none; }
+.add-item-form .input:focus { box-shadow: none; }
+.add-item-form .icon-btn { position: relative; width: 36px; height: 36px; flex: none; border-radius: var(--radius-full); }
+/* A 44px tap target around the 36px button. */
+.add-item-form .icon-btn::after { content: ""; position: absolute; inset: -4px; }
+.add-item-form .icon-btn:disabled { background: transparent; color: var(--text-disabled); }
 .add-error { margin-top: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-sm { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; font-weight: 500; }
@@ -385,14 +452,22 @@
 .favorites-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 .list-empty { margin: 16px 0; }
 
-.item-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
-.item-list { padding: 4px 0; margin: 0; list-style: none; }
+/* Dense, like a grouped list in iOS: more of the list fits on one screen.
+   A one-line row is 44px (the checkbox's tap target), a row with its offer 48px. */
+.item-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.item-section > .t-label { padding: 0 16px; }
+.item-groups { margin-bottom: 16px; }
+.item-group + .item-group { border-top: 1px solid var(--border); }
+/* The section name as a thin header row inside the card. */
+.item-group-label { padding: 10px 16px 2px; }
+.item-group-label + .item-row { border-top: 0; }
+.item-list { padding: 0; margin: 0; list-style: none; }
 .item-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  min-height: 48px;
-  padding: 0 8px 0 4px;
+  gap: 0;
+  min-height: 44px;
+  padding: 0 4px 0 0;
 }
 .item-row + .item-row { border-top: 1px solid var(--border); }
 .item-check { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; }
@@ -406,7 +481,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 4px 8px 4px 4px;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -451,6 +526,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
+  z-index: 30;
   min-width: 220px;
   padding: 4px;
   border: 1px solid var(--border);
@@ -460,6 +536,7 @@
   animation: glass-pop-in 0.2s var(--ease-out);
   transform-origin: top right;
 }
+.menu-popover.opens-up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom right; }
 .menu-row.is-danger { color: var(--error); }
 @keyframes glass-pop-in {
   from { opacity: 0; transform: scale(0.92); }
@@ -499,9 +576,9 @@
 .filter-row .chip { flex: none; }
 .results-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
 .sort-select { width: auto; height: 36px; padding-right: 32px; font-size: 14px; }
-.offer-grid { display: grid; gap: 8px; }
+.offer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 900px) {
-  .offer-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .filter-row { margin: 0 0 12px; padding: 0 0 4px; flex-wrap: wrap; overflow: visible; }
 }
 .offer-skeleton { height: 88px; border-radius: 12px; }
@@ -555,7 +632,7 @@
 .details-row dd { margin: 0; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Offers while adding an item, and the offer an item came from. */
-.offer-suggestions { display: grid; gap: 4px; }
+.offer-suggestions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .offer-suggestion {
   display: flex;
   flex-direction: column;
@@ -575,9 +652,9 @@
 .offer-suggestion:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .offer-suggestion .offer-meta,
 .item-offer { display: flex; align-items: center; gap: 6px; }
-.item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.item-offer { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.compare-button { margin-bottom: 24px; }
+.item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
+.item-offer { color: var(--text-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.item-offer .tag { height: 18px; }
 
 /* ---- Compare prices ---- */
 .compare-card { padding: 0; }
@@ -603,7 +680,7 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: var(--above-tabbar);
   z-index: 19;
   max-width: 480px;
   margin: 0 auto;
@@ -618,7 +695,7 @@
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: var(--above-tabbar);
   z-index: 20;
   align-items: center;
   justify-content: space-between;
@@ -626,31 +703,32 @@
   margin: 0 auto;
   box-shadow: var(--shadow-2);
 }
-body:has(.offline-banner) .update-prompt { bottom: calc(176px + env(safe-area-inset-bottom)); }
+body:has(.offline-banner) .update-prompt { bottom: calc(var(--above-tabbar) + 80px); }
 @media (min-width: 900px) {
   .update-prompt { bottom: 16px; }
   body:has(.offline-banner) .update-prompt { bottom: 96px; }
 }
+.update-prompt-actions { display: flex; align-items: center; gap: 4px; }
 .app-version {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 32px;
-  font-size: 14px;
-  color: var(--text-muted);
+  min-height: 52px;
+  padding: 8px 8px 8px 16px;
 }
+.app-version-text { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text); }
 
 /* A toast (with Undo) goes above the banner. */
-body:has(.offline-banner) .toast-region { bottom: calc(176px + env(safe-area-inset-bottom)); }
+body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88px); }
 @media (min-width: 900px) {
   body:has(.offline-banner) .toast-region { bottom: 96px; }
 }
 
 /* ---- Admin ---- */
-.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
 @media (min-width: 600px) {
-  .stats { grid-template-columns: repeat(3, 1fr); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .stat { padding: 12px 16px; }
 .stat dd { margin: 4px 0 0; color: var(--text); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }

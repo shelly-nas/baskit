@@ -12,8 +12,10 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 /**
- * The app frame in Liquid Glass. At the top right two small glass buttons:
- * search and the profile. Search turns into a search field across the top;
+ * The app frame in Liquid Glass. At the top right small glass buttons: the
+ * profile everywhere, New list on Lists, and search on Offers, the only page
+ * whose content it searches (lists and favorites have their own add field).
+ * Search turns into a search field across the top;
  * Escape or the close button turns it back. At the bottom a floating tab bar
  * with a spring selection pill, compact while scrolling down.
  */
@@ -24,11 +26,16 @@ export function Shell() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const compact = useCompactOnScroll();
+  const scrolled = useScrolled();
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
   // A list has its own buttons at the top (back, share, options).
   const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
+  const onOffers = location.pathname.startsWith("/offers");
+  // New list at the top of Lists, once there are lists (the empty state has its own button).
+  const { lists } = useLists();
+  const newList = location.pathname === "/lists" && (lists?.length ?? 0) > 0;
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -48,6 +55,11 @@ export function Shell() {
     if (searching) input.current?.focus();
   }, [searching]);
 
+  // Leaving Offers (a tab, the profile) closes the search field.
+  useEffect(() => {
+    if (!onOffers) closeSearch();
+  }, [onOffers]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const q = query.trim();
@@ -61,7 +73,8 @@ export function Shell() {
   }
 
   return (
-    <div className={`app${searching ? " is-searching" : ""}`}>
+    <div className={`app${searching ? " is-searching" : ""}${scrolled ? " is-scrolled" : ""}`}>
+      <div className="scroll-edge" aria-hidden="true" />
       {!ownTopBar && (
         <div
           className={`topbar${searching ? " is-searching" : ""}`}
@@ -98,14 +111,26 @@ export function Shell() {
             </>
           ) : (
             <>
-              <button
-                type="button"
-                className="glass topbar-button"
-                aria-label="Search"
-                onClick={() => setSearching(true)}
-              >
-                <Icon name="search" size={20} />
-              </button>
+              {onOffers && (
+                <button
+                  type="button"
+                  className="glass topbar-button"
+                  aria-label="Search"
+                  onClick={() => setSearching(true)}
+                >
+                  <Icon name="search" size={20} />
+                </button>
+              )}
+              {newList && (
+                <button
+                  type="button"
+                  className="glass topbar-button"
+                  aria-label="New list"
+                  onClick={() => navigate("/lists?new=1")}
+                >
+                  <Icon name="plus" size={20} />
+                </button>
+              )}
               <ProfileButton />
             </>
           )}
@@ -175,4 +200,15 @@ function useCompactOnScroll(): boolean {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return compact;
+}
+
+/** True once the page has scrolled away from the top: shows the scroll edge. */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return scrolled;
 }

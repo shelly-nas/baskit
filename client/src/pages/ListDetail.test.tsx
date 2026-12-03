@@ -251,12 +251,44 @@ describe("offers in a list", () => {
     open("/lists/l-Weekend");
     await heading("Weekend");
     await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "melk");
-    const offers = await screen.findByLabelText("On offer");
+    const offers = await screen.findByLabelText("Products");
     await userEvent.click(within(offers).getByRole("button", { name: "Add Halfvolle melk from Albert Heijn, €1,99" }));
     const added = row("Halfvolle melk");
     expect(within(added).getByText("Albert Heijn €1,99")).toBeInTheDocument();
     expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
     await waitFor(() => expect(state.lists[0].items[0].category).toBe("Zuivel"));
+  });
+
+  it("suggests products at their regular price too", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Weekend")],
+      offers: [rawOffer("Hagelslag puur", false, { id: 7 }), rawOffer("Pindakaashagelslag", true, { id: 8 })],
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "hagel");
+    const products = await screen.findByLabelText("Products");
+    const regular = within(products).getByRole("button", { name: "Add Hagelslag puur from Albert Heijn, €2,49" });
+    expect(regular).not.toHaveTextContent("2e halve prijs");
+    expect(within(products).getByRole("button", { name: /Pindakaashagelslag/ })).toHaveTextContent("2e halve prijs");
+    await userEvent.click(regular);
+    await waitFor(() => expect(state.lists[0].items[0].name).toBe("Hagelslag puur"));
+    expect(state.lists[0].items[0].offer?.special_discount ?? null).toBeNull();
+  });
+
+  it("opens the price comparison from the button at the top", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Melk")])], comparison: { itemCount: 1, supermarkets: [] } });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "Compare prices" }));
+    expect(await heading("Compare prices")).toBeInTheDocument();
+  });
+
+  it("has no price comparison for an empty list", async () => {
+    fakeBackend({ lists: [list("Weekend")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    expect(screen.queryByRole("button", { name: "Compare prices" })).not.toBeInTheDocument();
   });
 
   it("opens the price comparison from the menu", async () => {
