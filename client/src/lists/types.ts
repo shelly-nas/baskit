@@ -36,7 +36,17 @@ export type ShoppingList = {
   items: ListItem[];
 };
 
-export type Favorite = { id: string; name: string; quantity: string | null; created_at: string };
+/** The product of a favorite for one product at one store (a supermarket-scraper product id). */
+export type FavoriteProduct = { id: number; supermarket_key: string; supermarket_name: string };
+
+/** A favorite for any store (product null: matches offers by name everywhere), or for one product. */
+export type Favorite = {
+  id: string;
+  name: string;
+  quantity: string | null;
+  created_at: string;
+  product?: FavoriteProduct | null;
+};
 
 /** "Shared by Anna", "Shared with Bram", "Shared with 3 people", or null. */
 export function sharedLabel(list: ShoppingList): string | null {

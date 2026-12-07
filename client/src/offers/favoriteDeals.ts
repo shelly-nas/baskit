@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Favorite } from "../lists/types";
-import { searchOffers } from "./api";
+import { getProduct, searchOffers } from "./api";
 import { isOnOffer, type Offer } from "./types";
 
 /** A favorite on offer: the best match, and every match on offer (best first, at most 5). */
@@ -18,15 +18,21 @@ export function clearFavoriteDeals() {
 }
 
 /**
- * Per favorite the matches on offer right now (FR-010), through the
- * offer search; kept for 30 minutes. A favorite whose search fails has no deal.
+ * Per favorite the matches on offer right now (FR-010); kept for 30 minutes.
+ * A favorite for any store searches the offers of every store by its name; a
+ * favorite for one product only looks at that product. A favorite whose
+ * lookup fails has no deal.
  */
 export async function favoriteDeals(favorites: Favorite[], now = Date.now()): Promise<FavoriteDeal[]> {
-  const key = favorites.map((f) => f.name.toLowerCase()).join("|");
+  const key = favorites.map((f) => (f.product ? `#${f.product.id}` : f.name.toLowerCase())).join("|");
   if (cache && cache.key === key && now - cache.at < MAX_AGE_MS) return cache.deals;
   const found = await Promise.all(
     favorites.slice(0, MAX_FAVORITES).map(async (favorite) => {
       try {
+        if (favorite.product) {
+          const product = await getProduct(favorite.product.id);
+          return isOnOffer(product) ? { favorite, offer: product, offers: [product] } : null;
+        }
         const page = await searchOffers(
           { text: favorite.name, supermarkets: [], category: null, sort: "discount", offersOnly: true },
           0,

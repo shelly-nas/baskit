@@ -66,3 +66,45 @@ test("favorites are private and validated", async () => {
   assert.equal((await a.call("POST", "/favorites", { id: "nope", name: "x" })).status, 400);
   assert.equal((await a.call("DELETE", "/favorites/nope")).status, 400);
 });
+
+test("a favorite for one product at one store, next to the favorite for any store", async () => {
+  const user = await signUp(server.url, "a@b.nl");
+  const product = { id: 42, supermarket_key: "albert-heijn", supermarket_name: "Albert Heijn" };
+  const generic = await user.call("POST", "/favorites", { name: "Pindakaas" });
+  assert.equal(generic.status, 201);
+  assert.equal(generic.body.product, null);
+
+  // The same name as a product favorite is a different favorite.
+  const specific = await user.call("POST", "/favorites", { name: "Pindakaas", product });
+  assert.equal(specific.status, 201);
+  assert.deepEqual(specific.body.product, product);
+
+  // One favorite per product; the same product under another name too.
+  const again = await user.call("POST", "/favorites", { name: "AH pindakaas", product });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, "Pindakaas at Albert Heijn is already a favorite");
+  // The same name at another store is fine.
+  const jumbo = { id: 7, supermarket_key: "jumbo", supermarket_name: "Jumbo" };
+  assert.equal((await user.call("POST", "/favorites", { name: "Pindakaas", product: jumbo })).status, 201);
+  // And the generic one stays one per name.
+  assert.equal((await user.call("POST", "/favorites", { name: "pindakaas" })).status, 409);
+
+  const all = (await user.call("GET", "/favorites")).body;
+  assert.deepEqual(
+    all.map((f: { name: string; product: { supermarket_key: string } | null }) => [f.name, f.product?.supermarket_key ?? null]),
+    [
+      ["Pindakaas", null],
+      ["Pindakaas", "albert-heijn"],
+      ["Pindakaas", "jumbo"],
+    ]
+  );
+
+  for (const bad of [
+    { id: "42", supermarket_key: "ah", supermarket_name: "AH" },
+    { id: 0, supermarket_key: "ah", supermarket_name: "AH" },
+    { id: 1, supermarket_key: "", supermarket_name: "AH" },
+    { id: 1, supermarket_key: "ah" },
+  ]) {
+    assert.equal((await user.call("POST", "/favorites", { name: "x", product: bad })).status, 400, JSON.stringify(bad));
+  }
+});

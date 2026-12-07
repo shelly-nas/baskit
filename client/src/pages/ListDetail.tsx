@@ -365,11 +365,12 @@ function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string)
               key={favorite.id}
               type="button"
               className={`chip chip-sm${there ? " is-active" : ""}`}
-              aria-label={`Add ${favorite.name}`}
+              aria-label={`Add ${favorite.name}${favorite.product ? ` (${favorite.product.supermarket_name})` : ""}`}
               onClick={() => (there ? toast(`${favorite.name} is already on the list`) : onAdd(favorite.name))}
             >
               {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} filled />}
               {favorite.name}
+              {favorite.product && <span className="chip-store">{favorite.product.supermarket_name}</span>}
             </button>
           );
         })}

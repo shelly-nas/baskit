@@ -36,7 +36,7 @@ supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
 | Shared lists stay current: refreshed every 10 seconds while the app is open, and when you come back to it | Working |
 | Offline: open lists stay usable without a connection; changes are kept on the device and sent when back online | Working |
 | Suggestions while adding an item or a favorite: items you added before (also after removing them) and matching products from all supermarkets, on offer or at their regular price | Working |
-| Favorites: items you buy often, put on a list with one tap; manage them on the Favorites tab | Working |
+| Favorites: items you buy often, put on a list with one tap; manage them on the Favorites tab. A typed name matches every store, a picked product only that product at its store | Working |
 | Favorites on offer: the Offers tab shows "Your favorites on offer" first | Working, live data |
 | In the shop: open items grouped in the order of the shop (vegetables first, household last; or as added), undo a check-off | Working |
 | Admin: usage numbers, make admin, disable accounts | Working |

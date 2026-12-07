@@ -119,9 +119,9 @@ describe("offers", () => {
     open("/offers");
     await userEvent.click(await screen.findByRole("button", { name: /^Volle melk/ }));
     const sheet = await screen.findByRole("dialog", { name: "Volle melk" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Add to favorites" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Added Volle melk to favorites");
-    expect(within(sheet).getByRole("button", { name: "Remove from favorites" })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Favorite at Albert Heijn only" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Volle melk at Albert Heijn is a favorite");
+    expect(within(sheet).getByRole("button", { name: "Remove favorite at Albert Heijn" })).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Add to list" }));
     await userEvent.click(await screen.findByRole("button", { name: "Weekend" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Added to Weekend");
