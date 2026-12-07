@@ -372,6 +372,17 @@ body { overflow-x: clip; }
 .menu-row:hover { background: var(--surface-2); }
 .menu-row:active { background: var(--surface-3); }
 .menu-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+/* Notifications: parts of one card, split by a line. */
+.notification-card { padding: 0; }
+.notification-part { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.notification-part + .notification-part { border-top: 1px solid var(--border); }
+.notification-device .btn { align-self: flex-start; }
+.notification-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notification-stores { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.notification-switch { justify-content: space-between; align-items: flex-start; }
+.notification-switch .switch-track { margin-top: 2px; }
+.notification-switch-text { display: flex; flex-direction: column; gap: 2px; }
+.notification-switch-label { font-size: 16px; color: var(--text); }
 .segmented { display: flex; gap: 8px; }
 .segmented .chip { flex: 1; }
 .btn-block { width: 100%; }

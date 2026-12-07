@@ -1,6 +1,7 @@
 /** Offers and products from the supermarket-scraper public API (`/api/discounts`). */
 import { sectionLabel } from "../lib/storeLayout";
-export type Supermarket = { key: string; name: string; activeDiscounts?: number };
+/** A store: kind "drugstore" for DA, Etos, Kruidvat and Trekpleister, else a supermarket. */
+export type Supermarket = { key: string; name: string; kind?: "supermarket" | "drugstore"; activeDiscounts?: number };
 /** One of Baskit's own categories (the keys of `lib/storeLayout.ts` SECTIONS), with its product count. */
 export type Category = { key: string; name: string; count: number };
 

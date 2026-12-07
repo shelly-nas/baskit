@@ -27,6 +27,15 @@ export function positiveInt(name: string, value: string | undefined, fallback: n
   return Number(value);
 }
 
+/** A whole number from 0 to max from an env variable; a wrong value stops the server. */
+export function wholeNumber(name: string, value: string | undefined, fallback: number, max: number): number {
+  if (value === undefined || value === "") return fallback;
+  if (!/^\d+$/.test(value) || Number(value) > max) {
+    throw new Error(`${name} must be a whole number from 0 to ${max} (got "${value}")`);
+  }
+  return Number(value);
+}
+
 /**
  * The release that runs, for /api/health and the version in the app. Deploys pass the
  * commit as APP_VERSION (shortened to 7 characters); locally it is the package.json version.
@@ -59,4 +68,18 @@ export const config = {
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.length > 0),
   version: appVersion(process.env.APP_VERSION, packageVersion()),
+  /**
+   * Web Push (VAPID). Without both keys the server sends no notifications and
+   * the app says notifications are not set up; generate them once with
+   * `npx web-push generate-vapid-keys`.
+   */
+  push: {
+    publicKey: process.env.VAPID_PUBLIC_KEY?.trim() || null,
+    privateKey: process.env.VAPID_PRIVATE_KEY?.trim() || null,
+    subject: process.env.VAPID_SUBJECT?.trim() || "https://baskit.shelly-nas.nl",
+  },
+  /** The supermarket-scraper public API, for the daily notifications. */
+  scraperApiUrl: (process.env.SCRAPER_API_URL || "http://supermarket-scraper-api:3001/api/public/v1").replace(/\/$/, ""),
+  /** Notifications go out from this hour (server time zone, TZ), at most one per user per day. */
+  notifyHour: wholeNumber("NOTIFY_HOUR", process.env.NOTIFY_HOUR, 8, 23),
 };

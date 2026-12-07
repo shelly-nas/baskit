@@ -38,6 +38,7 @@ supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
 | Suggestions while adding an item or a favorite: items you added before (also after removing them) and matching products from all supermarkets, on offer or at their regular price | Working |
 | Favorites: items you buy often, put on a list with one tap; manage them on the Favorites tab. A typed name matches every store, a picked product only that product at its store | Working |
 | Favorites on offer: the Offers tab shows "Your favorites on offer" first | Working, live data |
+| Push notifications, set in the profile: pick your supermarkets and drugstores, then hear when a favorite is newly on offer there and/or when they have new offers; at most one a day (needs the VAPID keys; on iPhone only from the Home Screen) | Working |
 | In the shop: open items grouped in the order of the shop (vegetables first, household last; or as added), undo a check-off | Working |
 | Admin: usage numbers, make admin, disable accounts | Working |
 

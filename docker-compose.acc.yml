@@ -40,7 +40,8 @@ services:
     container_name: baskit-acc-server
     restart: always
     environment:
-      DB_HOST: db
+      # By container name: on shelly-network "db" can also be another stack's database.
+      DB_HOST: baskit-acc-db
       DB_PORT: 5432
       DB_NAME: ${DB_NAME:-baskit}
       DB_USER: ${DB_USER:-baskit}
@@ -52,9 +53,18 @@ services:
       # acc.yml sets 1000: the E2E scenarios sign in far more than 20 times in 15 minutes.
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
       TZ: ${TZ:-Europe/Amsterdam}
+      # Push notifications: without both keys the server sends none.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      # The daily notifications read offers from the supermarket-scraper API.
+      SCRAPER_API_URL: ${SCRAPER_API_URL:-http://supermarket-scraper-acc-api:3001/api/public/v1}
     depends_on:
       db:
         condition: service_healthy
+    # shelly-network: the supermarket-scraper API runs in another stack.
+    networks:
+      - shelly-network
+      - default
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
@@ -68,7 +78,8 @@ services:
     restart: always
     environment:
       DISCOUNT_API_UPSTREAM: ${DISCOUNT_API_UPSTREAM:-http://supermarket-scraper-acc-api:3001}
-      BASKIT_API_UPSTREAM: http://server:3000
+      # By container name: on shelly-network "server" can be another stack's (acc and prod both join it).
+      BASKIT_API_UPSTREAM: http://baskit-acc-server:3000
     depends_on:
       - server
     networks:

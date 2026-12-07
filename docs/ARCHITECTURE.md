@@ -35,6 +35,10 @@ React 18 + TypeScript + Vite, plain CSS.
   deployed commit), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
   browser caches only, so the sign-in in `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
+- Push notifications: `components/NotificationSettings.tsx` in the profile (this device on or off, a test,
+  the favorite supermarkets and drugstores, the switches "Favorites on offer" and "New offers"),
+  `lib/push.ts` (permission, subscription, `/api/notifications/devices`; sign-out ends the subscription),
+  `public/sw.js` (the service worker: only `push` and `notificationclick`, no fetch handler).
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006: Baskit's 18
   categories in shop order, the same keys as the scraper's `baskitCategory`; an item added from a product keeps
   that key, other items are matched by words; or as
@@ -75,7 +79,16 @@ delete of a missing one is fine), `itemManager` (item history per user in `item_
 same transaction as `listManager.addItem`; suggestions: starts-with first, then most added, then
 most recent), `userManager` incl. account lockout after 10 failed sign-ins for 15 minutes
 and `deleteMe`, `listManager` with owner/editor access checks),
-`src/routes/` (`/api/auth`, `/api/lists`, `/api/items`, `/api/favorites`, `/api/admin`). Lists JSON is snake_case, the same shape
+`notificationManager` (per user `notification_settings`: chosen store keys, the switches `favorites` and
+`new_offers`; devices in `push_subscriptions`, a device moves to whoever signs in on it)),
+`src/notifications/` (push notifications: `scraper.ts` reads the supermarket-scraper public API at
+`SCRAPER_API_URL`; `digest.ts` collects what is new for a user at their stores (favorites for any store by
+name search, product favorites by their product, stores whose newest offer is newer) minus `notified_offers`,
+and writes one message; `notifier.ts` runs every 30 minutes from `NOTIFY_HOUR` (default 8, server `TZ`),
+at most one notification per user per day, Web Push with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, off
+without them; a device the push service no longer knows is forgotten),
+`src/routes/` (`/api/auth`, `/api/lists`, `/api/items`, `/api/favorites`, `/api/notifications` (settings,
+`devices`, `test`), `/api/admin`). Lists JSON is snake_case, the same shape
 the app stores on the device. Tests: `src/__tests__/*.test.ts` with `node --test` against a real
 Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and truncates).
 `database/init.sql` is the first schema; every later change is a new migration file.
@@ -95,10 +108,12 @@ Conventional Commits.
 `${DISCOUNT_API_UPSTREAM}/api/public/v1/`, resolved per request through Docker DNS so the web container
 starts while the supermarket-scraper is down; `client/deploy/05-discount-upstream.envsh` swaps an
 `/etc/hosts`-only host such as `host.docker.internal` for its IP; `/api/` to `${BASKIT_API_UPSTREAM}/api/`;
-`index.html` and `manifest.webmanifest` revalidated (`no-cache`), `/assets/` cached for a year),
+`index.html`, `manifest.webmanifest` and the service worker `sw.js` revalidated (`no-cache`), `/assets/` cached for a year),
 `server/Dockerfile`, `database/Dockerfile`, `docker-compose.yml` (dev: db, server, web) and
 `docker-compose.prod.yml` (NAS: db bind mount `./data/postgres`, `shelly-network`, Traefik host
-`baskit.shelly-nas.nl`).
+`baskit.shelly-nas.nl`). Web and server join `shelly-network` (the server for the supermarket-scraper API),
+so they reach each other and the database by container name: `server` and `db` can be another stack's
+there. The VAPID key pair: repository variable `VAPID_PUBLIC_KEY` and secret `VAPID_PRIVATE_KEY`.
 
 ## E2E and UAT scenarios (`e2e/`)
 
