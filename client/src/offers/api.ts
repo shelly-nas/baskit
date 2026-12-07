@@ -1,3 +1,4 @@
+import type { PricePerUnit } from "./format";
 import type { Category, Offer, OfferPage, OfferQuery, Supermarket } from "./types";
 
 /**
@@ -92,7 +93,8 @@ export type StoreComparison = {
     itemId: string;
     count: number;
     lineTotal: number | null;
-    product: (RawItem & { price: number }) | null;
+    /** pricePerUnit is null when the pack size is unknown; then the product is matched on price. */
+    product: (RawItem & { price: number; packSize?: string | null; pricePerUnit?: PricePerUnit | null }) | null;
   }[];
 };
 

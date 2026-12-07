@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { useLists } from "../lists/ListsContext";
-import { compare, type Comparison } from "../offers/api";
-import { countFromQuantity, dealLabel, price } from "../offers/format";
+import { compare, type Comparison, type StoreComparison } from "../offers/api";
+import { countFromQuantity, dealLabel, perUnit, price } from "../offers/format";
 import { brandColor } from "../offers/types";
 
 /**
  * What the open items of a list cost at each supermarket, with current
  * offers and regular prices; the cheapest store with the most items first.
+ * Within a store the products are matched on price per kilo, liter or piece;
+ * where the pack size is unknown (often at Lidl), only on price.
  */
 export default function Compare() {
   const { id } = useParams();
@@ -64,8 +66,8 @@ export default function Compare() {
       <header className="page-header detail-header">
         <h1 className="t-title">Compare prices</h1>
         <p className="t-small">
-          {list ? `${list.name}: ` : ""}uses current offers and regular prices. Stores with the most items found come
-          first.
+          {list ? `${list.name}: ` : ""}uses current offers and regular prices. Products are compared on price per kilo,
+          liter or piece; where the pack size is unknown, on price only. Stores with the most items found come first.
         </p>
       </header>
 
@@ -104,6 +106,11 @@ export default function Compare() {
                     ? `All ${result!.itemCount} items found`
                     : `${store.matched} of ${result!.itemCount} items found`}
                 </span>
+                {priceOnly(store) > 0 && (
+                  <span className="t-small">
+                    {priceOnly(store) === 1 ? "1 item" : `${priceOnly(store)} items`} compared on price only
+                  </span>
+                )}
                 {index === 0 && <span className="badge badge-success">Best choice</span>}
               </span>
               <span className="offer-now">{price(store.total)}</span>
@@ -117,6 +124,13 @@ export default function Compare() {
                       {names.get(line.itemId) ?? ""}
                     </span>
                     <span>{line.product ? line.product.name : "Not found"}</span>
+                    {line.product && (
+                      <span className="t-small">
+                        {line.product.pricePerUnit
+                          ? [line.product.packSize, perUnit(line.product.pricePerUnit)].filter(Boolean).join(" · ")
+                          : "Price per unit unknown"}
+                      </span>
+                    )}
                     {line.product?.discount && (
                       <span className="tag tag-deal">
                         {line.product.discount.specialDiscount
@@ -135,3 +149,6 @@ export default function Compare() {
     </>
   );
 }
+
+/** Found products without a known pack size, so matched on price alone. */
+const priceOnly = (store: StoreComparison) => store.lines.filter((l) => l.product && !l.product.pricePerUnit).length;

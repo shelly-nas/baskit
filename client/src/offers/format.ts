@@ -2,6 +2,12 @@
 
 export const price = (value: number) => `€${value.toFixed(2).replace(".", ",")}`;
 
+export type PricePerUnit = { value: number; unit: "kg" | "l" | "stuk" };
+
+/** "€3,98/kg", "€1,20/l" or "€0,25 each": what the compare ranks products on. */
+export const perUnit = ({ value, unit }: PricePerUnit) =>
+  unit === "stuk" ? `${price(value)} each` : `${price(value)}/${unit}`;
+
 /**
  * The deal itself ("50% KORTING"), without the explanation supermarkets put
  * after a bar ("| Alle AH Donuts van de bakkerij"); for small labels. The

@@ -28,7 +28,15 @@ const comparison = {
       matched: 2,
       missing: [],
       lines: [
-        { itemId: "i-Melk", count: 2, lineTotal: 3.98, product: { ...rawOffer("AH melk"), price: 1.99 } },
+        {
+          itemId: "i-Melk",
+          count: 2,
+          lineTotal: 3.98,
+          product: {
+            ...rawOffer("AH melk", true, { packSize: "1 liter", pricePerUnit: { value: 1.99, unit: "l" } }),
+            price: 1.99,
+          },
+        },
         { itemId: "i-Brood", count: 1, lineTotal: 1.5, product: { ...rawOffer("AH brood", false), price: 1.5 } },
       ],
     },
@@ -54,6 +62,11 @@ describe("compare prices", () => {
     expect(within(stores[0]).getByText("2e halve prijs")).toBeInTheDocument();
     expect(within(stores[0]).getByText("€3,98")).toBeInTheDocument();
     expect(within(stores[1]).getByText("1 of 2 items found")).toBeInTheDocument();
+    expect(screen.getByText(/compared on price per kilo, liter or piece/)).toBeInTheDocument();
+    expect(within(stores[0]).getByText("1 liter · €1,99/l")).toBeInTheDocument();
+    expect(within(stores[0]).getByText("Price per unit unknown")).toBeInTheDocument();
+    expect(within(stores[0]).getByText("1 item compared on price only")).toBeInTheDocument();
+    expect(within(stores[1]).getByText("1 item compared on price only")).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/discounts/compare", expect.objectContaining({ method: "POST" }));
     const body = JSON.parse(String(fetch.mock.calls.find((c) => c[0] === "/api/discounts/compare")![1]!.body));
     expect(body.items).toEqual([
