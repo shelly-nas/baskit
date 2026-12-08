@@ -108,8 +108,14 @@ npm test                                   # against http://localhost:8080 (dock
 BASE_URL=http://... npm test               # against another Baskit
 ```
 
-Set `AUTH_RATE_LIMIT=1000` for the stack you run them against: the scenarios sign in more often than
-the default allows.
+Set `AUTH_RATE_LIMIT=1000` and `ADMIN_EMAILS=admin@baskit.demo` for the stack you run them against:
+the scenarios sign in more often than the default allows, and one of them is the admin. Offers come
+from a local supermarket-scraper with its demo offers and catalog (`database/demo/` there, started
+with `SCHEDULER_ENABLED=false`).
+
+The CI job `E2E scenarios` (`.github/workflows/ci.yml`) does all of this on every push: it starts
+the supermarket-scraper with its demo offers and catalog and Baskit with its demo data on GitHub's runner, runs
+the scenarios in the Playwright container and attaches the reports as the artifact `e2e-reports`.
 
 Every run writes a readable report of the scenarios to `e2e/reports/scenarios.html` (and the
 Playwright report with traces of failures to `e2e/reports/playwright`). Each scenario creates its
@@ -142,8 +148,12 @@ without `aria-label`) cannot be tested. `BDD_TAGS=@FR-003 npm test` runs a part.
   Anna), `cees@baskit.demo` (disabled); password `baskit-demo`. Production never gets demo data:
   the database image only contains `init.sql`, and its data directory is persistent.
 - `.github/workflows/deploy.yml` runs on every push to `main`: builds `baskit-web`, `baskit-server`
-  and `baskit-db` on the NAS runner, pushes them and redeploys `docker-compose.prod.yml` into
-  `/volume1/docker/baskit`.
+  and `baskit-db` on the NAS runner (tagged with the commit and `latest`), pushes them and redeploys
+  `docker-compose.prod.yml` into `/volume1/docker/baskit`, pinned to the commit. Every deploy is a
+  release (`vX.Y.Z` from the Conventional Commits since the last tag, the shelly-fundamentals
+  `release-deploy` standard), shown at the foot of the profile. The first release is
+  *Actions → Baskit Build & Deploy → Run workflow* with version `1.0.0`; until then the app shows
+  the commit.
 
 Required repository settings (Settings, Secrets and variables, Actions):
 

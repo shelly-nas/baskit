@@ -31,8 +31,8 @@ React 18 + TypeScript + Vite, plain CSS.
   `<head>` of `index.html`; `lib/newBuild.ts` checks on return to the foreground and every 15 minutes whether
   `index.html` loads another entry script; `components/UpdatePrompt.tsx` shares that one watch (`useNewBuild`)
   and asks "A new version is available · Update", dismissable per build (`baskit.update.dismissed`). The App
-  section of the profile (`AppVersion`) always shows the version from `/api/health` (`APP_VERSION`, the
-  deployed commit), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
+  section of the profile (`AppVersion`) always shows the version from `/api/health` (`APP_VERSION`: the
+  release, or the short commit before the first release), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
   browser caches only, so the sign-in in `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
 - Push notifications: `components/NotificationSettings.tsx` in the profile (this device on or off, a test,
@@ -100,8 +100,8 @@ with at least 80% coverage) and `server/` (which also applies `database/seed-dem
 is idempotent). Demo data: `database/seed-demo.sql` (demo accounts, password `baskit-demo`; guarded
 no-op when accounts exist), loaded only by the local `docker-compose.yml` and never in the db image, so
 never in production. Deploy (`.github/workflows/deploy.yml`): every push to `main` builds `baskit-web`,
-`baskit-server`, `baskit-db` and deploys via `shelly-nas/shared-workflows`. Commit messages follow
-Conventional Commits.
+`baskit-server`, `baskit-db` (tagged with the commit) and deploys via `shelly-nas/shared-workflows`; every
+deploy is a release `vX.Y.Z` from the Conventional Commits (`release-version.yml`), from 1.0.0 on.
 
 `client/Dockerfile` (Vite build + nginx), `client/deploy/nginx.conf.template` (`/api/discounts/` to
 `${DISCOUNT_API_UPSTREAM}/api/public/v1/`, resolved per request through Docker DNS so the web container
@@ -120,5 +120,8 @@ Gherkin scenarios in `e2e/features/*.feature` (English, one file per feature, ta
 in `e2e/steps/` (`fixtures.ts`: the `Baskit` page driver and a `World` per scenario; `account.steps.ts`,
 `lists.steps.ts`), run by playwright-bdd 9.2.1 and Playwright 1.63.0 against `BASE_URL` (default `http://localhost:8080`, the local docker compose).
 The steps find controls by role and label; `BDD_TAGS` runs a part. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
-`e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. They run by hand; the stack
-they run against needs a high `AUTH_RATE_LIMIT` (for example `1000`).
+`e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. The CI job `e2e` runs them on every
+push on GitHub's runner: the supermarket-scraper (checked out next to Baskit) with its demo offers, catalog and
+`SCHEDULER_ENABLED=false`, Baskit from `docker-compose.yml` with `AUTH_RATE_LIMIT=1000` and
+`ADMIN_EMAILS=admin@baskit.demo`, and Playwright 1.63.0 in its container on the host network; the reports
+are the artifact `e2e-reports`.

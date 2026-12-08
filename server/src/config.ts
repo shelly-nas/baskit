@@ -38,7 +38,8 @@ export function wholeNumber(name: string, value: string | undefined, fallback: n
 
 /**
  * The release that runs, for /api/health and the version in the app. Deploys pass the
- * commit as APP_VERSION (shortened to 7 characters); locally it is the package.json version.
+ * release (1.2.3) as APP_VERSION, or before the first release the commit (shortened to
+ * 7 characters); locally it is the package.json version.
  */
 export function appVersion(value: string | undefined, fallback: string): string {
   const version = value?.trim();

@@ -33,3 +33,79 @@ jobs:
       # Coverage minimum in %, grown towards the 80% standard (skill `testen`);
       # it applies to lines, branches and functions, and branches are at ~76%.
       server_coverage_threshold: '76'
+
+  # The Gherkin scenarios in e2e/ against the whole app, on GitHub's runner:
+  # Baskit from docker-compose.yml with its demo accounts and lists, and the
+  # supermarket-scraper next to it with its demo offers and catalog. The scraper's
+  # scheduler is off, so no run replaces those offers during the scenarios.
+  e2e:
+    name: E2E scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the supermarket-scraper
+        uses: actions/checkout@v4
+        with:
+          repository: shelly-nas/supermarket-scraper
+          path: scraper-stack
+
+      - name: Start the supermarket-scraper with demo offers
+        working-directory: scraper-stack
+        env:
+          DB_NAME: supermarket
+          DB_USER: supermarket_user
+          DB_PASSWORD: e2e-only
+          CATALOG_ENABLED: 'false'
+          SCHEDULER_ENABLED: 'false'
+        run: |
+          docker compose up -d --build --wait postgres
+          docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+            < database/demo/seed-demo.sql
+          docker compose up -d --build scraper-api
+          for _ in $(seq 1 60); do
+            if curl -fsS -m 5 http://localhost:3001/api/public/v1/health; then
+              # The catalog columns exist once the API has applied its migrations.
+              docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+                < database/demo/seed-demo-catalog.sql
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The supermarket-scraper API did not come up."; docker compose logs --tail=100 scraper-api; exit 1
+
+      - name: Start Baskit with its demo data
+        env:
+          # The scenarios sign in far more often than the default 20 per 15 minutes.
+          AUTH_RATE_LIMIT: '1000'
+          ADMIN_EMAILS: admin@baskit.demo
+          APP_VERSION: ${{ github.sha }}
+        run: |
+          docker compose up -d --build --wait db
+          docker compose up -d --build server web
+          for _ in $(seq 1 60); do
+            curl -fsS -m 5 http://localhost:8080/api/health && exit 0
+            sleep 2
+          done
+          echo "Baskit did not come up."; docker compose logs --tail=100; exit 1
+
+      - name: Run the scenarios
+        run: |
+          docker run --rm --network host --ipc=host -e CI=1 -e BASE_URL=http://localhost:8080 \
+            -v "$PWD/e2e:/e2e" -w /e2e mcr.microsoft.com/playwright:v1.63.0-noble \
+            sh -c "npm ci --no-audit --no-fund && npm run typecheck && npm test"
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail=200
+          docker compose -f scraper-stack/docker-compose.yml logs --tail=100 scraper-api
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: e2e/reports
+          if-no-files-found: ignore

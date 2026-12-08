@@ -1,20 +1,57 @@
-name: Baskit Build, Push & Deploy
+name: Baskit Build & Deploy
 
-# Every push to main builds the images on the NAS runner, pushes them to the
-# registry and redeploys the production stack (same flow as supermarket-scraper).
+# Every push to main is deployed straight to production; there is no
+# acceptance environment, so the push is the release.
+#
+# The images are tagged with the commit and with latest; production pins the
+# commit, so what runs is always a known commit and a rollback is deploying an
+# earlier one ("Run workflow" on that commit, release tag or branch).
+#
+# Every deploy of main is a release: release-version.yml works out vX.Y.Z from
+# the Conventional Commits since the last release, and the deploy tags it once
+# it succeeded. Until the first release ("Run workflow" with version 1.0.0) the
+# app reports its commit instead. The app shows the version at the foot of its
+# menu, from GET /api/health (APP_VERSION).
+#
+# The production database lives in the bind mount ./data/postgres in the
+# deploy directory; no deploy or cleanup removes it.
+
 on:
   push:
     branches:
       - main
+  # Redeploy or roll back: run on main, a tag or an earlier commit's branch.
+  # With a version: release exactly that one (1.0.0 for the first release).
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release this exact version (X.Y.Z), e.g. 1.0.0 for the first release; empty to redeploy or count on from the commits'
+        required: false
+        default: ''
+
+permissions:
+  # Write: deploy-production.yml tags the release and creates the GitHub release.
+  contents: write
+
+# Deploys run one at a time and in order; a newer push waits instead of
+# cancelling a deploy halfway.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
+  version:
+    name: Release version
+    uses: shelly-nas/shared-workflows/.github/workflows/release-version.yml@main
+    with:
+      version: ${{ inputs.version }}
+
   build-web:
     name: Build and Push Web
     uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
     with:
       registry: ${{ vars.REGISTRY_URL }}
-      image_tag: ${{ vars.REGISTRY_URL }}/baskit-web:latest
+      image_tag: ${{ vars.REGISTRY_URL }}/baskit-web:${{ github.sha }},${{ vars.REGISTRY_URL }}/baskit-web:latest
       context: ./client
     secrets:
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
@@ -24,7 +61,7 @@ jobs:
     uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
     with:
       registry: ${{ vars.REGISTRY_URL }}
-      image_tag: ${{ vars.REGISTRY_URL }}/baskit-server:latest
+      image_tag: ${{ vars.REGISTRY_URL }}/baskit-server:${{ github.sha }},${{ vars.REGISTRY_URL }}/baskit-server:latest
       context: ./server
     secrets:
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
@@ -34,21 +71,23 @@ jobs:
     uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
     with:
       registry: ${{ vars.REGISTRY_URL }}
-      image_tag: ${{ vars.REGISTRY_URL }}/baskit-db:latest
+      image_tag: ${{ vars.REGISTRY_URL }}/baskit-db:${{ github.sha }},${{ vars.REGISTRY_URL }}/baskit-db:latest
       context: ./database
     secrets:
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
 
   deploy:
-    name: Deploy from Registry
-    needs: [build-web, build-server, build-db]
-    if: ${{ success() }}
+    name: Deploy to Production
+    needs: [version, build-web, build-server, build-db]
     uses: shelly-nas/shared-workflows/.github/workflows/deploy-production.yml@main
     with:
       registry: ${{ vars.REGISTRY_URL }}
       deploy_directory: /volume1/docker/baskit
       compose_file: docker-compose.prod.yml
-      image_tag: latest
+      image_tag: ${{ github.sha }}
+      # APP_VERSION in the .env; the commit is tagged v<version> after a successful deploy.
+      version: ${{ needs.version.outputs.version }}
+      release: ${{ needs.version.outputs.release == 'true' }}
     secrets:
       registry_username: ${{ vars.REGISTRY_USERNAME }}
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
@@ -58,7 +97,6 @@ jobs:
         DB_PASSWORD=${{ secrets.DB_PASSWORD }}
         JWT_SECRET=${{ secrets.JWT_TOKEN || vars.JWT_TOKEN }}
         ADMIN_EMAILS=${{ vars.ADMIN_EMAILS }}
-        APP_VERSION=${{ github.sha }}
         AUTH_RATE_LIMIT=${{ vars.AUTH_RATE_LIMIT || '20' }}
         TZ=${{ vars.TZ || 'Europe/Amsterdam' }}
         VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}

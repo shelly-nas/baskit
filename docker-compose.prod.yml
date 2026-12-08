@@ -6,7 +6,7 @@
 # can reach it by container name.
 services:
   db:
-    image: ${REGISTRY}/baskit-db:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/baskit-db:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: baskit-db
     restart: always
     environment:
@@ -24,7 +24,7 @@ services:
       start_period: 10s
 
   server:
-    image: ${REGISTRY}/baskit-server:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/baskit-server:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: baskit-server
     restart: always
     environment:
@@ -37,7 +37,9 @@ services:
       SERVER_PORT: 3000
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required in production}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
-      APP_VERSION: ${APP_VERSION:-}
+      # The release (1.2.3) the deploy writes into .env, else the commit;
+      # GET /api/health reports it and the app shows it in the profile.
+      APP_VERSION: ${APP_VERSION:-${IMAGE_TAG}}
       AUTH_RATE_LIMIT: ${AUTH_RATE_LIMIT:-20}
       TZ: ${TZ:-Europe/Amsterdam}
       # Push notifications: without both keys the server sends none.
@@ -60,7 +62,7 @@ services:
       start_period: 20s
 
   web:
-    image: ${REGISTRY}/baskit-web:${IMAGE_TAG:-latest}
+    image: ${REGISTRY}/baskit-web:${IMAGE_TAG:?IMAGE_TAG is required - set a commit, not latest}
     container_name: baskit-web
     restart: always
     environment:
