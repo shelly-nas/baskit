@@ -6,6 +6,7 @@ import listRoutes from "./routes/lists";
 import adminRoutes from "./routes/admin";
 import favoriteRoutes from "./routes/favorites";
 import itemRoutes from "./routes/items";
+import notificationRoutes from "./routes/notifications";
 import { errorHandler } from "./middleware/errors";
 import { config } from "./config";
 
@@ -25,6 +26,7 @@ export function createApp(): express.Express {
   app.use("/api/admin", adminRoutes);
   app.use("/api/items", itemRoutes);
   app.use("/api/favorites", favoriteRoutes);
+  app.use("/api/notifications", notificationRoutes);
 
   app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);

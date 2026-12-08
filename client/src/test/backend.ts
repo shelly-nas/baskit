@@ -64,6 +64,10 @@ type Options = {
   offers?: unknown[];
   /** Product details of the supermarket-scraper API, by product id. */
   products?: Record<number, unknown>;
+  /** The stores of GET discounts/supermarkets; Albert Heijn and Jumbo by default. */
+  supermarkets?: unknown[];
+  /** Notification settings; public_key null: push not set up on the server. */
+  notifications?: { public_key: string | null; stores: string[]; favorites: boolean; new_offers: boolean };
   /** The answer of POST discounts/compare. */
   comparison?: unknown;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
@@ -80,6 +84,10 @@ export function fakeBackend(options: Options = {}) {
     lists: structuredClone(options.lists ?? []),
     favorites: structuredClone(options.favorites ?? []),
     users: [{ id: "u2", display_name: "Bram", email: "bram@baskit.demo" }],
+    notifications: structuredClone(
+      options.notifications ?? { public_key: "BKey", stores: [] as string[], favorites: true, new_offers: false },
+    ),
+    devices: [] as string[],
     /** True: every request fails as without a connection. */
     offline: false,
   };
@@ -157,6 +165,7 @@ export function fakeBackend(options: Options = {}) {
       const limit = Number(params.get("limit") ?? 25);
       return reply(200, { items: matching.slice(offset, offset + limit), total: matching.length, offset });
     }
+    if (path === "discounts/supermarkets" && options.supermarkets) return reply(200, options.supermarkets);
     if (path === "discounts/supermarkets")
       return reply(200, [
         { key: "albert-heijn", name: "Albert Heijn" },
@@ -178,6 +187,20 @@ export function fakeBackend(options: Options = {}) {
           .map((name) => ({ name, times_added: 1 })),
       );
     }
+    if (path === "notifications" && method === "GET") return reply(200, state.notifications);
+    if (path === "notifications" && method === "PUT") {
+      state.notifications = { ...state.notifications, ...body };
+      return reply(200, state.notifications);
+    }
+    if (path === "notifications/devices" && method === "POST") {
+      if (!state.devices.includes(body.endpoint)) state.devices.push(body.endpoint);
+      return reply(201, {});
+    }
+    if (path === "notifications/devices" && method === "DELETE") {
+      state.devices = state.devices.filter((d) => d !== body.endpoint);
+      return reply(204);
+    }
+    if (path === "notifications/test" && method === "POST") return reply(200, { delivered: true });
     if (path === "favorites" && method === "GET") return reply(200, state.favorites);
     if (path === "favorites" && method === "POST") {
       const product = body.product ?? null;

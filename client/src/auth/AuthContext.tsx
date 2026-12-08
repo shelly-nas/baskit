@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { unsubscribeHere } from "../lib/push";
 import { api, ApiError, setToken, setUnauthorizedHandler } from "../lib/api";
 import { useNavigate } from "react-router-dom";
 import * as storage from "../lib/storage";
@@ -58,6 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     storage.remove(USER_KEY);
     // The lists kept on this device belong to this account.
     storage.removeWhere((key) => key.startsWith("baskit.lists.copy.") || key.startsWith("baskit.lists.outbox."));
+    // So is this device's subscription to notifications.
+    void unsubscribeHere().catch(() => undefined);
     setToken(null);
     setUser(null);
     navigate("/", { replace: true });

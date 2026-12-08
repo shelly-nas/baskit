@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import { NotificationSettings } from "../components/NotificationSettings";
 import { AppVersion } from "../components/UpdatePrompt";
 import { initialsOf } from "../lib/initials";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "../lib/theme";
@@ -60,6 +61,8 @@ export default function Profile() {
           <MenuRow icon="lock" label="Change password" onClick={() => setDialog("password")} />
         </div>
       </section>
+
+      <NotificationSettings />
 
       {user.role === "admin" && (
         <section className="section" aria-labelledby="admin-heading">

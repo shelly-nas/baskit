@@ -101,6 +101,8 @@ jobs:
         AUTH_RATE_LIMIT=1000
         DISCOUNT_API_UPSTREAM=${{ vars.DISCOUNT_API_UPSTREAM_ACC || 'http://supermarket-scraper-acc-api:3001' }}
         TZ=${{ vars.TZ || 'Europe/Amsterdam' }}
+        VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}
+        VAPID_PRIVATE_KEY=${{ secrets.VAPID_PRIVATE_KEY }}
 
   # The Gherkin scenarios in e2e/features run against the fresh acc. Playwright
   # runs in a container on shelly-network and reaches the web container by

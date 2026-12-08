@@ -154,3 +154,33 @@ Then("I see the running version with a Reload button", async ({ baskit }) => {
   await expect(baskit.text(/^Version [0-9a-f]{7}$/)).toBeVisible();
   await expect(baskit.button("Reload")).toBeVisible();
 });
+
+// ---- Notifications ----
+
+const notifications = (baskit: { page: import("@playwright/test").Page }) =>
+  baskit.page.getByRole("region", { name: "Notifications" });
+
+When("I pick {string} as one of my stores", async ({ baskit }, store: string) => {
+  const chip = notifications(baskit).getByRole("button", { name: store, exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+});
+
+When("I switch on {string}", async ({ baskit }, name: string) => {
+  const toggle = notifications(baskit).getByRole("switch", { name: new RegExp(`^${name}`) });
+  await toggle.check({ force: true });
+  await expect(toggle).toBeChecked();
+  // Saved on change; wait for the answer before leaving.
+  await baskit.page.waitForLoadState("networkidle");
+});
+
+Then("{string} is one of my stores", async ({ baskit }, store: string) => {
+  await expect(notifications(baskit).getByRole("button", { name: store, exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+Then("{string} is switched on", async ({ baskit }, name: string) => {
+  await expect(notifications(baskit).getByRole("switch", { name: new RegExp(`^${name}`) })).toBeChecked();
+});

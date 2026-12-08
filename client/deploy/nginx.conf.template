@@ -60,6 +60,14 @@ server {
         try_files $uri =404;
     }
 
+    # The service worker for push notifications: always checked for a newer
+    # version, as browsers do for a worker script.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
     # Vite puts a content hash in every file name under /assets: cache for good.
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
