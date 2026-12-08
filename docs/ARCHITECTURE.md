@@ -46,8 +46,9 @@ React 18 + TypeScript + Vite, plain CSS.
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
   `baskitCategory`; a card shows Baskit's category name, else the supermarket's),
   compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
-  (details, add to a list or a new one, favorite), `favoriteDeals.ts` (per favorite the matches on
-  offer, best first, kept 30 min, FR-010; on the Offers tab, as the tab counter and in the Favorites rows:
+  (details, add to a list or a new one, favorite at this store only or under a name at any store),
+  `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
+  any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
   `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
@@ -68,7 +69,8 @@ default 20), `src/context/` (`dbContext`, `migrations.runMigrations` for
 `server/migrations/NNN_*.sql`), `src/middleware/` (`requireAuth` re-reads the user per request,
 `requireAdmin`, `rateLimit` on password endpoints, `HttpError` + `errorHandler`),
 `src/managers/` (SQL: `validation` (ids and text shared by the managers), `favoriteManager`
-(favorites per user in `favorites`: one per name in any case, a repeated create by id returns it,
+(favorites per user in `favorites`: for any store (one per name in any case) or for one product at one
+store (`product`: scraper product id and store, one per product), a repeated create by id returns it,
 delete of a missing one is fine), `itemManager` (item history per user in `item_history`, recorded in the
 same transaction as `listManager.addItem`; suggestions: starts-with first, then most added, then
 most recent), `userManager` incl. account lockout after 10 failed sign-ins for 15 minutes

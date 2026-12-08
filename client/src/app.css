@@ -468,6 +468,7 @@ body { overflow-x: clip; }
 .chip-sm { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; font-weight: 500; }
 .chip-sm svg { color: var(--star); }
 .chip-sm.is-active svg { color: var(--success); }
+.chip-store { color: var(--text-muted); font-weight: 400; }
 .favorites-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 .list-empty { margin: 16px 0; }
 
@@ -518,6 +519,13 @@ body { overflow-x: clip; }
 .item-quantity { flex: none; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .is-done .item-name { color: var(--text-muted); text-decoration: line-through; }
 .favorite-star { display: inline-flex; width: 44px; justify-content: center; color: var(--star); }
+/* A product favorite: its store's color bar instead of the star, as on an offer. */
+.favorite-store { margin-top: 0; }
+.favorite-name { display: flex; flex-direction: column; min-width: 0; }
+.favorite-name > span:first-child { overflow-wrap: anywhere; }
+.favorites-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.favorites-section > .t-label, .favorites-section > .t-small { padding: 0 16px; }
+.favorites-pick-hint { margin: 8px 0 4px; }
 .favorite-item + .favorite-item { border-top: 1px solid var(--border); }
 .favorite-deal { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .favorite-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.2s var(--spring); }

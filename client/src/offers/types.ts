@@ -61,5 +61,10 @@ const BRAND: Record<string, string> = {
   jumbo: "#EEB717",
   lidl: "#0050AA",
   plus: "#6FAE2E",
+  // Drugstores.
+  da: "#009A44",
+  etos: "#D6001C",
+  kruidvat: "#E2001A",
+  trekpleister: "#F39200",
 };
 export const brandColor = (key: string) => BRAND[key] ?? "var(--text-muted)";

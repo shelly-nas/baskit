@@ -62,6 +62,8 @@ type Options = {
   suggestions?: string[];
   /** Raw search items of the supermarket-scraper API. */
   offers?: unknown[];
+  /** Product details of the supermarket-scraper API, by product id. */
+  products?: Record<number, unknown>;
   /** The answer of POST discounts/compare. */
   comparison?: unknown;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
@@ -162,6 +164,10 @@ export function fakeBackend(options: Options = {}) {
       ]);
     if (path.startsWith("discounts/baskit-categories"))
       return reply(200, [{ key: "dairy", name: "Dairy and eggs", count: 3 }]);
+    if ((m = path.match(/^discounts\/products\/(\d+)$/))) {
+      const product = options.products?.[Number(m[1])];
+      return product ? reply(200, product) : reply(404, { error: "Product not found" });
+    }
     if (path === "discounts/compare") return reply(200, options.comparison);
     if (path.startsWith("items/suggestions")) {
       const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();
@@ -174,9 +180,12 @@ export function fakeBackend(options: Options = {}) {
     }
     if (path === "favorites" && method === "GET") return reply(200, state.favorites);
     if (path === "favorites" && method === "POST") {
-      if (state.favorites.some((f) => f.name.toLowerCase() === body.name.toLowerCase()))
+      const product = body.product ?? null;
+      if (product && state.favorites.some((f) => f.product?.id === product.id))
+        return reply(409, { error: `${body.name} at ${product.supermarket_name} is already a favorite` });
+      if (!product && state.favorites.some((f) => !f.product && f.name.toLowerCase() === body.name.toLowerCase()))
         return reply(409, { error: `${body.name} is already a favorite` });
-      const created = { id: body.id, name: body.name, quantity: null, created_at: now };
+      const created = { id: body.id, name: body.name, quantity: null, created_at: now, product };
       state.favorites.push(created);
       return reply(201, created);
     }

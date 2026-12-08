@@ -74,6 +74,12 @@ export async function searchOffers(query: OfferQuery, offset = 0, limit = PAGE_S
 
 export const getSupermarkets = () => get<Supermarket[]>("supermarkets");
 
+/** One product with its current offer, if it has one running. */
+export async function getProduct(id: number): Promise<Offer> {
+  const raw = await get<RawItem & { price: number; currentDiscount: RawItem["discount"] }>(`products/${id}`);
+  return offerFromJson({ ...raw, discount: raw.currentDiscount ?? null });
+}
+
 /** Baskit's categories in shop order, with the number of offers (or of all products) in each. */
 export const getCategories = (supermarkets: string[], offersOnly = true) =>
   get<Category[]>("baskit-categories", {
