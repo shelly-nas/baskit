@@ -100,13 +100,16 @@ The functional scenarios live in `e2e/features/*.feature`, written in Gherkin (G
 Then) so they read as plain English, one file per feature and tagged with its requirement
 (`@FR-001` ...). [playwright-bdd](https://vitalets.github.io/playwright-bdd/) turns them into
 Playwright tests; the step implementations are in `e2e/steps/`. They drive the real web app in
-Chromium against a running Baskit with the demo data, by default acc:
+Chromium against a running Baskit with the demo data, by default the local docker compose:
 
 ```bash
 cd e2e && npm ci && npx playwright install chromium
-npm test                                   # against http://baskit-acc.shelly-nas.nl
-BASE_URL=http://localhost:8080 npm test    # against docker compose
+npm test                                   # against http://localhost:8080 (docker compose)
+BASE_URL=http://... npm test               # against another Baskit
 ```
+
+Set `AUTH_RATE_LIMIT=1000` for the stack you run them against: the scenarios sign in more often than
+the default allows.
 
 Every run writes a readable report of the scenarios to `e2e/reports/scenarios.html` (and the
 Playwright report with traces of failures to `e2e/reports/playwright`). Each scenario creates its
@@ -134,17 +137,10 @@ without `aria-label`) cannot be tested. `BDD_TAGS=@FR-003 npm test` runs a part.
 - `.github/workflows/ci.yml`: the shared shelly-nas Node + Postgres CI for `client/` (typecheck,
   Vitest with at least 80% coverage) and `server/` (typecheck, `database/init.sql`, migrations twice,
   server tests).
-- `.github/workflows/acc.yml` deploys every pull request to the acceptance environment
-  `baskit-acc.shelly-nas.nl` (`docker-compose.acc.yml`, `/volume1/docker/baskit-acc`) with images
-  tagged `acc-<commit>`. Its database is rebuilt on every deploy from `database/init.sql` plus the
-  demo data in `database/seed-demo.sql`, and torn down when the pull request closes. Demo
+- Demo data (`database/seed-demo.sql`) is only loaded by the local `docker-compose.yml`. Demo
   accounts: `admin@baskit.demo` (admin), `anna@baskit.demo`, `bram@baskit.demo` (shares a list with
-  Anna), `cees@baskit.demo` (disabled); password `baskit-demo`. Offers come from the supermarket-scraper acc stack (`supermarket-scraper-acc-api`, override with the
-  variable `DISCOUNT_API_UPSTREAM_ACC`). Production never gets demo data:
+  Anna), `cees@baskit.demo` (disabled); password `baskit-demo`. Production never gets demo data:
   the database image only contains `init.sql`, and its data directory is persistent.
-  After the deploy, the job `E2E scenarios on acc` runs the scenarios in `e2e/` against the fresh
-  acc, in a Playwright container on `shelly-network`; the reports are attached to the run as the
-  artifact `e2e-reports`. Acc allows more sign-in attempts (`AUTH_RATE_LIMIT`) for this run.
 - `.github/workflows/deploy.yml` runs on every push to `main`: builds `baskit-web`, `baskit-server`
   and `baskit-db` on the NAS runner, pushes them and redeploys `docker-compose.prod.yml` into
   `/volume1/docker/baskit`.
@@ -159,7 +155,6 @@ Required repository settings (Settings, Secrets and variables, Actions):
 | `JWT_TOKEN` | secret | 32+ random characters; passed to the server as `JWT_SECRET` |
 | `ADMIN_EMAILS` | variable | admin account emails |
 | `AUTH_RATE_LIMIT` | variable | optional, sign-in attempts per IP per 15 minutes in production (default 20) |
-| `JWT_TOKEN_ACC` | secret, optional | separate token secret for acc (falls back to `JWT_TOKEN`) |
 | `DB_NAME`, `DB_USER`, `TZ` | variables, optional | default `baskit`, `baskit`, `Europe/Amsterdam` |
 
 On the NAS, `/volume1/docker/baskit/data/postgres` must exist and be owned by uid 70. The

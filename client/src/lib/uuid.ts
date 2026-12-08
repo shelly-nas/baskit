@@ -1,6 +1,6 @@
 /**
  * A random v4 UUID. crypto.randomUUID() only exists on https (and localhost);
- * acc and a home network may serve plain http, so build it from
+ * the NAS and a home network may serve plain http, so build it from
  * getRandomValues(), which works everywhere.
  */
 export function uuid(): string {

@@ -1,7 +1,6 @@
--- Demo data for local development and acceptance. NEVER loaded in production.
+-- Demo data for local development. NEVER loaded in production.
 --
--- Loaded into the freshly reset acc database by .github/workflows/acc.yml and
--- mounted as 02-seed-demo.sql by docker-compose.yml locally. The database
+-- Mounted as 02-seed-demo.sql by docker-compose.yml locally. The database
 -- image (database/Dockerfile) copies init.sql by name and deliberately does
 -- not copy this file, so there is no path by which it reaches production,
 -- where accounts and lists are real and persistent.
@@ -40,7 +39,7 @@ INSERT INTO list_members (list_id, user_id, added_at) VALUES
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', now() - interval '5 days');
 
 -- Offer snapshots use the same JSON shape as the app (ListItemOffer). The
--- product ids are illustrative; acc reads live offers from the production
+-- product ids are illustrative; live offers come from the production
 -- supermarket-scraper API, so these may no longer exist there.
 INSERT INTO list_items (id, list_id, name, quantity, category, is_completed, offer, created_at) VALUES
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'Halfvolle melk 1L', '2', 'Zuivel', false,

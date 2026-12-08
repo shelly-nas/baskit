@@ -12,7 +12,7 @@ const testDir = defineBddConfig({
 
 export default defineConfig({
   testDir,
-  // The app talks to one shared acc database; scenarios use their own
+  // The app talks to one shared database; scenarios use their own
   // accounts, but running them one by one keeps the log easy to follow.
   workers: 1,
   timeout: 60_000,
@@ -24,7 +24,7 @@ export default defineConfig({
     ["html", { outputFolder: "reports/playwright", open: "never" }],
   ],
   use: {
-    baseURL: process.env.BASE_URL ?? "http://baskit-acc.shelly-nas.nl",
+    baseURL: process.env.BASE_URL ?? "http://localhost:8080",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

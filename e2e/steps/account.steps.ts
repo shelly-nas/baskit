@@ -150,7 +150,7 @@ function onlyAccount(accounts: Map<string, Account>): Account {
 }
 
 Then("I see the running version with a Reload button", async ({ baskit }) => {
-  // Acc passes the commit as APP_VERSION; never "Version unknown".
+  // Before the first release the app reports its commit; never "Version unknown".
   await expect(baskit.text(/^Version [0-9a-f]{7}$/)).toBeVisible();
   await expect(baskit.button("Reload")).toBeVisible();
 });

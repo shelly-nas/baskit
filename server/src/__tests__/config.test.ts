@@ -20,7 +20,7 @@ test("positiveInt refuses anything but a positive whole number", () => {
 
 test("appVersion shortens a commit and falls back to the package version", () => {
   assert.equal(appVersion("f1c5b4e0123456789abcdef0123456789abcdef0", "1.0.0"), "f1c5b4e");
-  assert.equal(appVersion("acc-test", "1.0.0"), "acc-test");
+  assert.equal(appVersion("1.4.2", "1.0.0"), "1.4.2");
   assert.equal(appVersion(undefined, "1.0.0"), "1.0.0");
   assert.equal(appVersion("  ", "1.0.0"), "1.0.0");
   // Without APP_VERSION the server reports its package.json version.

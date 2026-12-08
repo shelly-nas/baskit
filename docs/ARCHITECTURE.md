@@ -97,10 +97,9 @@ Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and t
 
 CI (`.github/workflows/ci.yml`): the shared `ci-node-postgres.yml` for `client/` (typecheck, Vitest
 with at least 80% coverage) and `server/` (which also applies `database/seed-demo.sql` twice to check it
-is idempotent). Acc (`.github/workflows/acc.yml`): every pull request is deployed to `baskit-acc.shelly-nas.nl`
-(`docker-compose.acc.yml`) with a fresh database: `init.sql` + `database/seed-demo.sql` (demo
-accounts, password `baskit-demo`; guarded no-op when accounts exist; never in the db image, so never
-in production). Deploy (`.github/workflows/deploy.yml`): every push to `main` builds `baskit-web`,
+is idempotent). Demo data: `database/seed-demo.sql` (demo accounts, password `baskit-demo`; guarded
+no-op when accounts exist), loaded only by the local `docker-compose.yml` and never in the db image, so
+never in production. Deploy (`.github/workflows/deploy.yml`): every push to `main` builds `baskit-web`,
 `baskit-server`, `baskit-db` and deploys via `shelly-nas/shared-workflows`. Commit messages follow
 Conventional Commits.
 
@@ -119,9 +118,7 @@ there. The VAPID key pair: repository variable `VAPID_PUBLIC_KEY` and secret `VA
 
 Gherkin scenarios in `e2e/features/*.feature` (English, one file per feature, tagged `@FR-00x`), steps
 in `e2e/steps/` (`fixtures.ts`: the `Baskit` page driver and a `World` per scenario; `account.steps.ts`,
-`lists.steps.ts`), run by playwright-bdd 9.2.1 and Playwright 1.63.0 against `BASE_URL` (default acc).
+`lists.steps.ts`), run by playwright-bdd 9.2.1 and Playwright 1.63.0 against `BASE_URL` (default `http://localhost:8080`, the local docker compose).
 The steps find controls by role and label; `BDD_TAGS` runs a part. Scenarios create their own `e2e-*@baskit.test` accounts through the API. Reports:
-`e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. The `acc.yml` job `e2e-acc`
-runs them after every acc deploy in a Playwright container on `shelly-network`
-(`http://baskit-acc-web`) and uploads the reports as artifact `e2e-reports`; acc sets
-`AUTH_RATE_LIMIT` high for that run.
+`e2e/reports/scenarios.html` (readable) and `e2e/reports/playwright`. They run by hand; the stack
+they run against needs a high `AUTH_RATE_LIMIT` (for example `1000`).

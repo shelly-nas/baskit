@@ -65,7 +65,7 @@ services:
     restart: always
     environment:
       DISCOUNT_API_UPSTREAM: ${DISCOUNT_API_UPSTREAM:-http://supermarket-scraper-api:3001}
-      # By container name: on shelly-network "server" can be another stack's (acc and prod both join it).
+      # By container name: on shelly-network "server" can be another stack's.
       BASKIT_API_UPSTREAM: http://baskit-server:3000
     depends_on:
       - server

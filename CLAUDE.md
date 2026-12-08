@@ -39,7 +39,7 @@ docker compose up --build -d          # db + server (:3002) + web (nginx :8080)
 cd server && npm ci && npm run build
 npm test                               # needs DB_* env of a test database (it is reset)
 
-cd e2e && npm ci && npm test           # Gherkin scenarios against acc; BASE_URL=... for another Baskit
+cd e2e && npm ci && npm test           # Gherkin scenarios against localhost:8080; BASE_URL=... for another Baskit
 ```
 
 ## Where things are
@@ -48,5 +48,5 @@ cd e2e && npm ci && npm test           # Gherkin scenarios against acc; BASE_URL
 |---|---|
 | `client/src/` | `App.tsx`, `shell/` (Liquid Glass frame), `pages/`, `auth/`, `lists/` (lists, favorites, offline), `offers/` (supermarket-scraper API), `lib/`, `components/`; tests beside the code, fakes in `test/` |
 | `server/src/` | `routes/`, `managers/` (SQL), `middleware/`, `context/` (db, migrations) |
-| `client/deploy/`, `docker-compose*.yml`, `.github/workflows/` | nginx, compose and CI/acc/deploy |
+| `client/deploy/`, `docker-compose*.yml`, `.github/workflows/` | nginx, compose and CI/deploy |
 | `e2e/` | Gherkin scenarios (`features/`) and their Playwright steps (`steps/`) |
