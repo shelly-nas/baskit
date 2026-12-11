@@ -138,7 +138,8 @@ When("I pick the first offer", async ({ baskit }) => {
 Then("that product is on the list with the offer noted behind it", async ({ baskit, world }) => {
   const row = baskit.page.getByRole("group", { name: world.offerItem! });
   await expect(row.locator(".item-offer")).toBeVisible();
-  await expect(row.getByRole("button", { name: /is on offer/ })).toHaveCount(0);
+  // The tag now names the store of the picked offer.
+  await expect(row.getByRole("button", { name: /: offer at / })).toContainText("@ ");
 });
 
 When("I search the offers for {string}", async ({ baskit }, text: string) => {

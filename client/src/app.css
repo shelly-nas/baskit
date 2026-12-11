@@ -571,6 +571,10 @@ body { overflow-x: clip; }
   font-weight: 600;
   cursor: pointer;
 }
+/* An offer picked: the tag names its store ("@ Lidl"), in a stronger fill. */
+.item-hint.is-picked { max-width: 45%; background: var(--warning); color: var(--surface); }
+.item-hint span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hint-offer.is-picked { border-color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
 .item-hint:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .hint-offers { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .hint-offer {

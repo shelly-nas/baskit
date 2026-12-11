@@ -53,7 +53,7 @@ React 18 + TypeScript + Vite, plain CSS.
   (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
   products"), `itemDeals.ts` (per open list item without an offer the offers for its name, cheapest per unit first,
   kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
-  replacing it), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
+  replacing it, the tag then shows "@ store"; "Unpick" takes it off), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
   `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
   any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at

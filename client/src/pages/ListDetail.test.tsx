@@ -150,12 +150,48 @@ describe("a list", () => {
     expect(within(sheet).getByText("per unit unknown")).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Pick Chocomel 1 liter at Lidl" }));
 
-    // The item keeps its name and quantity; the offer is noted behind it, and the hint is gone.
+    // The item keeps its name and quantity; the offer is noted behind it, and the tag names its store.
     expect(screen.getByRole("status")).toHaveTextContent("Lidl offer noted on Chocomel");
-    expect(within(row("Chocomel")).getByText(/Lidl €1,99/)).toBeInTheDocument();
-    expect(within(row("Chocomel")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
+    expect(within(row("Chocomel")).getByText("€1,99")).toBeInTheDocument();
+    const tag = within(row("Chocomel")).getByRole("button", { name: "Chocomel: offer at Lidl" });
+    expect(tag).toHaveTextContent("@ Lidl");
     await waitFor(() => expect(state.lists[0].items[0].offer?.supermarket_name).toBe("Lidl"));
     expect(state.lists[0].items[0]).toMatchObject({ name: "Chocomel", quantity: "2", category: "dairy" });
+
+    // Pick another, then unpick it.
+    await userEvent.click(tag);
+    let again = await screen.findByRole("dialog", { name: "Chocomel on offer" });
+    expect(within(again).getByText(/You picked the one at Lidl/)).toBeInTheDocument();
+    await userEvent.click(within(again).getByRole("button", { name: "Pick Chocomel 6 x 200 ml at Albert Heijn" }));
+    await userEvent.click(within(row("Chocomel")).getByRole("button", { name: "Chocomel: offer at Albert Heijn" }));
+    again = await screen.findByRole("dialog", { name: "Chocomel on offer" });
+    await userEvent.click(within(again).getByRole("button", { name: "Unpick Chocomel 6 x 200 ml at Albert Heijn" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Albert Heijn offer taken off Chocomel");
+    expect(within(row("Chocomel")).getByRole("button", { name: "Chocomel is on offer" })).toHaveTextContent("On offer");
+    await waitFor(() => expect(state.lists[0].items[0].offer).toBeNull());
+  });
+
+  it("unpicks an offer that is no longer on offer", async () => {
+    const snapshot = {
+      product_id: 9,
+      supermarket_key: "dirk",
+      supermarket_name: "Dirk",
+      price: 0.99,
+      original_price: null,
+      special_discount: "1 + 1 gratis",
+      expire_date: "2099-01-01T00:00:00Z",
+    };
+    const { state } = fakeBackend({ offers: [], lists: [list("Weekend", [item("Hagelslag", { offer: snapshot })])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(within(row("Hagelslag")).getByRole("button", { name: "Hagelslag: offer at Dirk" }));
+    const sheet = await screen.findByRole("dialog", { name: "Hagelslag on offer" });
+    expect(within(sheet).getByText("No offers this week.", { exact: false })).toBeInTheDocument();
+    expect(within(sheet).getByText("Dirk · picked earlier")).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Unpick the offer at Dirk" }));
+    await waitFor(() => expect(state.lists[0].items[0].offer).toBeNull());
+    // Not on offer anywhere now: no tag.
+    expect(within(row("Hagelslag")).queryByRole("button", { name: /offer/ })).not.toBeInTheDocument();
   });
 
   it("shows the server's message when picking an offer fails", async () => {
@@ -373,7 +409,10 @@ describe("offers in a list", () => {
     const offers = await screen.findByLabelText("Products");
     await userEvent.click(within(offers).getByRole("button", { name: "Add Halfvolle melk from Albert Heijn, €1,99" }));
     const added = row("Halfvolle melk");
-    expect(within(added).getByText("Albert Heijn €1,99")).toBeInTheDocument();
+    expect(within(added).getByText("€1,99")).toBeInTheDocument();
+    expect(within(added).getByRole("button", { name: "Halfvolle melk: offer at Albert Heijn" })).toHaveTextContent(
+      "@ Albert Heijn",
+    );
     expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
     // Baskit's category, so the item lands in that shop section.
     await waitFor(() => expect(state.lists[0].items[0].category).toBe("dairy"));

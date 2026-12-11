@@ -112,7 +112,7 @@ export default function ListDetail() {
       }
       onOpen={() => setDialog({ item })}
       onDelete={() => remove(item)}
-      onHint={deals.has(item.id) && !item.offer && !item.is_completed ? () => setDialog({ hint: item }) : undefined}
+      onHint={!item.is_completed && (item.offer || deals.has(item.id)) ? () => setDialog({ hint: item }) : undefined}
     />
   );
 
@@ -254,7 +254,7 @@ function ItemRow({
   onToggle(): void;
   onOpen(): void;
   onDelete(): void;
-  /** Set when the item is on offer somewhere: the tag on the row opens the offers. */
+  /** Set when the item is on offer somewhere or has an offer picked: the tag on the row opens the offers. */
   onHint?(): void;
 }) {
   const [offset, setOffset] = useState(0);
@@ -352,7 +352,8 @@ function ItemRow({
             <span>{item.name}</span>
             {item.offer && (
               <span className="item-offer">
-                {item.offer.supermarket_name} {price(item.offer.price)}
+                {/* The tag shows the store of a picked offer; a checked-off item has no tag. */}
+                {onHint ? price(item.offer.price) : `${item.offer.supermarket_name} ${price(item.offer.price)}`}
                 {item.offer.special_discount && (
                   <span className="tag tag-deal">{dealLabel(item.offer.special_discount)}</span>
                 )}
@@ -362,9 +363,14 @@ function ItemRow({
           {item.quantity && <span className="item-quantity">{item.quantity}</span>}
         </button>
         {onHint && (
-          <button type="button" className="item-hint" aria-label={`${item.name} is on offer`} onClick={onHint}>
+          <button
+            type="button"
+            className={`item-hint${item.offer ? " is-picked" : ""}`}
+            aria-label={item.offer ? `${item.name}: offer at ${item.offer.supermarket_name}` : `${item.name} is on offer`}
+            onClick={onHint}
+          >
             <Icon name="tag" size={16} />
-            <span aria-hidden="true">On offer</span>
+            <span aria-hidden="true">{item.offer ? `@ ${item.offer.supermarket_name}` : "On offer"}</span>
           </button>
         )}
       </div>
@@ -501,7 +507,8 @@ function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string)
 
 /**
  * Where an item is on offer now, cheapest per unit first. Pick keeps the item
- * as it is and notes the offer behind it; the hint then goes away.
+ * as it is and notes the offer behind it (the tag then shows its store);
+ * Unpick takes it off again.
  */
 function HintSheet({
   list,
@@ -517,6 +524,20 @@ function HintSheet({
   const lists = useLists();
   const toast = useToast();
 
+  const picked = item.offer;
+  const isPicked = (offer: Offer) =>
+    picked !== null && picked.product_id === offer.productId && picked.supermarket_key === offer.supermarket.key;
+  // A picked offer that has ended, or no longer matches the name, is still shown, to unpick it.
+  const pickedElsewhere = picked !== null && !offers.some(isPicked);
+
+  function unpick() {
+    void lists.updateItem(list.id, item.id, { offer: null }).then(
+      () => toast(`${picked!.supermarket_name} offer taken off ${item.name}`),
+      (e: Error) => toast(e.message),
+    );
+    onClose();
+  }
+
   function pick(offer: Offer) {
     const changes = { offer: snapshotOf(offer), ...(item.category ? {} : { category: itemCategory(offer) }) };
     void lists.updateItem(list.id, item.id, changes).then(
@@ -529,12 +550,44 @@ function HintSheet({
   return (
     <Sheet title={`${item.name} on offer`} onClose={onClose}>
       <p className="t-small">
-        {offers.length === 1 ? "1 offer" : `${offers.length} offers`} this week, cheapest per unit first. Pick one to
-        note it behind {item.name} on your list.
+        {offers.length === 0
+          ? "No offers this week."
+          : `${offers.length === 1 ? "1 offer" : `${offers.length} offers`} this week, cheapest per unit first.`}{" "}
+        {picked
+          ? `You picked the one at ${picked.supermarket_name}; pick another or unpick it.`
+          : `Pick one to note it behind ${item.name} on your list.`}
       </p>
       <div className="hint-offers">
+        {pickedElsewhere && (
+          <div className="hint-offer is-picked">
+            <span className="offer-accent" style={{ background: brandColor(picked.supermarket_key) }} aria-hidden="true" />
+            <span className="offer-main">
+              <span className="offer-name">{item.name}</span>
+              <span className="offer-meta">{picked.supermarket_name} · picked earlier</span>
+              {picked.special_discount && (
+                <span className="offer-badges">
+                  <span className="tag tag-deal">{dealLabel(picked.special_discount)}</span>
+                </span>
+              )}
+            </span>
+            <span className="offer-price">
+              <span className="offer-now">{price(picked.price)}</span>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                aria-label={`Unpick the offer at ${picked.supermarket_name}`}
+                onClick={unpick}
+              >
+                Unpick
+              </button>
+            </span>
+          </div>
+        )}
         {offers.map((offer) => (
-          <div key={`${offer.supermarket.key}-${offer.productId}`} className="hint-offer">
+          <div
+            key={`${offer.supermarket.key}-${offer.productId}`}
+            className={`hint-offer${isPicked(offer) ? " is-picked" : ""}`}
+          >
             <span className="offer-accent" style={{ background: brandColor(offer.supermarket.key) }} aria-hidden="true" />
             <span className="offer-main">
               <span className="offer-name">{offer.name}</span>
@@ -554,14 +607,25 @@ function HintSheet({
                 </span>
               )}
               <span className="offer-unit">{offer.pricePerUnit ? perUnit(offer.pricePerUnit) : "per unit unknown"}</span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                aria-label={`Pick ${offer.name} at ${offer.supermarket.name}`}
-                onClick={() => pick(offer)}
-              >
-                Pick
-              </button>
+              {isPicked(offer) ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  aria-label={`Unpick ${offer.name} at ${offer.supermarket.name}`}
+                  onClick={unpick}
+                >
+                  Unpick
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  aria-label={`Pick ${offer.name} at ${offer.supermarket.name}`}
+                  onClick={() => pick(offer)}
+                >
+                  Pick
+                </button>
+              )}
             </span>
           </div>
         ))}

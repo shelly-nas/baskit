@@ -37,11 +37,11 @@ async function offersFor(name: string, now: number): Promise<Offer[]> {
   }
 }
 
-/** Items that get a hint: still to buy and no offer picked yet. */
-export const needsHint = (item: ListItem) => !item.is_completed && !item.offer && searchText(item.name) !== "";
+/** Items whose offers are looked up: still to buy (with an offer picked or not, to pick another). */
+export const needsHint = (item: ListItem) => !item.is_completed && searchText(item.name) !== "";
 
 /**
- * Per open item without a picked offer, the offers for its name at every store
+ * Per open item, the offers for its name at every store
  * right now (the hint on the list), by item id.
  */
 export function useItemDeals(items: ListItem[]): Map<string, Offer[]> {
