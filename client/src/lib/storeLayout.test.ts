@@ -12,6 +12,15 @@ describe("shop layout", () => {
     expect(section("Something else")).toBe("other");
   });
 
+  it("knows common items beyond the plain section words", () => {
+    expect(section("Feta (blok)")).toBe("cheeseAndCuts");
+    expect(section("Krieltjes")).toBe("produce");
+    expect(section("Lavas")).toBe("bakery");
+    expect(section("Falafel")).toBe("meatAndFish");
+    expect(section("Cranberry gedroogd")).toBe("snacks");
+    expect(section("Batterijen AA")).toBe("household");
+  });
+
   it("lets the longest word win", () => {
     expect(section("Melkchocolade")).toBe("sweets");
   });
