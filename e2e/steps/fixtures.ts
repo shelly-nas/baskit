@@ -117,6 +117,8 @@ export class Baskit {
   async tab(name: "Offers" | "Lists" | "Favorites" | "Profile"): Promise<void> {
     const back = this.button("Back");
     const title = this.page.getByRole("heading", { level: 1 }).first();
+    // A page still loading has no Back button yet; its title comes with it.
+    await expect(title).toBeVisible();
     for (let depth = 0; depth < 3 && (await back.count()) > 0; depth++) {
       const from = await title.textContent();
       await back.click();
@@ -126,6 +128,7 @@ export class Baskit {
     }
     const area = name === "Profile" ? this.page : this.page.getByRole("navigation", { name: "Main" });
     await area.getByRole("link", { name, exact: true }).click();
+    await expect(this.page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   }
 
   async signOut(): Promise<void> {
