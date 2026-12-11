@@ -125,7 +125,12 @@ export function fakeBackend(options: Options = {}) {
       }
     }
     if ((m = path.match(/^lists\/([^/]+)\/items$/)) && method === "POST") {
-      const added = item(body.name, { id: body.id, category: body.category ?? null, offer: body.offer ?? null });
+      const added = item(body.name, {
+        id: body.id,
+        category: body.category ?? null,
+        offer: body.offer ?? null,
+        quantity: body.quantity ?? null,
+      });
       find(m[1])!.items.push(added);
       return reply(201, added);
     }

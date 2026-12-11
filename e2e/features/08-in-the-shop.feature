@@ -17,3 +17,9 @@ Feature: In the shop
     When I check off "Wc-papier"
     And I undo it
     Then "Wc-papier" is on the list again, not checked off
+
+  Scenario: Delete an item with a swipe, and undo it
+    When I swipe "Wc-papier" to the left
+    Then I no longer see "Wc-papier" on the list
+    When I undo it
+    Then "Wc-papier" is on the list again, not checked off

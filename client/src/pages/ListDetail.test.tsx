@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { fakeBackend, item, list, rawOffer } from "../test/backend";
@@ -10,6 +10,16 @@ function open(path: string) {
 
 const row = (name: string) => screen.getByRole("group", { name });
 const heading = (name: string) => screen.findByRole("heading", { name, level: 1 });
+
+/** Drags an item's row sideways by [dx] pixels, as a finger would. */
+function swipe(name: string, dx: number, dy = 0) {
+  const target = within(row(name)).getByRole("button", { name: `Open ${name}` });
+  fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx / 2, clientY: 100 + dy / 2, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx, clientY: 100 + dy, pointerId: 1 });
+  fireEvent.pointerUp(target, { clientX: 300 + dx, clientY: 100 + dy, pointerId: 1 });
+  fireEvent.click(target);
+}
 
 describe("a list", () => {
   it("adds items and groups them in the order of the shop", async () => {
@@ -52,6 +62,59 @@ describe("a list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(within(row("Coffee")).getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
     await waitFor(() => expect(state.lists[0].items[0].is_completed).toBe(false));
+  });
+
+  it("deletes an item with a long swipe to the left, and undoes it", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee", { quantity: "2 bags" }), item("Tea")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    swipe("Coffee", -200);
+    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+    // The click that ends the swipe does not open the item.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Removed Coffee");
+    await waitFor(() => expect(state.lists[0].items.map((i) => i.name)).toEqual(["Tea"]));
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("2 bags")).toBeInTheDocument();
+    await waitFor(() => expect(state.lists[0].items.map((i) => i.name)).toContain("Coffee"));
+    expect(state.lists[0].items.find((i) => i.name === "Coffee")!.quantity).toBe("2 bags");
+  });
+
+  it("shows the Delete button after a short swipe, and closes it on a tap", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Coffee"), item("Tea")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    swipe("Coffee", -80);
+    expect(screen.getByRole("group", { name: "Coffee" })).toBeInTheDocument();
+    await userEvent.click(within(row("Coffee")).getByRole("button", { name: "Open Coffee" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+
+    swipe("Coffee", -80);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Coffee" }));
+    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+  });
+
+  it("leaves the row alone when scrolling, a tiny move or a cancelled swipe", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Coffee")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    swipe("Coffee", -30, 200);
+    swipe("Coffee", -20);
+    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    const target = within(row("Coffee")).getByRole("button", { name: "Open Coffee" });
+    fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 0 });
+    fireEvent.pointerMove(target, { clientX: 100, clientY: 100 });
+    fireEvent.pointerCancel(target);
+    expect(row("Coffee")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    // A right-button press is not a swipe.
+    fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 2 });
+    fireEvent.pointerMove(target, { clientX: 50, clientY: 100 });
+    fireEvent.pointerUp(target);
+    expect(row("Coffee")).toBeInTheDocument();
   });
 
   it("unchecks a completed item, and puts it back when its name is added again", async () => {

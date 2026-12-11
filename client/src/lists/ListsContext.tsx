@@ -34,6 +34,8 @@ type ListsState = {
     changes: Partial<Pick<ListItem, "is_completed" | "quantity" | "name">>,
   ): Promise<void>;
   removeItem(listId: string, itemId: string): Promise<void>;
+  /** Puts a removed item back as it was (Undo): same id, quantity, offer and place. */
+  restoreItem(listId: string, item: ListItem): Promise<void>;
   removeCompleted(listId: string): Promise<void>;
   share(listId: string, email: string): Promise<void>;
   removeMember(listId: string, memberId: string): Promise<void>;
@@ -255,6 +257,16 @@ export function ListsProvider({ children }: { children: ReactNode }) {
         change(
           mapList(listId, (list) => ({ ...list, items: list.items.filter((i) => i.id !== itemId) })),
           [{ method: "DELETE", path: `lists/${listId}/items/${itemId}` }],
+        ),
+      restoreItem: (listId, item) =>
+        change(
+          mapList(listId, (list) => {
+            const after = list.items.findIndex((i) => i.created_at > item.created_at);
+            const items = [...list.items];
+            items.splice(after < 0 ? items.length : after, 0, item);
+            return { ...list, items };
+          }),
+          [{ method: "POST", path: `lists/${listId}/items`, body: item }],
         ),
       removeCompleted(listId) {
         const done = current.current?.find((l) => l.id === listId)?.items.filter((i) => i.is_completed) ?? [];

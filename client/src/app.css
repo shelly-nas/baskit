@@ -485,8 +485,8 @@ body { overflow-x: clip; }
 .item-group + .item-group { border-top: 1px solid var(--border); }
 /* The section name as a thin header row inside the card. */
 .item-group-label { padding: 10px 16px 2px; }
-.item-group-label + .item-row { border-top: 0; }
-.item-list { padding: 0; margin: 0; list-style: none; }
+.item-group-label + .item-swipe { border-top: 0; }
+.item-list { padding: 0; margin: 0; list-style: none; overflow: hidden; }
 .item-row {
   display: flex;
   align-items: center;
@@ -494,7 +494,34 @@ body { overflow-x: clip; }
   min-height: 44px;
   padding: 0 4px 0 0;
 }
-.item-row + .item-row { border-top: 1px solid var(--border); }
+.item-row + .item-row, .item-swipe + .item-swipe { border-top: 1px solid var(--border); }
+/* Swipe left to delete: the row slides over a red Delete button. */
+.item-swipe { position: relative; overflow: hidden; }
+.item-swipe > .item-row {
+  position: relative;
+  background: var(--surface);
+  touch-action: pan-y;
+  transition: transform 0.3s var(--spring);
+}
+.item-swipe > .item-row.is-dragging { transition: none; }
+.item-delete {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: var(--error);
+  color: var(--surface);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.item-delete:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
 .item-check { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; cursor: pointer; }
 .item-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--success); cursor: pointer; }
 .item-check input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

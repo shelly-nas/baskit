@@ -101,6 +101,19 @@ When("I undo it", async ({ baskit }) => {
   await baskit.button("Undo").click();
 });
 
+When("I swipe {string} to the left", async ({ baskit }, item: string) => {
+  const box = (await baskit.page.getByRole("button", { name: `Open ${item}` }).boundingBox())!;
+  const y = box.y + box.height / 2;
+  await baskit.page.mouse.move(box.x + box.width - 20, y);
+  await baskit.page.mouse.down();
+  await baskit.page.mouse.move(box.x + 10, y, { steps: 10 });
+  await baskit.page.mouse.up();
+});
+
+Then("I no longer see {string} on the list", async ({ baskit }, item: string) => {
+  await expect(baskit.page.getByRole("group", { name: item })).toHaveCount(0);
+});
+
 // ---- Favorites on offer ----
 
 Given("a product on offer now is one of my favorites", async ({ baskit, world }) => {

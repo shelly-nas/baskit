@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { FormDialog } from "../components/FormDialog";
 import { Icon } from "../components/Icon";
@@ -73,6 +73,14 @@ export default function ListDetail() {
     });
   }
 
+  function remove(item: ListItem) {
+    void run(lists.removeItem(list!.id, item.id));
+    toast(`Removed ${item.name}`, {
+      label: "Undo",
+      onClick: () => void run(lists.restoreItem(list!.id, item)),
+    });
+  }
+
   function sortByShop(value: boolean) {
     setByShop(value);
     storage.write(SORT_KEY, String(value));
@@ -101,6 +109,7 @@ export default function ListDetail() {
         item.is_completed ? run(lists.updateItem(list.id, item.id, { is_completed: false })) : checkOff(item)
       }
       onOpen={() => setDialog({ item })}
+      onDelete={() => remove(item)}
     />
   );
 
@@ -223,31 +232,125 @@ export default function ListDetail() {
   );
 }
 
-function ItemRow({ item, onToggle, onOpen }: { item: ListItem; onToggle(): void; onOpen(): void }) {
+/** How far a row stays open to show its Delete button, and from where a swipe deletes at once. */
+const SWIPE_OPEN = 88;
+const SWIPE_DELETE = 160;
+
+/**
+ * One item. Swipe it to the left to delete it: a long swipe deletes at once,
+ * a short one leaves the Delete button showing.
+ */
+function ItemRow({
+  item,
+  onToggle,
+  onOpen,
+  onDelete,
+}: {
+  item: ListItem;
+  onToggle(): void;
+  onOpen(): void;
+  onDelete(): void;
+}) {
+  const [offset, setOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; from: number; to: number; swiping: boolean; width: number } | null>(
+    null,
+  );
+  // A swipe ends in a click on whatever was under the finger; that click is not a tap.
+  const swiped = useRef(false);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button > 0) return;
+    swiped.current = false;
+    const { clientX: x, clientY: y } = event;
+    drag.current = { x, y, from: offset, to: offset, swiping: false, width: event.currentTarget.offsetWidth };
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = event.clientX - d.x;
+    const dy = event.clientY - d.y;
+    if (!d.swiping) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) drag.current = null;
+      if (Math.abs(dx) <= 10 || !drag.current) return;
+      d.swiping = true;
+      setDragging(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+    d.to = Math.min(0, d.from + dx);
+    setOffset(d.to);
+  };
+  const onPointerUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.swiping) return;
+    swiped.current = true;
+    setDragging(false);
+    if (d.to <= -Math.max(SWIPE_DELETE, d.width / 2)) {
+      setOffset(0);
+      onDelete();
+    } else {
+      setOffset(d.to < -SWIPE_OPEN / 2 ? -SWIPE_OPEN : 0);
+    }
+  };
+  const onPointerCancel = () => {
+    if (drag.current) setOffset(drag.current.from);
+    drag.current = null;
+    setDragging(false);
+  };
+
   return (
-    <div role="group" aria-label={item.name} className="item-row">
-      <label className="item-check">
-        <input
-          type="checkbox"
-          checked={item.is_completed}
-          aria-label={item.is_completed ? "Mark as not done" : "Mark as done"}
-          onChange={onToggle}
-        />
-      </label>
-      <button type="button" className="item-name" aria-label={`Open ${item.name}`} onClick={onOpen}>
-        <span className="item-text">
-          <span>{item.name}</span>
-          {item.offer && (
-            <span className="item-offer">
-              {item.offer.supermarket_name} {price(item.offer.price)}
-              {item.offer.special_discount && (
-                <span className="tag tag-deal">{dealLabel(item.offer.special_discount)}</span>
-              )}
-            </span>
-          )}
-        </span>
-        {item.quantity && <span className="item-quantity">{item.quantity}</span>}
+    <div role="group" aria-label={item.name} className="item-swipe">
+      <button
+        type="button"
+        className="item-delete"
+        aria-label={`Delete ${item.name}`}
+        aria-hidden={offset === 0}
+        tabIndex={offset === 0 ? -1 : 0}
+        onClick={onDelete}
+      >
+        <Icon name="trash" size={20} />
+        <span>Delete</span>
       </button>
+      <div
+        className={`item-row${dragging ? " is-dragging" : ""}`}
+        style={offset ? { transform: `translateX(${offset}px)` } : undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onClickCapture={(event) => {
+          // Swallow the click that ends a swipe, and close an open row on a tap.
+          if (!swiped.current && offset === 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (swiped.current) swiped.current = false;
+          else setOffset(0);
+        }}
+      >
+        <label className="item-check">
+          <input
+            type="checkbox"
+            checked={item.is_completed}
+            aria-label={item.is_completed ? "Mark as not done" : "Mark as done"}
+            onChange={onToggle}
+          />
+        </label>
+        <button type="button" className="item-name" aria-label={`Open ${item.name}`} onClick={onOpen}>
+          <span className="item-text">
+            <span>{item.name}</span>
+            {item.offer && (
+              <span className="item-offer">
+                {item.offer.supermarket_name} {price(item.offer.price)}
+                {item.offer.special_discount && (
+                  <span className="tag tag-deal">{dealLabel(item.offer.special_discount)}</span>
+                )}
+              </span>
+            )}
+          </span>
+          {item.quantity && <span className="item-quantity">{item.quantity}</span>}
+        </button>
+      </div>
     </div>
   );
 }
