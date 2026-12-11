@@ -128,9 +128,18 @@ describe("the tab bar", () => {
     expect(profile).toHaveTextContent("AD");
     await userEvent.click(profile);
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
-    expect(profile).toHaveAttribute("aria-current", "page");
-    // No tab is current on the profile, so the tab bar shows no selection.
-    expect(screen.getByRole("navigation", { name: "Main" }).querySelector(".tabbar-indicator")).toBeNull();
+    // A step aside from the tabs: no tab bar and no top bar, a back button instead.
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
+  });
+
+  it("goes back to Offers from a profile opened directly", async () => {
+    open("/profile");
+    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
   });
 
   it("opens the search field and searches", async () => {

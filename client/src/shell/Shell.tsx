@@ -33,8 +33,10 @@ export function Shell() {
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
-  // A list and the product compare have their own buttons at the top (back, share, options).
-  const ownTopBar = /^\/(lists\/.|offers\/compare)/.test(location.pathname) || location.pathname === "/admin";
+  // A list, the product compare, the profile and admin have their own buttons at the top (back, share, options).
+  const ownTopBar = /^\/(lists\/.|offers\/compare|profile|admin)/.test(location.pathname);
+  // The profile and admin are a step aside from the tabs: a back button, no tab bar.
+  const noTabBar = /^\/(profile|admin)/.test(location.pathname);
   const onOffers = location.pathname.startsWith("/offers");
   // New list at the top of Lists, once there are lists (the empty state has its own button).
   const { lists } = useLists();
@@ -147,31 +149,33 @@ export function Shell() {
         </Suspense>
       </main>
 
-      <nav
-        className="glass tabbar"
-        aria-label="Main"
-        style={{ "--active": active } as CSSProperties}
-      >
-        {active >= 0 && <span ref={indicator} className="tabbar-indicator" aria-hidden="true" />}
-        {TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            className="tabbar-item"
-            aria-describedby={tab.to === "/favorites" && onOffer > 0 ? "favorites-on-offer" : undefined}
-          >
-            <span className="tabbar-icon">
-              <Icon name={tab.icon} />
-              {tab.to === "/favorites" && onOffer > 0 && (
-                <span className="tab-badge" aria-hidden="true">
-                  {onOffer > 9 ? "9+" : onOffer}
-                </span>
-              )}
-            </span>
-            <span className="tabbar-label">{tab.label}</span>
-          </NavLink>
-        ))}
-      </nav>
+      {!noTabBar && (
+        <nav
+          className="glass tabbar"
+          aria-label="Main"
+          style={{ "--active": active } as CSSProperties}
+        >
+          {active >= 0 && <span ref={indicator} className="tabbar-indicator" aria-hidden="true" />}
+          {TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className="tabbar-item"
+              aria-describedby={tab.to === "/favorites" && onOffer > 0 ? "favorites-on-offer" : undefined}
+            >
+              <span className="tabbar-icon">
+                <Icon name={tab.icon} />
+                {tab.to === "/favorites" && onOffer > 0 && (
+                  <span className="tab-badge" aria-hidden="true">
+                    {onOffer > 9 ? "9+" : onOffer}
+                  </span>
+                )}
+              </span>
+              <span className="tabbar-label">{tab.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
       {onOffer > 0 && (
         <span id="favorites-on-offer" className="sr-only">
           {onOffer === 1 ? "1 favorite on offer" : `${onOffer} favorites on offer`}

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
@@ -20,6 +20,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 export default function Profile() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const user = auth.user!;
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -34,7 +35,18 @@ export default function Profile() {
 
   return (
     <>
-      <header className="page-header">
+      <div className="detail-head">
+        <button
+          type="button"
+          className="glass topbar-button back-button"
+          aria-label="Back"
+          // Back where it was opened from; opened directly, to Offers.
+          onClick={() => (location.key === "default" ? navigate("/offers") : navigate(-1))}
+        >
+          <Icon name="back" size={20} />
+        </button>
+      </div>
+      <header className="page-header detail-header">
         <h1 className="t-title">Profile</h1>
       </header>
 

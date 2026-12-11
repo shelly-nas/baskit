@@ -111,14 +111,16 @@ export class Baskit {
 
   /**
    * Go to a tab in the bottom tab bar, or to the profile (the button at the
-   * top right), first leaving a screen opened on top of the tabs (a list,
-   * the users overview; never more than one deep).
+   * top right), first leaving the screens opened on top of the tabs (a list,
+   * the profile, the users overview under it).
    */
   async tab(name: "Offers" | "Lists" | "Favorites" | "Profile"): Promise<void> {
     const back = this.button("Back");
-    if ((await back.count()) > 0) {
+    for (let depth = 0; depth < 3 && (await back.count()) > 0; depth++) {
+      // The page behind has no back button, or its own (the profile behind the users overview).
+      const from = this.page.url();
       await back.click();
-      await expect(back).toHaveCount(0);
+      await this.page.waitForURL((url) => url.toString() !== from);
     }
     const area = name === "Profile" ? this.page : this.page.getByRole("navigation", { name: "Main" });
     await area.getByRole("link", { name, exact: true }).click();
