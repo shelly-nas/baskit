@@ -1,4 +1,4 @@
-import { countFromQuantity, dealLabel, expiry, perUnit, price } from "./format";
+import { dealLabel, expiry, perUnit, price } from "./format";
 
 describe("formatting", () => {
   it("writes prices the Dutch way", () => {
@@ -26,12 +26,4 @@ describe("formatting", () => {
     expect(expiry(new Date(2026, 11, 12).toISOString(), now)).toBe("Until 12-12");
   });
 
-  it("reads a count from a quantity, not a size", () => {
-    expect(countFromQuantity(null)).toBe(1);
-    expect(countFromQuantity("3")).toBe(3);
-    expect(countFromQuantity("2x")).toBe(2);
-    expect(countFromQuantity("4 stuks")).toBe(4);
-    expect(countFromQuantity("500 g")).toBe(1);
-    expect(countFromQuantity("0")).toBe(1);
-  });
 });

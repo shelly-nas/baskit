@@ -9,7 +9,7 @@ works offline, in the Liquid Glass style.
 ```
 supermarkets --> supermarket-scraper (scrapers + Postgres + admin UI)
                         |
-                        |  /api/public/v1   (read-only: offers, catalog, compare)
+                        |  /api/public/v1   (read-only: offers, catalog)
                         v
    Baskit web app           <-- /api -->  Baskit server (accounts, lists) --> Postgres
 ```

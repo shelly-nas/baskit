@@ -69,7 +69,9 @@ describe("a list", () => {
     open("/lists/l-Weekend");
     await heading("Weekend");
     swipe("Coffee", -200);
-    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+    // It slides out first, then goes.
+    expect(row("Coffee")).toHaveClass("is-leaving");
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument());
     // The click that ends the swipe does not open the item.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Removed Coffee");
@@ -93,7 +95,7 @@ describe("a list", () => {
 
     swipe("Coffee", -80);
     await userEvent.click(screen.getByRole("button", { name: "Delete Coffee" }));
-    expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument());
   });
 
   it("leaves the row alone when scrolling, a tiny move or a cancelled swipe", async () => {
@@ -394,27 +396,5 @@ describe("offers in a list", () => {
     expect(state.lists[0].items[0].offer?.special_discount ?? null).toBeNull();
   });
 
-  it("opens the price comparison from the button at the top", async () => {
-    fakeBackend({ lists: [list("Weekend", [item("Melk")])], comparison: { itemCount: 1, supermarkets: [] } });
-    open("/lists/l-Weekend");
-    await heading("Weekend");
-    await userEvent.click(screen.getByRole("button", { name: "Compare prices" }));
-    expect(await heading("Compare prices")).toBeInTheDocument();
-  });
 
-  it("has no price comparison for an empty list", async () => {
-    fakeBackend({ lists: [list("Weekend")] });
-    open("/lists/l-Weekend");
-    await heading("Weekend");
-    expect(screen.queryByRole("button", { name: "Compare prices" })).not.toBeInTheDocument();
-  });
-
-  it("opens the price comparison from the menu", async () => {
-    fakeBackend({ lists: [list("Weekend", [item("Melk")])], comparison: { itemCount: 1, supermarkets: [] } });
-    open("/lists/l-Weekend");
-    await heading("Weekend");
-    await userEvent.click(screen.getByRole("button", { name: "List options" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Compare prices" }));
-    expect(await heading("Compare prices")).toBeInTheDocument();
-  });
 });

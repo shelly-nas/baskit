@@ -90,7 +90,6 @@ export default function ListDetail() {
   }
 
   const menu: MenuItem[] = [
-    { label: "Compare prices", onSelect: () => navigate(`/lists/${list.id}/compare`) },
     { label: "Rename", onSelect: () => setDialog("rename") },
     { label: "Share", onSelect: () => setDialog("share") },
     byShop
@@ -122,16 +121,6 @@ export default function ListDetail() {
       <div className="detail-head">
         {back}
         <div className="detail-actions">
-          {open.length > 0 && (
-            <button
-              type="button"
-              className="glass topbar-button"
-              aria-label="Compare prices"
-              onClick={() => navigate(`/lists/${list.id}/compare`)}
-            >
-              <Icon name="compare" size={20} />
-            </button>
-          )}
           <button
             type="button"
             className="glass topbar-button"
@@ -247,6 +236,8 @@ export default function ListDetail() {
 /** How far a row stays open to show its Delete button, and from where a swipe deletes at once. */
 const SWIPE_OPEN = 88;
 const SWIPE_DELETE = 160;
+/** As long as the slide-out and collapse in app.css (.item-swipe.is-leaving). */
+const LEAVE_MS = 400;
 
 /**
  * One item. Swipe it to the left to delete it: a long swipe deletes at once,
@@ -268,6 +259,7 @@ function ItemRow({
 }) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const drag = useRef<{ x: number; y: number; from: number; to: number; swiping: boolean; width: number } | null>(
     null,
   );
@@ -302,11 +294,15 @@ function ItemRow({
     swiped.current = true;
     setDragging(false);
     if (d.to <= -Math.max(SWIPE_DELETE, d.width / 2)) {
-      setOffset(0);
-      onDelete();
+      leave();
     } else {
       setOffset(d.to < -SWIPE_OPEN / 2 ? -SWIPE_OPEN : 0);
     }
+  };
+  // Slide out and close the gap (app.css .is-leaving), then delete.
+  const leave = () => {
+    setLeaving(true);
+    window.setTimeout(onDelete, LEAVE_MS);
   };
   const onPointerCancel = () => {
     if (drag.current) setOffset(drag.current.from);
@@ -315,14 +311,14 @@ function ItemRow({
   };
 
   return (
-    <div role="group" aria-label={item.name} className="item-swipe">
+    <div role="group" aria-label={item.name} className={`item-swipe${leaving ? " is-leaving" : ""}`}>
       <button
         type="button"
         className="item-delete"
         aria-label={`Delete ${item.name}`}
         aria-hidden={offset === 0}
         tabIndex={offset === 0 ? -1 : 0}
-        onClick={onDelete}
+        onClick={leave}
       >
         <Icon name="trash" size={20} />
         <span>Delete</span>

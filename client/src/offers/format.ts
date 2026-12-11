@@ -29,9 +29,3 @@ export function expiry(expireDate: string, now = new Date()): string {
   if (days < 7) return `Ends in ${days} days`;
   return `Until ${end.getDate()}-${end.getMonth() + 1}`;
 }
-
-/** "2", "2x" or "3 stuks" is a count; a size such as "500 g" is not. */
-export function countFromQuantity(quantity: string | null): number {
-  const match = quantity?.match(/^\s*(\d{1,2})\s*(x|st|stuk|stuks|pcs|pieces)?\s*$/i);
-  return match ? Math.max(1, Number(match[1])) : 1;
-}

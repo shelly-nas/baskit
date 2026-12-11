@@ -90,29 +90,3 @@ export const getCategories = (supermarkets: string[], offersOnly = true) =>
     ...(supermarkets.length ? { supermarket: supermarkets.join(",") } : {}),
     ...(offersOnly ? {} : { scope: "all" }),
   });
-
-export type CompareItem = { id: string; query: string; count: number; productId?: number };
-
-export type StoreComparison = {
-  key: string;
-  name: string;
-  total: number;
-  matched: number;
-  missing: string[];
-  lines: {
-    itemId: string;
-    count: number;
-    lineTotal: number | null;
-    /** pricePerUnit is null when the pack size is unknown; then the product is matched on price. */
-    product: (RawItem & { price: number }) | null;
-  }[];
-};
-
-export type Comparison = { itemCount: number; supermarkets: StoreComparison[] };
-
-export const compare = (items: CompareItem[]) =>
-  send<Comparison>("/api/discounts/compare", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items }),
-  });

@@ -9,8 +9,8 @@ React 18 + TypeScript + Vite, plain CSS.
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
   `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
-  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `Compare`
-  (`/lists/:id/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
+  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `ProductCompare`
+  (`/offers/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Offers / Lists / Favorites (spring selection pill; a red
@@ -48,8 +48,8 @@ React 18 + TypeScript + Vite, plain CSS.
   an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
-  `baskitCategory`; a card shows Baskit's category name, else the supermarket's),
-  compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
+  `baskitCategory`; a card shows Baskit's category name, else the supermarket's).
+  `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
   (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
   products"), `itemDeals.ts` (per open list item without an offer the offers for its name, cheapest per unit first,
   kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
@@ -58,7 +58,7 @@ React 18 + TypeScript + Vite, plain CSS.
   any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
-  `pages/Compare.tsx`: a list priced per supermarket; `pages/ProductCompare.tsx` (`/offers/compare?q=`, from the
+  `pages/ProductCompare.tsx` (`/offers/compare?q=`, from the
   card above search results and from `OfferSheet`): every matching product, offers and regular prices, cheapest per
   kg, litre or piece first (`sort=unitPrice`), per unit, with pack size and "On offer only" filters; unknown pack sizes last. Items added from an offer keep a snapshot (`offer`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.

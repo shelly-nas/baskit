@@ -68,8 +68,6 @@ type Options = {
   supermarkets?: unknown[];
   /** Notification settings; public_key null: push not set up on the server. */
   notifications?: { public_key: string | null; stores: string[]; favorites: boolean; new_offers: boolean };
-  /** The answer of POST discounts/compare. */
-  comparison?: unknown;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
   fail?: Record<string, [number, string]>;
 };
@@ -182,7 +180,6 @@ export function fakeBackend(options: Options = {}) {
       const product = options.products?.[Number(m[1])];
       return product ? reply(200, product) : reply(404, { error: "Product not found" });
     }
-    if (path === "discounts/compare") return reply(200, options.comparison);
     if (path.startsWith("items/suggestions")) {
       const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();
       return reply(

@@ -25,7 +25,9 @@ body { overflow-x: clip; }
   --glass-sheen: rgba(255, 255, 255, 0.55);
   --glass-select: rgba(18, 22, 28, 0.07);
   --glass-shadow: 0 10px 32px rgba(18, 22, 28, 0.14), 0 1px 3px rgba(18, 22, 28, 0.08);
-  --spring: cubic-bezier(0.34, 1.45, 0.55, 1);
+  /* A soft spring (a little overshoot) and a long, smooth ease-out, as on iOS. */
+  --spring: cubic-bezier(0.3, 1.25, 0.4, 1);
+  --smooth: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .theme-dark {
   --glass-fill: rgba(40, 46, 57, 0.3);
@@ -97,6 +99,12 @@ body { overflow-x: clip; }
 @media (min-width: 600px) {
   .page { padding-left: 24px; padding-right: 24px; }
 }
+/* A page that opens, or a part of it that appears, fades in. */
+.page > :not(.skel) { animation: page-in 0.3s var(--smooth); }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 .page-header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 /* The title sits beside the top bar buttons: same height, room on the right. */
 .page-header h1 { min-height: 44px; display: flex; align-items: center; padding-right: 104px; transition: opacity 0.2s ease; }
@@ -141,9 +149,9 @@ body { overflow-x: clip; }
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.2s var(--spring), color var(--duration) ease;
+  transition: transform 0.3s var(--smooth), color var(--duration) ease;
 }
-.topbar-button:active { transform: scale(0.9); }
+.topbar-button:active { transform: scale(0.94); transition-duration: 0.12s; }
 .topbar-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
 .topbar-profile { color: var(--primary); }
 .topbar-profile.active { background: var(--primary-soft); }
@@ -159,7 +167,7 @@ body { overflow-x: clip; }
   border-radius: var(--radius-full);
   color: var(--text-muted);
   transform-origin: right center;
-  animation: glass-expand 0.45s var(--spring);
+  animation: glass-expand 0.4s var(--smooth);
 }
 /* Focused: a clean ring all round. The glass's light line along the top edge
    and its sheen would otherwise sit right under the blue border and make the
@@ -222,6 +230,7 @@ body { overflow-x: clip; }
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   transform: translateX(calc(var(--active, 0) * 100%));
   transition: transform 0.5s var(--spring);
+  will-change: transform;
 }
 .tabbar-item {
   position: relative;
@@ -238,9 +247,9 @@ body { overflow-x: clip; }
   line-height: 1.2;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition: color var(--duration) ease, transform 0.2s var(--spring);
+  transition: color 0.25s ease, transform 0.3s var(--smooth);
 }
-.tabbar-item:active { transform: scale(0.92); }
+.tabbar-item:active { transform: scale(0.95); transition-duration: 0.12s; }
 .tabbar-item.active { color: var(--primary); font-weight: 600; }
 .tabbar-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .tabbar-icon { position: relative; display: inline-flex; }
@@ -264,11 +273,16 @@ body { overflow-x: clip; }
 }
 
 @keyframes glass-expand {
-  from { transform: scaleX(0.2); opacity: 0.4; }
+  from { transform: scaleX(0.6); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 
-/* Toasts sit above the tab bar. */
+/* Toasts sit above the tab bar, and fade out instead of vanishing. */
+.toast { animation: toast-in 0.32s var(--smooth); }
+.toast.is-leaving { animation: toast-out 0.22s ease forwards; }
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
 .toast-region { bottom: calc(var(--above-tabbar) + 8px); }
 
 /* ---- Wide screens (tablet landscape, desktop) ----
@@ -393,6 +407,16 @@ body { overflow-x: clip; }
   box-shadow: var(--shadow-2);
 }
 .dialog::backdrop { background: rgba(18, 22, 28, 0.4); }
+/* Sheets and dialogs rise and fade in over a fading backdrop. */
+.dialog[open] { animation: dialog-in 0.36s var(--smooth); }
+.dialog[open]::backdrop { animation: backdrop-in 0.3s ease; }
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
 .dialog-body { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -501,7 +525,14 @@ body { overflow-x: clip; }
   position: relative;
   background: var(--surface);
   touch-action: pan-y;
-  transition: transform 0.3s var(--spring);
+  transition: transform 0.35s var(--smooth);
+}
+/* Swiped away: the row slides out, then the gap closes. */
+.item-swipe.is-leaving { animation: row-collapse 0.28s var(--smooth) 0.14s forwards; }
+.item-swipe.is-leaving > .item-row { transform: translateX(-100%) !important; transition-duration: 0.2s; }
+@keyframes row-collapse {
+  from { max-height: 80px; opacity: 1; }
+  to { max-height: 0; opacity: 0; }
 }
 .item-swipe > .item-row.is-dragging { transition: none; }
 .item-delete {
@@ -589,7 +620,7 @@ body { overflow-x: clip; }
 .favorites-pick-hint { margin: 8px 0 4px; }
 .favorite-item + .favorite-item { border-top: 1px solid var(--border); }
 .favorite-deal { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.favorite-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.2s var(--spring); }
+.favorite-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.3s var(--smooth); }
 .is-open .favorite-chevron { transform: rotate(90deg); }
 /* Where a favorite is on offer, indented under its name. */
 .favorite-offers { margin: 0; padding: 0 12px 8px 44px; list-style: none; }
@@ -646,13 +677,13 @@ body { overflow-x: clip; }
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   box-shadow: var(--shadow-2);
-  animation: glass-pop-in 0.2s var(--ease-out);
+  animation: glass-pop-in 0.24s var(--smooth);
   transform-origin: top right;
 }
 .menu-popover.opens-up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom right; }
 .menu-row.is-danger { color: var(--error); }
 @keyframes glass-pop-in {
-  from { opacity: 0; transform: scale(0.92); }
+  from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: none; }
 }
 
@@ -769,24 +800,6 @@ body { overflow-x: clip; }
 .item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
 .item-offer { color: var(--text-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .item-offer .tag { height: 18px; }
-
-/* ---- Compare prices ---- */
-.compare-card { padding: 0; }
-.compare-card summary {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 16px;
-  cursor: pointer;
-  list-style: none;
-}
-.compare-card summary::-webkit-details-marker { display: none; }
-.compare-card summary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); border-radius: 12px; }
-.compare-store { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.compare-lines { margin: 0; padding: 0 16px 12px 32px; list-style: none; }
-.compare-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
-.compare-line-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; color: var(--text); }
-.compare-line-price { flex: none; font-variant-numeric: tabular-nums; color: var(--text); }
 
 /* ---- Offline ---- */
 /* Floats above the tab bar, so it never shifts the page. */
