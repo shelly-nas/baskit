@@ -1,5 +1,6 @@
 /** Offers and products from the supermarket-scraper public API (`/api/discounts`). */
 import { sectionLabel } from "../lib/storeLayout";
+import type { PricePerUnit } from "./format";
 /** A store: kind "drugstore" for DA, Etos, Kruidvat and Trekpleister, else a supermarket. */
 export type Supermarket = { key: string; name: string; kind?: "supermarket" | "drugstore"; activeDiscounts?: number };
 /** One of Baskit's own categories (the keys of `lib/storeLayout.ts` SECTIONS), with its product count. */
@@ -17,7 +18,12 @@ export type Offer = {
   productUrl: string | null;
   price: number;
   originalPrice: number | null;
+  /** The supermarket's own unit price text, on offers only. */
   unitPrice: string | null;
+  /** "6 x 200 ml", "1,5 liter"; null when the scraper does not know it. */
+  packSize: string | null;
+  /** The current price per kg, l or piece; null without a pack size. */
+  pricePerUnit: PricePerUnit | null;
   specialDiscount: string | null;
   discountPercentage: number | null;
   /** null for a regular price. */

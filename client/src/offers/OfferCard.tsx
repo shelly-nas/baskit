@@ -1,4 +1,4 @@
-import { dealLabel, expiry, price } from "./format";
+import { dealLabel, expiry, perUnit, price } from "./format";
 import { brandColor, categoryLabel, isOnOffer, type Offer } from "./types";
 
 /** A compact card for an offer or a product at its regular price. */
@@ -29,6 +29,7 @@ export function OfferCard({ offer, onOpen }: { offer: Offer; onOpen(): void }) {
             {(offer.discountPercentage ?? 0) > 0 && <span className="offer-pct">-{offer.discountPercentage}%</span>}
           </span>
         )}
+        {offer.pricePerUnit && <span className="offer-unit">{perUnit(offer.pricePerUnit)}</span>}
       </span>
     </button>
   );

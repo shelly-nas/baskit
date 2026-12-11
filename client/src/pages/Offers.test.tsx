@@ -12,7 +12,7 @@ function open(path: string) {
 beforeEach(clearFavoriteDeals);
 
 const offers = [
-  rawOffer("Halfvolle melk"),
+  rawOffer("Halfvolle melk", true, { packSize: "1 liter", pricePerUnit: { value: 1.99, unit: "l" } }),
   rawOffer("Volle melk"),
   // Not yet given a Baskit category by the scraper.
   rawOffer("Koffiebonen", false, { category: "Koffie, thee", baskitCategory: null }),
@@ -26,6 +26,8 @@ describe("offers", () => {
     expect(within(card).getByText("2e halve prijs")).toBeInTheDocument();
     expect(within(card).getByText("€2,49")).toBeInTheDocument();
     expect(within(card).getByText("-20%")).toBeInTheDocument();
+    // The price per kg, l or piece, to compare pack sizes.
+    expect(within(card).getByText("€1,99/l")).toBeInTheDocument();
     // Baskit's category, the same at every supermarket.
     expect(within(card).getByText("Albert Heijn / Dairy and eggs")).toBeInTheDocument();
     expect(screen.getByText("2 offers")).toBeInTheDocument();
@@ -38,6 +40,8 @@ describe("offers", () => {
     const regular = screen.getByRole("button", { name: "Koffiebonen, Albert Heijn, €2,49" });
     expect(within(regular).getByText("Regular price")).toBeInTheDocument();
     expect(within(regular).getByText("Albert Heijn / Koffie, thee")).toBeInTheDocument();
+    // Without a pack size there is no price per unit.
+    expect(within(regular).queryByText(/€[\d,]+\/(kg|l)| each$/)).not.toBeInTheDocument();
   });
 
   it("searches with the text from the top and clears it", async () => {

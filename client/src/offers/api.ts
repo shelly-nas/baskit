@@ -31,6 +31,8 @@ type RawItem = {
   supermarket: Supermarket;
   productUrl?: string | null;
   price?: number;
+  packSize?: string | null;
+  pricePerUnit?: PricePerUnit | null;
   discount?: {
     originalPrice?: number | null;
     discountPrice: number;
@@ -53,6 +55,8 @@ export function offerFromJson(raw: RawItem): Offer {
     price: d ? d.discountPrice : raw.price!,
     originalPrice: d?.originalPrice ?? null,
     unitPrice: d?.unitPrice ?? null,
+    packSize: raw.packSize ?? null,
+    pricePerUnit: raw.pricePerUnit ?? null,
     specialDiscount: d?.specialDiscount ?? null,
     discountPercentage: d?.discountPercentage ?? null,
     expireDate: d ? (d.expireDate ?? new Date().toISOString()) : null,
@@ -100,7 +104,7 @@ export type StoreComparison = {
     count: number;
     lineTotal: number | null;
     /** pricePerUnit is null when the pack size is unknown; then the product is matched on price. */
-    product: (RawItem & { price: number; packSize?: string | null; pricePerUnit?: PricePerUnit | null }) | null;
+    product: (RawItem & { price: number }) | null;
   }[];
 };
 

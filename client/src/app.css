@@ -479,7 +479,7 @@ body { overflow-x: clip; }
 
 /* Dense, like a grouped list in iOS: more of the list fits on one screen.
    A one-line row is 44px (the checkbox's tap target), a row with its offer 48px. */
-.item-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.item-section { display: flex; flex-direction: column; gap: 6px; margin: 28px 0 16px; }
 .item-section > .t-label { padding: 0 16px; }
 .item-groups { margin-bottom: 16px; }
 .item-group + .item-group { border-top: 1px solid var(--border); }
@@ -682,6 +682,7 @@ body { overflow-x: clip; }
 .offer-now { color: var(--text); font-size: 16px; font-weight: 700; }
 .offer-was { display: flex; gap: 6px; font-size: 12px; color: var(--text-muted); }
 .offer-pct { color: var(--success); font-weight: 600; }
+.offer-unit { font-size: 12px; color: var(--text-muted); }
 .load-more { display: flex; justify-content: center; margin: 24px 0; }
 .details { display: flex; flex-direction: column; margin: 0; }
 .details-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }

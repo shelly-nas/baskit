@@ -6,7 +6,7 @@ import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import type { OfferSnapshot } from "../lists/types";
-import { expiry, price } from "./format";
+import { expiry, perUnit, price } from "./format";
 import { categoryLabel, isOnOffer, itemCategory, type Offer } from "./types";
 
 export function snapshotOf(offer: Offer): OfferSnapshot {
@@ -116,7 +116,12 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
           ["You save", price(offer.originalPrice - offer.price)],
         ] as [string, string][])
       : []),
-    ...(offer.unitPrice ? [["Unit price", offer.unitPrice] as [string, string]] : []),
+    ...(offer.packSize ? [["Pack size", offer.packSize] as [string, string]] : []),
+    ...(offer.pricePerUnit
+      ? [["Price per unit", perUnit(offer.pricePerUnit)] as [string, string]]
+      : offer.unitPrice
+        ? [["Unit price", offer.unitPrice] as [string, string]]
+        : []),
     ...(offer.specialDiscount ? [["Deal", offer.specialDiscount] as [string, string]] : []),
     ...(offer.expireDate ? [["Valid", expiry(offer.expireDate)] as [string, string]] : []),
   ];
