@@ -53,6 +53,31 @@ describe("offers", () => {
     expect(window.location.search).toBe("");
   });
 
+  it("compares the searched products by price per unit", async () => {
+    fakeBackend({ offers });
+    open("/offers?q=volle");
+    await userEvent.click(await screen.findByRole("button", { name: /Compare by price per unit/ }));
+    expect(await screen.findByRole("heading", { name: "Compare", level: 1 })).toBeInTheDocument();
+    expect(window.location.search).toBe("?q=volle");
+  });
+
+  it("compares a product from its details, with what was searched", async () => {
+    fakeBackend({ offers });
+    open("/offers?q=volle");
+    await userEvent.click(await screen.findByRole("button", { name: "Volle melk, Albert Heijn, €1,99" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Compare similar products" }));
+    expect(await screen.findByRole("heading", { name: "Compare", level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/offers/compare?q=volle");
+  });
+
+  it("compares a product from its details by its name when nothing was searched", async () => {
+    fakeBackend({ offers });
+    open("/offers");
+    await userEvent.click(await screen.findByRole("button", { name: "Halfvolle melk, Albert Heijn, €1,99" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Compare similar products" }));
+    await waitFor(() => expect(window.location.search).toBe("?q=Halfvolle%20melk"));
+  });
+
   it("filters by supermarket, category and sort", async () => {
     const { fetch } = fakeBackend({ offers });
     open("/offers");

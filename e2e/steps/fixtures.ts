@@ -21,6 +21,8 @@ export class World {
   favoriteName?: string;
   /** The supermarket that has that favorite on offer. */
   favoriteSupermarket?: string;
+  /** A list item named after a product on offer now. */
+  offerItem?: string;
 }
 
 export const test = base.extend<{ world: World; baskit: Baskit }>({

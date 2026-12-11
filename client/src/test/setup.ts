@@ -34,3 +34,7 @@ if (!("PointerEvent" in window)) {
   }
   Object.assign(window, { PointerEvent });
 }
+
+// Offer hints are kept for 30 minutes; every test starts without them.
+import { clearItemDeals } from "../offers/itemDeals";
+beforeEach(clearItemDeals);

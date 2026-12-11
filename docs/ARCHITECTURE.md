@@ -50,12 +50,17 @@ React 18 + TypeScript + Vite, plain CSS.
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
   `baskitCategory`; a card shows Baskit's category name, else the supermarket's),
   compare. `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
-  (details, add to a list or a new one, favorite at this store only or under a name at any store),
+  (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
+  products"), `itemDeals.ts` (per open list item without an offer the offers for its name, cheapest per unit first,
+  kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
+  replacing it), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
   `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
   any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
-  `pages/Compare.tsx`: a list priced per supermarket. Items added from an offer keep a snapshot (`offer`).
+  `pages/Compare.tsx`: a list priced per supermarket; `pages/ProductCompare.tsx` (`/offers/compare?q=`, from the
+  card above search results and from `OfferSheet`): every matching product, offers and regular prices, cheapest per
+  kg, litre or piece first (`sort=unitPrice`), per unit, with pack size and "On offer only" filters; unknown pack sizes last. Items added from an offer keep a snapshot (`offer`).
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
   `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.

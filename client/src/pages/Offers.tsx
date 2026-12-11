@@ -169,6 +169,23 @@ export default function Offers() {
         </section>
       )}
 
+      {text && (
+        <button
+          type="button"
+          className="card offers-compare"
+          onClick={() => navigate(`/offers/compare?q=${encodeURIComponent(text)}`)}
+        >
+          <span className="offers-compare-icon" aria-hidden="true">
+            <Icon name="compare" size={20} />
+          </span>
+          <span className="offers-compare-text">
+            <strong>Compare by price per unit</strong>
+            <span>Every "{text}", on offer and at regular price</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </button>
+      )}
+
       <div className="results-bar">
         <p className="t-small" aria-live="polite">
           {loading ? "Searching…" : `${total} ${unit}`}

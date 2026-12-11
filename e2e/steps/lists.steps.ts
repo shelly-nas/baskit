@@ -114,6 +114,46 @@ Then("I no longer see {string} on the list", async ({ baskit }, item: string) =>
   await expect(baskit.page.getByRole("group", { name: item })).toHaveCount(0);
 });
 
+// ---- Offer hints and comparing products ----
+
+Given(
+  "I have a list {string} with a product that is on offer now",
+  async ({ baskit, world }, name: string) => {
+    const search = await baskit.request.get("/api/discounts/search?limit=1");
+    expect(search.status(), await search.text()).toBe(200);
+    world.offerItem = (await search.json()).items[0].name as string;
+    world.lists.set(name, await baskit.createList(world.current!, name, [world.offerItem]));
+    await baskit.reopen();
+  },
+);
+
+When("I open the offer hint of that product", async ({ baskit, world }) => {
+  await baskit.button(`${world.offerItem} is on offer`).click();
+});
+
+When("I pick the first offer", async ({ baskit }) => {
+  await baskit.page.getByRole("button", { name: /^Pick / }).first().click();
+});
+
+Then("that product is on the list with the offer noted behind it", async ({ baskit, world }) => {
+  const row = baskit.page.getByRole("group", { name: world.offerItem! });
+  await expect(row.locator(".item-offer")).toBeVisible();
+  await expect(row.getByRole("button", { name: /is on offer/ })).toHaveCount(0);
+});
+
+When("I search the offers for {string}", async ({ baskit }, text: string) => {
+  await baskit.page.goto(`/offers?q=${encodeURIComponent(text)}`);
+});
+
+When("I compare them by price per unit", async ({ baskit }) => {
+  await baskit.page.getByRole("button", { name: /Compare by price per unit/ }).click();
+});
+
+Then("I see the products ranked by price per unit", async ({ baskit }) => {
+  await expect(baskit.page.getByRole("heading", { name: "Compare", level: 1 })).toBeVisible();
+  await expect(baskit.page.getByText("Best value").first()).toBeVisible();
+});
+
 // ---- Favorites on offer ----
 
 Given("a product on offer now is one of my favorites", async ({ baskit, world }) => {

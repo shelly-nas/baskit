@@ -6,10 +6,11 @@ import { Menu, type MenuItem } from "../components/Menu";
 import { Sheet } from "../components/Sheet";
 import { useToast } from "../components/Toast";
 import { api } from "../lib/api";
-import { dealLabel, price } from "../offers/format";
+import { dealLabel, expiry, perUnit, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
 import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
-import { itemCategory, type Offer } from "../offers/types";
+import { useItemDeals } from "../offers/itemDeals";
+import { brandColor, itemCategory, type Offer } from "../offers/types";
 import * as storage from "../lib/storage";
 import { groupByShop } from "../lib/storeLayout";
 import { useFavorites } from "../lists/FavoritesContext";
@@ -19,7 +20,7 @@ import { sharedLabel, type ListItem, type ShoppingList } from "../lists/types";
 /** Grouped by shop section, or in the order the items were added. */
 const SORT_KEY = "baskit.lists.sort_by_layout";
 
-type Dialog = "rename" | "share" | "delete" | "leave" | { item: ListItem } | null;
+type Dialog = "rename" | "share" | "delete" | "leave" | { item: ListItem } | { hint: ListItem } | null;
 
 export default function ListDetail() {
   const { id } = useParams();
@@ -28,8 +29,10 @@ export default function ListDetail() {
   const lists = useLists();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [byShop, setByShop] = useState(() => storage.read(SORT_KEY) !== "false");
-
   const list = lists.lists?.find((l) => l.id === id);
+  // Hooks before the early return below.
+  const deals = useItemDeals(list?.items ?? []);
+
   const back = (
     <button
       type="button"
@@ -110,6 +113,7 @@ export default function ListDetail() {
       }
       onOpen={() => setDialog({ item })}
       onDelete={() => remove(item)}
+      onHint={deals.has(item.id) && !item.offer && !item.is_completed ? () => setDialog({ hint: item }) : undefined}
     />
   );
 
@@ -221,7 +225,15 @@ export default function ListDetail() {
         />
       )}
       {dialog === "share" && <ShareSheet list={list} onClose={() => setDialog(null)} />}
-      {dialog && typeof dialog === "object" && (
+      {dialog && typeof dialog === "object" && "hint" in dialog && (
+        <HintSheet
+          list={list}
+          item={dialog.hint}
+          offers={deals.get(dialog.hint.id) ?? []}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog && typeof dialog === "object" && "item" in dialog && (
         <ItemSheet
           list={list}
           item={list.items.find((i) => i.id === dialog.item.id) ?? dialog.item}
@@ -245,11 +257,14 @@ function ItemRow({
   onToggle,
   onOpen,
   onDelete,
+  onHint,
 }: {
   item: ListItem;
   onToggle(): void;
   onOpen(): void;
   onDelete(): void;
+  /** Set when the item is on offer somewhere: the tag on the row opens the offers. */
+  onHint?(): void;
 }) {
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -350,6 +365,12 @@ function ItemRow({
           </span>
           {item.quantity && <span className="item-quantity">{item.quantity}</span>}
         </button>
+        {onHint && (
+          <button type="button" className="item-hint" aria-label={`${item.name} is on offer`} onClick={onHint}>
+            <Icon name="tag" size={16} />
+            <span aria-hidden="true">On offer</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -479,6 +500,77 @@ function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string)
         })}
       </div>
     </section>
+  );
+}
+
+/**
+ * Where an item is on offer now, cheapest per unit first. Pick keeps the item
+ * as it is and notes the offer behind it; the hint then goes away.
+ */
+function HintSheet({
+  list,
+  item,
+  offers,
+  onClose,
+}: {
+  list: ShoppingList;
+  item: ListItem;
+  offers: Offer[];
+  onClose(): void;
+}) {
+  const lists = useLists();
+  const toast = useToast();
+
+  function pick(offer: Offer) {
+    const changes = { offer: snapshotOf(offer), ...(item.category ? {} : { category: itemCategory(offer) }) };
+    void lists.updateItem(list.id, item.id, changes).then(
+      () => toast(`${offer.supermarket.name} offer noted on ${item.name}`),
+      (e: Error) => toast(e.message),
+    );
+    onClose();
+  }
+
+  return (
+    <Sheet title={`${item.name} on offer`} onClose={onClose}>
+      <p className="t-small">
+        {offers.length === 1 ? "1 offer" : `${offers.length} offers`} this week, cheapest per unit first. Pick one to
+        note it behind {item.name} on your list.
+      </p>
+      <div className="hint-offers">
+        {offers.map((offer) => (
+          <div key={`${offer.supermarket.key}-${offer.productId}`} className="hint-offer">
+            <span className="offer-accent" style={{ background: brandColor(offer.supermarket.key) }} aria-hidden="true" />
+            <span className="offer-main">
+              <span className="offer-name">{offer.name}</span>
+              <span className="offer-meta">
+                {[offer.supermarket.name, offer.packSize ?? "size unknown"].join(" · ")}
+              </span>
+              <span className="offer-badges">
+                {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
+                {offer.expireDate && <span className="tag">{expiry(offer.expireDate)}</span>}
+              </span>
+            </span>
+            <span className="offer-price">
+              <span className="offer-now">{price(offer.price)}</span>
+              {offer.originalPrice !== null && offer.originalPrice > offer.price && (
+                <span className="offer-was">
+                  <s>{price(offer.originalPrice)}</s>
+                </span>
+              )}
+              <span className="offer-unit">{offer.pricePerUnit ? perUnit(offer.pricePerUnit) : "per unit unknown"}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={`Pick ${offer.name} at ${offer.supermarket.name}`}
+                onClick={() => pick(offer)}
+              >
+                Pick
+              </button>
+            </span>
+          </div>
+        ))}
+      </div>
+    </Sheet>
   );
 }
 

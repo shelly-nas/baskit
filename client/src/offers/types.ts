@@ -32,10 +32,11 @@ export type Offer = {
 
 export type OfferPage = { items: Offer[]; total: number; offset: number };
 
-export type Sort = "relevance" | "price" | "discount" | "expiry" | "name";
+export type Sort = "relevance" | "price" | "unitPrice" | "discount" | "expiry" | "name";
 export const SORTS: { value: Sort; label: string }[] = [
   { value: "relevance", label: "Relevance" },
   { value: "price", label: "Lowest price" },
+  { value: "unitPrice", label: "Price per unit" },
   { value: "discount", label: "Biggest discount" },
   { value: "expiry", label: "Ending soon" },
   { value: "name", label: "Name" },
@@ -75,3 +76,26 @@ const BRAND: Record<string, string> = {
   trekpleister: "#F39200",
 };
 export const brandColor = (key: string) => BRAND[key] ?? "var(--text-muted)";
+
+/** Cheapest per kg, l or piece first; products without a known pack size last, by price. */
+export function byUnitPrice(a: Offer, b: Offer): number {
+  if (a.pricePerUnit && b.pricePerUnit) return a.pricePerUnit.value - b.pricePerUnit.value || a.price - b.price;
+  if (a.pricePerUnit || b.pricePerUnit) return a.pricePerUnit ? -1 : 1;
+  return a.price - b.price;
+}
+
+const STORE_WORDS = new Set(["ah", "jumbo", "plus", "dirk", "lidl", "aldi", "hoogvliet", "etos", "kruidvat", "da"]);
+const SIZE = /\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?\s*)?(g|gr|gram|kg|kilo|ml|cl|l|ltr|liter|stuks?|st)?\b/gi;
+
+/**
+ * What to compare a product with: its name without pack size and store brand,
+ * at most two words ("AH Halfvolle melk 1 liter" is "Halfvolle melk").
+ */
+export function compareText(name: string): string {
+  const words = name
+    .replace(SIZE, " ")
+    .replace(/[^\p{L}\p{N}%'-]+/gu, " ")
+    .split(" ")
+    .filter((w) => w && !STORE_WORDS.has(w.toLowerCase()));
+  return words.slice(0, 2).join(" ") || name.trim();
+}

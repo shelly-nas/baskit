@@ -117,6 +117,60 @@ describe("a list", () => {
     expect(row("Coffee")).toBeInTheDocument();
   });
 
+  it("hints at offers for an item, and notes the one picked behind it", async () => {
+    const lidl = { key: "lidl", name: "Lidl" };
+    const offers = [
+      rawOffer("Chocomel 6 x 200 ml", true, { id: 1, packSize: "6 x 200 ml", pricePerUnit: { value: 2.74, unit: "l" } }),
+      rawOffer("Chocomel in blik", true, { id: 2, supermarket: lidl }),
+      rawOffer("Chocomel 1 liter", true, { id: 3, supermarket: lidl, packSize: "1 liter", pricePerUnit: { value: 1.99, unit: "l" } }),
+    ];
+    const { state, fetch } = fakeBackend({
+      offers,
+      lists: [list("Weekend", [item("Chocomel", { quantity: "2" }), item("Tandpasta"), item("Chocomel bar", { is_completed: true })])],
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(await within(row("Chocomel")).findByRole("button", { name: "Chocomel is on offer" }));
+    expect(fetch).toHaveBeenCalledWith("/api/discounts/search?sort=unitPrice&limit=10&offset=0&q=chocomel", undefined);
+    // No offers, or checked off: no hint.
+    expect(within(row("Tandpasta")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
+    expect(within(row("Chocomel bar")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
+
+    const sheet = await screen.findByRole("dialog", { name: "Chocomel on offer" });
+    expect(within(sheet).getByText(/3 offers this week/)).toBeInTheDocument();
+    const picks = within(sheet).getAllByRole("button", { name: /^Pick / }).map((b) => b.getAttribute("aria-label"));
+    expect(picks).toEqual([
+      "Pick Chocomel 1 liter at Lidl",
+      "Pick Chocomel 6 x 200 ml at Albert Heijn",
+      "Pick Chocomel in blik at Lidl",
+    ]);
+    expect(within(sheet).getByText("Lidl · size unknown")).toBeInTheDocument();
+    expect(within(sheet).getByText("per unit unknown")).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Pick Chocomel 1 liter at Lidl" }));
+
+    // The item keeps its name and quantity; the offer is noted behind it, and the hint is gone.
+    expect(screen.getByRole("status")).toHaveTextContent("Lidl offer noted on Chocomel");
+    expect(within(row("Chocomel")).getByText(/Lidl €1,99/)).toBeInTheDocument();
+    expect(within(row("Chocomel")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(state.lists[0].items[0].offer?.supermarket_name).toBe("Lidl"));
+    expect(state.lists[0].items[0]).toMatchObject({ name: "Chocomel", quantity: "2", category: "dairy" });
+  });
+
+  it("shows the server's message when picking an offer fails", async () => {
+    fakeBackend({
+      offers: [rawOffer("Feta blok", true, { id: 1 })],
+      lists: [list("Weekend", [item("Feta (blok)", { category: "cheeseAndCuts" })])],
+      fail: { "PATCH lists/.*": [409, "This list changed"] },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(await screen.findByRole("button", { name: "Feta (blok) is on offer" }));
+    const sheet = await screen.findByRole("dialog", { name: "Feta (blok) on offer" });
+    expect(within(sheet).getByText(/^1 offer this week/)).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Pick Feta blok at Albert Heijn" }));
+    expect(await screen.findByText("This list changed")).toBeInTheDocument();
+  });
+
   it("unchecks a completed item, and puts it back when its name is added again", async () => {
     const { state } = fakeBackend({ lists: [list("Weekend", [item("Coffee", { is_completed: true })])] });
     open("/lists/l-Weekend");

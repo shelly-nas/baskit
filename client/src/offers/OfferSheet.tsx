@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FormDialog } from "../components/FormDialog";
 import { Icon } from "../components/Icon";
 import { Sheet } from "../components/Sheet";
@@ -7,7 +8,7 @@ import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import type { OfferSnapshot } from "../lists/types";
 import { expiry, perUnit, price } from "./format";
-import { categoryLabel, isOnOffer, itemCategory, type Offer } from "./types";
+import { categoryLabel, compareText, isOnOffer, itemCategory, type Offer } from "./types";
 
 export function snapshotOf(offer: Offer): OfferSnapshot {
   return {
@@ -33,6 +34,11 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
   const [step, setStep] = useState<"details" | "lists" | "new" | "favorite">("details");
   const store = offer.supermarket.name;
   const productFavorite = favorites.isProductFavorite(offer.productId);
+  const navigate = useNavigate();
+  // What the user searched, when this product matches it; else from its name.
+  const searched = new URLSearchParams(useLocation().search).get("q")?.trim() ?? "";
+  const compareQuery =
+    searched && offer.name.toLowerCase().includes(searched.toLowerCase()) ? searched : compareText(offer.name);
 
   const act = (action: Promise<unknown>, done: string) =>
     void action.then(
@@ -163,6 +169,17 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
         <button type="button" className="btn btn-secondary" onClick={() => setStep("favorite")}>
           <Icon name="star" size={16} />
           Favorite at any store
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            onClose();
+            navigate(`/offers/compare?q=${encodeURIComponent(compareQuery)}`);
+          }}
+        >
+          <Icon name="compare" size={16} />
+          Compare similar products
         </button>
         {offer.productUrl && (
           <a className="btn btn-quiet" href={offer.productUrl} target="_blank" rel="noreferrer">

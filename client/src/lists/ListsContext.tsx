@@ -31,7 +31,7 @@ type ListsState = {
   updateItem(
     listId: string,
     itemId: string,
-    changes: Partial<Pick<ListItem, "is_completed" | "quantity" | "name">>,
+    changes: Partial<Pick<ListItem, "is_completed" | "quantity" | "name" | "category" | "offer">>,
   ): Promise<void>;
   removeItem(listId: string, itemId: string): Promise<void>;
   /** Puts a removed item back as it was (Undo): same id, quantity, offer and place. */

@@ -33,8 +33,8 @@ export function Shell() {
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
-  // A list has its own buttons at the top (back, share, options).
-  const ownTopBar = /^\/lists\/./.test(location.pathname) || location.pathname === "/admin";
+  // A list and the product compare have their own buttons at the top (back, share, options).
+  const ownTopBar = /^\/(lists\/.|offers\/compare)/.test(location.pathname) || location.pathname === "/admin";
   const onOffers = location.pathname.startsWith("/offers");
   // New list at the top of Lists, once there are lists (the empty state has its own button).
   const { lists } = useLists();

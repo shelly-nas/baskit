@@ -13,6 +13,7 @@ const Offers = lazy(() => import("./pages/Offers"));
 const Lists = lazy(() => import("./pages/Lists"));
 const ListDetail = lazy(() => import("./pages/ListDetail"));
 const Compare = lazy(() => import("./pages/Compare"));
+const ProductCompare = lazy(() => import("./pages/ProductCompare"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -50,6 +51,7 @@ function SignedInRoutes() {
     <Routes>
       <Route element={<Shell />}>
         <Route path="/offers" element={<Offers />} />
+        <Route path="/offers/compare" element={<ProductCompare />} />
         <Route path="/lists" element={<Lists />} />
         <Route path="/lists/:id" element={<ListDetail />} />
         <Route path="/lists/:id/compare" element={<Compare />} />
