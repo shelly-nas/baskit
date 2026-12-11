@@ -26,6 +26,7 @@ function openAdmin(
     return { body: users[1] };
   },
   routes: Parameters<typeof fakeServer>[0] = {},
+  path = "/profile",
 ) {
   storeSignIn(admin);
   fakeServer({
@@ -39,7 +40,7 @@ function openAdmin(
     "PATCH admin/users/u2": patch,
     ...routes,
   });
-  window.history.pushState({}, "", "/profile");
+  window.history.pushState({}, "", path);
   render(<App />);
 }
 
@@ -125,6 +126,15 @@ describe("admin", () => {
   it("goes back to the profile", async () => {
     openAdmin();
     await userEvent.click(await screen.findByRole("button", { name: "Users and usage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
+    // Back on the profile goes on to where the profile was opened from, not to the users again.
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+  });
+
+  it("goes back to the profile when opened directly", async () => {
+    openAdmin(undefined, {}, "/admin");
     await userEvent.click(await screen.findByRole("button", { name: "Back" }));
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
   });

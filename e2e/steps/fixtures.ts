@@ -116,11 +116,13 @@ export class Baskit {
    */
   async tab(name: "Offers" | "Lists" | "Favorites" | "Profile"): Promise<void> {
     const back = this.button("Back");
+    const title = this.page.getByRole("heading", { level: 1 }).first();
     for (let depth = 0; depth < 3 && (await back.count()) > 0; depth++) {
-      // The page behind has no back button, or its own (the profile behind the users overview).
-      const from = this.page.url();
+      const from = await title.textContent();
       await back.click();
-      await this.page.waitForURL((url) => url.toString() !== from);
+      // Wait for the page behind (which may have its own back button): the title just left is gone.
+      if (from) await expect(this.page.getByRole("heading", { level: 1, name: from, exact: true })).toHaveCount(0);
+      await expect(title).toBeVisible();
     }
     const area = name === "Profile" ? this.page : this.page.getByRole("navigation", { name: "Main" });
     await area.getByRole("link", { name, exact: true }).click();

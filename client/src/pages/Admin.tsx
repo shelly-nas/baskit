@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { Icon } from "../components/Icon";
 import { Menu } from "../components/Menu";
@@ -34,6 +34,7 @@ const date = (value: string | null) =>
 export default function Admin() {
   const me = useAuth().user!;
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
   const [stats, setStats] = useState<Record<string, number> | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
@@ -97,7 +98,13 @@ export default function Admin() {
   return (
     <>
       <div className="detail-head">
-        <button type="button" className="glass topbar-button" aria-label="Back" onClick={() => navigate("/profile")}>
+        <button
+          type="button"
+          className="glass topbar-button"
+          aria-label="Back"
+          // Back to the profile it was opened from, so Back there goes on to the tabs, not here again.
+          onClick={() => (location.key === "default" ? navigate("/profile") : navigate(-1))}
+        >
           <Icon name="back" size={20} />
         </button>
       </div>
