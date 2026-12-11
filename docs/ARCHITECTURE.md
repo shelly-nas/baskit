@@ -13,7 +13,7 @@ React 18 + TypeScript + Vite, plain CSS.
   (`/lists/:id/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
-  floating tab bar Offers / Lists / Favorites (spring selection pill, compact while scrolling down; a red
+  floating tab bar Offers / Lists / Favorites (spring selection pill; a red
   counter on Favorites with the number of favorites on offer, `useFavoriteDeals`).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the

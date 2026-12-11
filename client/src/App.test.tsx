@@ -185,23 +185,6 @@ describe("the tab bar", () => {
     expect(screen.getByRole("link", { name: "Profile" })).toBeInTheDocument();
   });
 
-  it("becomes compact while scrolling down", async () => {
-    const { container } = open();
-    await screen.findByRole("navigation", { name: "Main" });
-    const dock = container.querySelector(".tabbar")!;
-    const scrollTo = (y: number) => {
-      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
-      window.dispatchEvent(new Event("scroll"));
-    };
-    scrollTo(4);
-    expect(dock).not.toHaveClass("is-compact");
-    scrollTo(200);
-    await waitFor(() => expect(dock).toHaveClass("is-compact"));
-    scrollTo(100);
-    await waitFor(() => expect(dock).not.toHaveClass("is-compact"));
-    scrollTo(0);
-  });
-
   it("shows the scroll edge only once the page has scrolled", async () => {
     const { container } = open();
     await screen.findByRole("navigation", { name: "Main" });

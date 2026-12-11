@@ -210,9 +210,7 @@ body { overflow-x: clip; }
   margin: 0 auto;
   padding: 4px;
   border-radius: var(--radius-full);
-  transition: height 0.3s var(--spring), max-width 0.3s var(--spring);
 }
-.tabbar.is-compact { height: 52px; max-width: 280px; }
 .tabbar-indicator {
   position: absolute;
   top: 4px;
@@ -264,8 +262,6 @@ body { overflow-x: clip; }
   font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 2px var(--surface);
 }
-.tabbar-label { transition: opacity 0.2s ease, max-height 0.3s var(--spring); max-height: 16px; overflow: hidden; }
-.is-compact .tabbar-label { opacity: 0; max-height: 0; }
 
 @keyframes glass-expand {
   from { transform: scaleX(0.2); opacity: 0.4; }
@@ -287,8 +283,7 @@ body { overflow-x: clip; }
   .topbar { max-width: 1040px; padding: 0 32px; }
   .page-header { margin-top: 64px; }
   .page-header h1 { padding-right: 0; }
-  .tabbar,
-  .tabbar.is-compact {
+  .tabbar {
     top: calc(16px + env(safe-area-inset-top));
     bottom: auto;
     left: 0;
@@ -300,7 +295,6 @@ body { overflow-x: clip; }
   .tabbar-item { flex-direction: row; gap: 8px; padding: 0 16px; font-size: 14px; }
   .tabbar-item svg { width: 20px; height: 20px; }
   .tabbar-indicator { width: calc((100% - 8px) / 3); }
-  .is-compact .tabbar-label { opacity: 1; max-height: 16px; }
   /* Never under the centered tab bar (about 360px wide): half the top bar
      (at most 1040px), minus half the tabs, the side padding, the close
      button and a gap. */

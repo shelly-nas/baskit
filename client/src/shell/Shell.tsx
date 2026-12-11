@@ -19,7 +19,7 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
  * whose content it searches (lists and favorites have their own add field).
  * Search turns into a search field across the top;
  * Escape or the close button turns it back. At the bottom a floating tab bar
- * with a spring selection pill, compact while scrolling down.
+ * with a spring selection pill.
  */
 export function Shell() {
   const location = useLocation();
@@ -27,7 +27,6 @@ export function Shell() {
   const [params] = useSearchParams();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const compact = useCompactOnScroll();
   // How many favorites are on offer, as a counter on the Favorites tab.
   const onOffer = useFavoriteDeals(useFavorites().favorites).length;
   const scrolled = useScrolled();
@@ -149,7 +148,7 @@ export function Shell() {
       </main>
 
       <nav
-        className={`glass tabbar${compact ? " is-compact" : ""}`}
+        className="glass tabbar"
         aria-label="Main"
         style={{ "--active": active } as CSSProperties}
       >
@@ -204,23 +203,6 @@ function OfflineBanner() {
       <span>Offline: changes are kept on this device and sent when you are back online.{count}</span>
     </div>
   );
-}
-
-/** True after scrolling down, false again as soon as the user scrolls up. */
-function useCompactOnScroll(): boolean {
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 8) return;
-      setCompact(y > last && y > 48);
-      last = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return compact;
 }
 
 /** True once the page has scrolled away from the top: shows the scroll edge. */
