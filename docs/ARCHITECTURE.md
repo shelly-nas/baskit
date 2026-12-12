@@ -42,6 +42,8 @@ React 18 + TypeScript + Vite, plain CSS.
   but the Never ones, `[]` when none is hidden) is the store filter of the offers, the search, the list hints,
   the name suggestions and the favorites on offer; `usual` marks "Your store" and puts those first.
   `components/StoreSettings.tsx` sets them in the profile; at least one store stays shown.
+  Until the stores and levels are in (`ready`), nothing store-dependent is looked up, so a Never store
+  never flashes.
 - Push notifications are paused (in-app counters first): the profile no longer shows them and the server
   does not send. `lib/push.ts` still ends a subscription on sign-out; `public/sw.js` still handles `push`.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006: Baskit's 18

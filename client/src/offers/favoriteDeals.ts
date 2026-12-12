@@ -55,8 +55,11 @@ export async function favoriteDeals(favorites: Favorite[], shown: string[] = [],
 
 export function useFavoriteDeals(favorites: Favorite[] | null): FavoriteDeal[] {
   const [deals, setDeals] = useState<FavoriteDeal[]>([]);
-  const stores = useStores().shown.join(",");
+  const { ready, shown } = useStores();
+  const stores = shown.join(",");
   useEffect(() => {
+    // Not before the stores are known (see StoresContext.ready).
+    if (!ready) return;
     if (!favorites?.length) {
       setDeals([]);
       return;
@@ -66,6 +69,6 @@ export function useFavoriteDeals(favorites: Favorite[] | null): FavoriteDeal[] {
     return () => {
       cancelled = true;
     };
-  }, [favorites, stores]);
+  }, [favorites, stores, ready]);
   return deals;
 }

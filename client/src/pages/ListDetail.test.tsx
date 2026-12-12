@@ -470,9 +470,10 @@ describe("offers in a list", () => {
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(expect.stringContaining("q=chocomel&supermarket=albert-heijn"), undefined),
     );
-    await waitFor(() =>
-      expect(within(row("Chocomel")).queryByRole("button", { name: /on offer/ })).not.toBeInTheDocument(),
-    );
+    // Not even for a moment: no search ran before the stores were known.
+    const searches = fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("discounts/search") && url.includes("q=chocomel"));
+    expect(searches.every((url) => url.includes("supermarket=albert-heijn"))).toBe(true);
+    expect(within(row("Chocomel")).queryByRole("button", { name: /on offer/ })).not.toBeInTheDocument();
   });
 
 });

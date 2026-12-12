@@ -53,10 +53,13 @@ export const needsHint = (item: ListItem) => !item.is_completed && searchText(it
  */
 export function useItemDeals(items: ListItem[]): Map<string, Offer[]> {
   const [deals, setDeals] = useState<Map<string, Offer[]>>(new Map());
-  const stores = useStores().shown.join(",");
+  const { ready, shown } = useStores();
+  const stores = shown.join(",");
   const wanted = items.filter(needsHint).slice(0, MAX_ITEMS);
   const key = wanted.map((i) => `${i.id}:${i.name}`).join("|");
   useEffect(() => {
+    // Not before the stores are known: no hint for a store set to Never, not even for a moment.
+    if (!ready) return;
     let cancelled = false;
     const now = Date.now();
     const targets = key ? key.split("|").map((part) => part.split(/:(.*)/s) as [string, string]) : [];
@@ -67,7 +70,7 @@ export function useItemDeals(items: ListItem[]): Map<string, Offer[]> {
     return () => {
       cancelled = true;
     };
-  }, [key, stores]);
+  }, [key, stores, ready]);
   return deals;
 }
 

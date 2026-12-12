@@ -19,7 +19,7 @@ const UNIT_LABELS: Record<PricePerUnit["unit"], string> = { l: "Per litre", kg: 
  * user's own. Products without a known pack size come last, by price only.
  */
 export function CompareResults({ text }: { text: string }) {
-  const { shown: stores, usual } = useStores();
+  const { ready, shown: stores, usual } = useStores();
   const storeKey = stores.join(",");
   const [products, setProducts] = useState<Offer[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -50,8 +50,9 @@ export function CompareResults({ text }: { text: string }) {
 
   useEffect(() => {
     setSize(null);
-    if (text) void load();
-  }, [text, load]);
+    // Not before the stores are known: the skeleton shows meanwhile.
+    if (text && ready) void load();
+  }, [text, load, ready]);
 
   const shown = (products ?? []).filter(
     (p) =>

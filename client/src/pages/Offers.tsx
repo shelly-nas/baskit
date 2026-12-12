@@ -45,7 +45,7 @@ function SearchResults({ text, onClear }: { text: string; onClear(): void }) {
 
 /** The week's offers without a search, with store, category and sort filters. */
 function Browse() {
-  const { stores, usual, shown: visible } = useStores();
+  const { ready, stores, usual, shown: visible } = useStores();
   // Your own stores first, the ones set to Never left out.
   const supermarkets = [...stores]
     .filter((s) => !visible.length || visible.includes(s.key))
@@ -76,6 +76,8 @@ function Browse() {
     const id = ++request.current;
     setLoading(true);
     setError(null);
+    // Not before the stores are known: the skeleton shows meanwhile.
+    if (!ready) return;
     try {
       const page = await searchOffers(JSON.parse(queryKey));
       if (id !== request.current) return;
@@ -87,7 +89,7 @@ function Browse() {
       setError((e as Error).message);
     }
     setLoading(false);
-  }, [queryKey]);
+  }, [queryKey, ready]);
 
   useEffect(() => {
     void search();

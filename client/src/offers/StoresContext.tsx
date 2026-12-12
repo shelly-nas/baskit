@@ -11,6 +11,12 @@ import type { Supermarket } from "./types";
 export type Level = "usual" | "sometimes" | "never";
 
 type StoresState = {
+  /**
+   * False until the stores and the user's levels are in. Until then nothing
+   * that a store set to Never would change is looked up, so such a store
+   * never shows for a moment.
+   */
+  ready: boolean;
   /** Every store, supermarkets and drugstores; empty until loaded. */
   stores: Supermarket[];
   level(key: string): Level;
@@ -26,6 +32,7 @@ type StoresState = {
 
 // Without a provider (tests of one component): every store, nothing hidden.
 const StoresContext = createContext<StoresState>({
+  ready: true,
   stores: [],
   level: () => "sometimes",
   shown: [],
@@ -38,17 +45,15 @@ export const useStores = () => useContext(StoresContext);
 export function StoresProvider({ children }: { children: ReactNode }) {
   const [stores, setStores] = useState<Supermarket[]>([]);
   const [levels, setLevels] = useState<Record<string, Level>>({});
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    getSupermarkets().then(
-      (s) => !cancelled && setStores(s),
-      () => undefined,
-    );
-    api<{ levels: Record<string, Level> }>("GET", "stores").then(
-      (r) => !cancelled && setLevels(r.levels),
-      () => undefined,
-    );
+    // Ready once both answered; a failed one counts as answered (every store shown), so the app never stalls.
+    void Promise.allSettled([
+      getSupermarkets().then((s) => !cancelled && setStores(s)),
+      api<{ levels: Record<string, Level> }>("GET", "stores").then((r) => !cancelled && setLevels(r.levels)),
+    ]).then(() => !cancelled && setReady(true));
     return () => {
       cancelled = true;
     };
@@ -76,13 +81,14 @@ export function StoresProvider({ children }: { children: ReactNode }) {
     const level = (key: string) => levels[key] ?? "sometimes";
     const hidden = stores.some((s) => level(s.key) === "never");
     return {
+      ready,
       stores,
       level,
       shown: hidden ? stores.filter((s) => level(s.key) !== "never").map((s) => s.key) : [],
       usual: stores.filter((s) => level(s.key) === "usual").map((s) => s.key),
       setLevel,
     };
-  }, [stores, levels, setLevel]);
+  }, [ready, stores, levels, setLevel]);
 
   return <StoresContext.Provider value={value}>{children}</StoresContext.Provider>;
 }

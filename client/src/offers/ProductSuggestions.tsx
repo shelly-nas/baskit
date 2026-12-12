@@ -11,11 +11,12 @@ import { compareText, isOnOffer, itemCategory, type Offer } from "./types";
  */
 export function useProductSuggestions(text: string, limit = 4): [Offer[], () => void] {
   const [products, setProducts] = useState<Offer[]>([]);
-  const stores = useStores().shown.join(",");
+  const { ready, shown } = useStores();
+  const stores = shown.join(",");
 
   useEffect(() => {
     const q = text.trim();
-    if (!q) {
+    if (!q || !ready) {
       setProducts([]);
       return;
     }
@@ -30,7 +31,7 @@ export function useProductSuggestions(text: string, limit = 4): [Offer[], () => 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [text, limit, stores]);
+  }, [text, limit, stores, ready]);
 
   return [products, () => setProducts([])];
 }
