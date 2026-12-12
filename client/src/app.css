@@ -253,7 +253,7 @@ body { overflow-x: clip; }
 .tabbar-item.active { color: var(--primary); font-weight: 600; }
 .tabbar-item:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .tabbar-icon { position: relative; display: inline-flex; }
-/* The number of favorites on offer: a red counter, as on a home-screen app icon. */
+/* News in the app (favorites on offer, lists shared with you): a red counter, as on a home-screen app icon. */
 .tab-badge {
   position: absolute;
   top: -6px;
@@ -381,16 +381,15 @@ body { overflow-x: clip; }
 .menu-row:active { background: var(--surface-3); }
 .menu-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 /* Notifications: parts of one card, split by a line. */
-.notification-card { padding: 0; }
-.notification-part { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-.notification-part + .notification-part { border-top: 1px solid var(--border); }
-.notification-device .btn { align-self: flex-start; }
-.notification-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.notification-stores { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.notification-switch { justify-content: space-between; align-items: flex-start; }
-.notification-switch .switch-track { margin-top: 2px; }
-.notification-switch-text { display: flex; flex-direction: column; gap: 2px; }
-.notification-switch-label { font-size: 16px; color: var(--text); }
+.store-card { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.store-intro b { color: var(--text); font-weight: 600; }
+.store-group { display: flex; flex-direction: column; gap: 4px; }
+/* The name above its three choices, the same on every row, whatever the name's length. */
+.store-row { display: flex; flex-direction: column; gap: 6px; padding-block: 8px; }
+.store-row + .store-row { border-top: 1px solid var(--border); }
+.store-name { color: var(--text); font-weight: 500; }
+.store-levels { display: flex; gap: 6px; }
+.store-levels .chip-sm { flex: 1; justify-content: center; padding: 0 8px; }
 .segmented { display: flex; gap: 8px; }
 .segmented .chip { flex: 1; }
 .btn-block { width: 100%; }
@@ -436,6 +435,8 @@ body { overflow-x: clip; }
 .list-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-muted); }
 .list-card-top .t-heading { overflow-wrap: anywhere; }
 .list-card-shared { color: var(--primary); }
+/* A list shared with you that you have not opened yet; red like the tab's counter. */
+.list-card-top .badge-new { margin-left: auto; background: var(--error); color: var(--surface); }
 .list-card-skeleton { height: 96px; border-radius: 12px; }
 .progress { display: block; height: 4px; border-radius: var(--radius-full); background: var(--surface-3); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: inherit; background: var(--success); transition: width 0.3s var(--ease-out); }
@@ -707,6 +708,22 @@ body { overflow-x: clip; }
   cursor: pointer;
 }
 .toast-action:focus-visible { outline: none; box-shadow: 0 0 0 2px #98B5F4; }
+/* Closes the toast at once, instead of waiting for it to fade. */
+.toast-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px -4px auto;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.toast-close:hover { opacity: 1; }
+.toast-close:focus-visible { outline: none; box-shadow: 0 0 0 2px #98B5F4; }
 
 /* ---- Offers ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -802,6 +819,14 @@ body { overflow-x: clip; }
 .offer-suggestion .offer-meta,
 .item-offer { display: flex; align-items: center; gap: 6px; }
 .item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
+/* No store sells this name (a typo, usually): a quiet dotted underline; the item's sheet says more. */
+.item-unknown {
+  text-decoration: underline dotted var(--text-muted);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.item-unknown-note { margin-bottom: 16px; align-items: flex-start; }
+.item-unknown-note > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .item-offer { color: var(--text-muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .item-offer .tag { height: 18px; }
 
@@ -894,6 +919,9 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .compare-bar { display: block; height: 100%; border-radius: 3px; background: var(--text-muted); }
 .compare-bar.is-offer { background: var(--warning); }
 .tag-best { background: var(--success-soft); color: var(--success); }
+.tag-muted { background: var(--surface-3); color: var(--text-muted); }
+/* One of the user's own stores ("My store" in the profile). */
+.store-mine { color: var(--primary); font-weight: 600; }
 .offers-compare {
   display: flex;
   align-items: center;

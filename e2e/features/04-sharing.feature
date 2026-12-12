@@ -9,7 +9,8 @@ Feature: Sharing a list
     And I have a list called "Household" with "Milk"
     When I share the list "Household" with "Ilse"
     And "Ilse" signs in
-    Then "Ilse" sees the list "Household" with "Milk"
+    Then the Lists tab shows 1 new list
+    And "Ilse" sees the list "Household" with "Milk"
 
   Scenario: Demo data: Bram sees the list Anna shared
     Given I am signed in as "bram@baskit.demo"

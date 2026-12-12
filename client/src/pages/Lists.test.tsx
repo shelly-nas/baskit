@@ -10,6 +10,28 @@ function open(path: string) {
 }
 
 describe("lists overview", () => {
+  it("marks a list shared with you as new until you open it, with a red count on the tab", async () => {
+    const { state } = fakeBackend({
+      lists: [
+        list("Household", [item("Milk")], {
+          role: "editor",
+          is_new: true,
+          owner: { id: "u2", display_name: "Bram", email: "bram@baskit.demo" },
+        }),
+      ],
+    });
+    open("/lists");
+    const card = await screen.findByRole("link", { name: /^Household, new,/ });
+    expect(within(card).getByText("New")).toBeInTheDocument();
+    const tab = within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Lists" });
+    expect(tab).toHaveTextContent("1");
+    expect(tab).toHaveAccessibleDescription("1 new list shared with you");
+    await userEvent.click(card);
+    await screen.findByRole("heading", { name: "Household", level: 1 });
+    await waitFor(() => expect(state.lists[0].is_new).toBe(false));
+    expect(tab).not.toHaveTextContent("1");
+  });
+
   it("shows the lists with progress and who shares them", async () => {
     fakeBackend({
       lists: [

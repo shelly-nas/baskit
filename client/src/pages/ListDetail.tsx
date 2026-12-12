@@ -8,8 +8,9 @@ import { useToast } from "../components/Toast";
 import { api } from "../lib/api";
 import { dealLabel, expiry, perUnit, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
-import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
-import { useItemDeals } from "../offers/itemDeals";
+import { useNameSuggestions } from "../offers/ProductSuggestions";
+import { useItemDeals, useUnknownItems, type NameCheck } from "../offers/itemDeals";
+import { useStores } from "../offers/StoresContext";
 import { brandColor, itemCategory, type Offer } from "../offers/types";
 import * as storage from "../lib/storage";
 import { groupByShop } from "../lib/storeLayout";
@@ -32,6 +33,13 @@ export default function ListDetail() {
   const list = lists.lists?.find((l) => l.id === id);
   // Hooks before the early return below.
   const deals = useItemDeals(list?.items ?? []);
+  // Items no store sells (a typo, usually): marked, with the name they probably meant.
+  const unknown = useUnknownItems(list?.items ?? [], deals);
+  // Opening a list shared with you takes it off the red dot on the Lists tab.
+  const isNew = !!list?.is_new;
+  useEffect(() => {
+    if (isNew && id) lists.markSeen(id).catch(() => undefined);
+  }, [isNew, id]);
 
   const back = (
     <button
@@ -112,6 +120,7 @@ export default function ListDetail() {
       }
       onOpen={() => setDialog({ item })}
       onDelete={() => remove(item)}
+      unknown={!item.is_completed && unknown.has(item.id)}
       onHint={!item.is_completed && (item.offer || deals.has(item.id)) ? () => setDialog({ hint: item }) : undefined}
     />
   );
@@ -140,9 +149,8 @@ export default function ListDetail() {
 
       <AddItem
         list={list}
-        onAdd={(name) => run(lists.addItem(list.id, name))}
-        onAddOffer={(offer) =>
-          run(lists.addItem(list.id, offer.name, { category: itemCategory(offer), offer: snapshotOf(offer) }))
+        onAdd={(name, category) =>
+          run(lists.addItem(list.id, name, category ? { category, offer: null } : undefined))
         }
       />
       <FavoritesBar list={list} onAdd={(name) => run(lists.addItem(list.id, name))} />
@@ -226,6 +234,7 @@ export default function ListDetail() {
         <ItemSheet
           list={list}
           item={list.items.find((i) => i.id === dialog.item.id) ?? dialog.item}
+          check={unknown.get(dialog.item.id)}
           onClose={() => setDialog(null)}
         />
       )}
@@ -249,11 +258,14 @@ function ItemRow({
   onOpen,
   onDelete,
   onHint,
+  unknown = false,
 }: {
   item: ListItem;
   onToggle(): void;
   onOpen(): void;
   onDelete(): void;
+  /** No store sells anything by this name: a dotted underline, explained in the item's sheet. */
+  unknown?: boolean;
   /** Set when the item is on offer somewhere or has an offer picked: the tag on the row opens the offers. */
   onHint?(): void;
 }) {
@@ -347,9 +359,14 @@ function ItemRow({
             onChange={onToggle}
           />
         </label>
-        <button type="button" className="item-name" aria-label={`Open ${item.name}`} onClick={onOpen}>
+        <button
+          type="button"
+          className="item-name"
+          aria-label={`Open ${item.name}${unknown ? ", not found in any store" : ""}`}
+          onClick={onOpen}
+        >
           <span className="item-text">
-            <span>{item.name}</span>
+            <span className={unknown ? "item-unknown" : undefined}>{item.name}</span>
             {item.offer && (
               <span className="item-offer">
                 {/* The tag shows the store of a picked offer; a checked-off item has no tag. */}
@@ -379,21 +396,14 @@ function ItemRow({
 }
 
 /**
- * The field to add an item, with the user's earlier items and matching
- * products (on offer or at their regular price) as suggestions (FR-002).
+ * The field to add an item. Suggestions are plain names: the user's earlier
+ * items, then names from the catalog ("Chocomel Vol", never one product at one
+ * store), which also bring their shop section (FR-002).
  */
-function AddItem({
-  list,
-  onAdd,
-  onAddOffer,
-}: {
-  list: ShoppingList;
-  onAdd(name: string): void;
-  onAddOffer(offer: Offer): void;
-}) {
+function AddItem({ list, onAdd }: { list: ShoppingList; onAdd(name: string, category?: string | null): void }) {
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [products, clearProducts] = useProductSuggestions(text);
+  const [names, clearNames] = useNameSuggestions(text);
 
   useEffect(() => {
     const q = text.trim();
@@ -414,19 +424,21 @@ function AddItem({
   }, [text]);
 
   const onList = new Set(list.items.filter((i) => !i.is_completed).map((i) => i.name.toLowerCase()));
-  const shown = suggestions.filter((name) => !onList.has(name.toLowerCase()));
+  const earlier = suggestions.filter((name) => !onList.has(name.toLowerCase()));
+  const seen = new Set(earlier.map((name) => name.toLowerCase()));
+  const catalog = names.filter((n) => !onList.has(n.name.toLowerCase()) && !seen.has(n.name.toLowerCase()));
 
-  function add(name: string) {
+  function add(name: string, category?: string | null) {
     const value = name.trim();
     if (!value) return;
-    onAdd(value);
+    onAdd(value, category);
     clear();
   }
 
   function clear() {
     setText("");
     setSuggestions([]);
-    clearProducts();
+    clearNames();
   }
 
   return (
@@ -454,22 +466,20 @@ function AddItem({
           <Icon name="arrowUp" size={18} />
         </button>
       </form>
-      {shown.length > 0 && (
+      {earlier.length + catalog.length > 0 && (
         <div className="chip-row" aria-label="Suggestions">
-          {shown.map((name) => (
+          {earlier.map((name) => (
             <button key={name} type="button" className="chip chip-sm" onClick={() => add(name)}>
               {name}
             </button>
           ))}
+          {catalog.map((n) => (
+            <button key={n.name} type="button" className="chip chip-sm" onClick={() => add(n.name, n.category)}>
+              {n.name}
+            </button>
+          ))}
         </div>
       )}
-      <ProductSuggestions
-        products={products}
-        onPick={(product) => {
-          onAddOffer(product);
-          clear();
-        }}
-      />
     </div>
   );
 }
@@ -523,6 +533,7 @@ function HintSheet({
 }) {
   const lists = useLists();
   const toast = useToast();
+  const { usual } = useStores();
 
   const picked = item.offer;
   const isPicked = (offer: Offer) =>
@@ -593,6 +604,7 @@ function HintSheet({
               <span className="offer-name">{offer.name}</span>
               <span className="offer-meta">
                 {[offer.supermarket.name, offer.packSize ?? "size unknown"].join(" · ")}
+                {usual.includes(offer.supermarket.key) && <span className="store-mine"> · Your store</span>}
               </span>
               <span className="offer-badges">
                 {offer.specialDiscount && <span className="tag tag-deal">{dealLabel(offer.specialDiscount)}</span>}
@@ -634,10 +646,22 @@ function HintSheet({
   );
 }
 
-function ItemSheet({ list, item, onClose }: { list: ShoppingList; item: ListItem; onClose(): void }) {
+function ItemSheet({
+  list,
+  item,
+  check,
+  onClose,
+}: {
+  list: ShoppingList;
+  item: ListItem;
+  /** Set when no store sells anything by this name. */
+  check?: NameCheck;
+  onClose(): void;
+}) {
   const lists = useLists();
   const favorites = useFavorites();
   const toast = useToast();
+  const [name, setName] = useState(item.name);
   const [quantity, setQuantity] = useState(item.quantity ?? "");
   const favorite = favorites.isFavorite(item.name);
 
@@ -649,14 +673,43 @@ function ItemSheet({ list, item, onClose }: { list: ShoppingList; item: ListItem
 
   return (
     <Sheet title={item.name} onClose={onClose}>
+      {check && (
+        <div className="alert alert-info item-unknown-note" role="status">
+          <Icon name="search" size={20} />
+          <div>
+            <p>
+              No store sells "{item.name}", so Baskit can't find offers for it.
+              {check.suggestion ? "" : " Check the spelling, or keep it as it is."}
+            </p>
+            {check.suggestion && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  void act(lists.updateItem(list.id, item.id, { name: check.suggestion! }), `Changed to ${check.suggestion}`);
+                  onClose();
+                }}
+              >
+                Change to {check.suggestion}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <form
         className="quantity-form"
         onSubmit={(event) => {
           event.preventDefault();
-          void act(lists.updateItem(list.id, item.id, { quantity: quantity.trim() || null }));
+          const changes: { quantity: string | null; name?: string } = { quantity: quantity.trim() || null };
+          if (name.trim() && name.trim() !== item.name) changes.name = name.trim();
+          void act(lists.updateItem(list.id, item.id, changes));
           onClose();
         }}
       >
+        <label className="field">
+          <span className="field-label">Name</span>
+          <input className="input" value={name} onChange={(event) => setName(event.target.value)} />
+        </label>
         <label className="field">
           <span className="field-label">Quantity</span>
           <input

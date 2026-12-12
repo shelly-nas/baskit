@@ -78,6 +78,10 @@ export async function searchOffers(query: OfferQuery, offset = 0, limit = PAGE_S
 
 export const getSupermarkets = () => get<Supermarket[]>("supermarkets");
 
+/** Whether any store sells something by this name, and the name it probably meant when not. */
+export const checkName = (name: string) =>
+  get<{ found: boolean; suggestion: string | null }>("check-name", { q: name });
+
 /** One product with its current offer, if it has one running. */
 export async function getProduct(id: number): Promise<Offer> {
   const raw = await get<RawItem & { price: number; currentDiscount: RawItem["discount"] }>(`products/${id}`);

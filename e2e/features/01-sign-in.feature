@@ -11,7 +11,7 @@ Feature: Sign in
   Scenario: Sign in with a demo account
     Given I open Baskit
     When I sign in as "anna@baskit.demo" with password "baskit-demo"
-    Then I see the search screen
+    Then I see my lists
 
   Scenario: A wrong password is refused
     Given I open Baskit
@@ -22,7 +22,7 @@ Feature: Sign in
   Scenario: Stay signed in when coming back later
     Given I am signed in as "anna@baskit.demo"
     When I close Baskit and open it again
-    Then I see the search screen
+    Then I see my lists
     And my sign-in stays valid for at least 300 days
 
   Scenario: Sign out

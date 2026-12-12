@@ -31,6 +31,8 @@ export type ShoppingList = {
   created_at: string;
   updated_at: string;
   role: "owner" | "editor";
+  /** Shared with the user and not opened yet (a red dot on the Lists tab). */
+  is_new?: boolean;
   owner: Person;
   members: Person[];
   items: ListItem[];

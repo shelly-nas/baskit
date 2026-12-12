@@ -2,28 +2,62 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { useFavorites } from "../lists/FavoritesContext";
-import { getCategories, getSupermarkets, searchOffers } from "../offers/api";
+import { getCategories, searchOffers } from "../offers/api";
+import { CompareResults } from "../offers/CompareResults";
 import { useFavoriteDeals } from "../offers/favoriteDeals";
 import { OfferCard } from "../offers/OfferCard";
 import { OfferSheet } from "../offers/OfferSheet";
-import { SORTS, type Category, type Offer, type OfferQuery, type Sort, type Supermarket } from "../offers/types";
+import { useStores } from "../offers/StoresContext";
+import { SORTS, type Category, type Offer, type OfferQuery, type Sort } from "../offers/types";
 
 /**
- * Offers of all supermarkets, and with "On offer" switched off every product
- * at its regular price too (FR-002). The search text comes from the search
- * field at the top (`?q=`).
+ * Offers at the user's stores (not the ones set to Never), like a weekly
+ * folder; with "On offer" switched off every product at its regular price
+ * too (FR-002). A search (`?q=`, from the field at the top) answers with the
+ * compare by price per unit instead.
  */
 export default function Offers() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const text = params.get("q") ?? "";
+  if (text) return <SearchResults text={text} onClear={() => navigate("/offers")} />;
+  return <Browse />;
+}
+
+/** A search: what matches it, every store, cheapest per unit first. */
+function SearchResults({ text, onClear }: { text: string; onClear(): void }) {
+  return (
+    <>
+      <header className="page-header">
+        <h1 className="t-title">Offers</h1>
+      </header>
+      <div className="search-summary">
+        <p className="t-heading">Results for "{text}"</p>
+        <button type="button" className="btn btn-quiet btn-sm" onClick={onClear}>
+          <Icon name="close" size={16} />
+          Clear search
+        </button>
+      </div>
+      <CompareResults text={text} />
+    </>
+  );
+}
+
+/** The week's offers without a search, with store, category and sort filters. */
+function Browse() {
+  const { stores, usual, shown: visible } = useStores();
+  // Your own stores first, the ones set to Never left out.
+  const supermarkets = [...stores]
+    .filter((s) => !visible.length || visible.includes(s.key))
+    .sort((a, b) => Number(usual.includes(b.key)) - Number(usual.includes(a.key)));
   const [filters, setFilters] = useState<Omit<OfferQuery, "text">>({
     supermarkets: [],
     category: null,
     sort: "relevance",
     offersOnly: true,
   });
-  const query = { ...filters, text };
+  // No store picked: every store that is shown.
+  const query = { ...filters, supermarkets: filters.supermarkets.length ? filters.supermarkets : visible, text: "" };
   const queryKey = JSON.stringify(query);
 
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -31,7 +65,6 @@ export default function Offers() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [supermarkets, setSupermarkets] = useState<Supermarket[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [open, setOpen] = useState<Offer | null>(null);
   const { favorites } = useFavorites();
@@ -61,10 +94,7 @@ export default function Offers() {
   }, [search]);
 
   // Filters are optional; the search itself reports connection errors.
-  useEffect(() => {
-    getSupermarkets().then(setSupermarkets, () => {});
-  }, []);
-  const supermarketKey = filters.supermarkets.join(",");
+  const supermarketKey = query.supermarkets.join(",");
   useEffect(() => {
     getCategories(supermarketKey ? supermarketKey.split(",") : [], filters.offersOnly).then(setCategories, () => {});
   }, [supermarketKey, filters.offersOnly]);
@@ -98,18 +128,8 @@ export default function Offers() {
     <>
       <header className="page-header">
         <h1 className="t-title">Offers</h1>
-        <p className="t-small">Find the best offers across all supermarkets</p>
+        <p className="t-small">This week's offers at your stores</p>
       </header>
-
-      {text && (
-        <div className="search-summary">
-          <p className="t-heading">Results for "{text}"</p>
-          <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate("/offers")}>
-            <Icon name="close" size={16} />
-            Clear search
-          </button>
-        </div>
-      )}
 
       <div className="filter-row" aria-label="Filters">
         <button
@@ -156,7 +176,7 @@ export default function Offers() {
         </div>
       )}
 
-      {!text && deals.length > 0 && (
+      {deals.length > 0 && (
         <section className="item-section" aria-labelledby="deals-heading">
           <h2 id="deals-heading" className="t-label">
             Your favorites on offer
@@ -167,23 +187,6 @@ export default function Offers() {
             ))}
           </div>
         </section>
-      )}
-
-      {text && (
-        <button
-          type="button"
-          className="card offers-compare"
-          onClick={() => navigate(`/offers/compare?q=${encodeURIComponent(text)}`)}
-        >
-          <span className="offers-compare-icon" aria-hidden="true">
-            <Icon name="compare" size={20} />
-          </span>
-          <span className="offers-compare-text">
-            <strong>Compare by price per unit</strong>
-            <span>Every "{text}", on offer and at regular price</span>
-          </span>
-          <Icon name="chevron" size={18} />
-        </button>
       )}
 
       <div className="results-bar">
@@ -230,11 +233,7 @@ export default function Offers() {
             <Icon name="search" />
           </span>
           <h2 className="t-heading">{filters.offersOnly ? "No offers found" : "No products found"}</h2>
-          <p className="t-small">
-            {text
-              ? `Nothing matches "${text}". Try another word, ${filters.offersOnly ? 'or switch off "On offer"' : "or remove filters"}.`
-              : "There is nothing for these filters."}
-          </p>
+          <p className="t-small">There is nothing for these filters.</p>
         </section>
       )}
 

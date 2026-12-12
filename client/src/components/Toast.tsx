@@ -8,7 +8,7 @@ const ToastContext = createContext<Show>(() => {});
 /** As long as the fade-out in app.css (.toast.is-leaving). */
 const LEAVE_MS = 220;
 
-/** Show a short confirmation at the bottom of the screen ("Name changed"), optionally with "Undo". */
+/** Show a short confirmation at the bottom of the screen ("Name changed"), optionally with "Undo"; a cross closes it at once. */
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -51,6 +51,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.action.label}
               </button>
             )}
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="Close"
+              onClick={() => {
+                clearTimeout(timer.current);
+                setToast(null);
+              }}
+            >
+              <Icon name="close" size={16} />
+            </button>
           </div>
         )}
       </div>

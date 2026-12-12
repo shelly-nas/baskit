@@ -39,6 +39,8 @@ type ListsState = {
   removeCompleted(listId: string): Promise<void>;
   share(listId: string, email: string): Promise<void>;
   removeMember(listId: string, memberId: string): Promise<void>;
+  /** The user opened a list shared with them: it is no longer new. */
+  markSeen(listId: string): Promise<void>;
 };
 
 const ListsContext = createContext<ListsState | null>(null);
@@ -280,6 +282,10 @@ export function ListsProvider({ children }: { children: ReactNode }) {
         const updated = await api<ShoppingList>("POST", `lists/${listId}/members`, { email });
         setLists((old) => old && old.map((l) => (l.id === listId ? updated : l)));
       },
+      markSeen: (listId) =>
+        change(mapList(listId, (list) => ({ ...list, is_new: false })), [
+          { method: "POST", path: `lists/${listId}/seen` },
+        ]),
       removeMember: (listId, memberId) =>
         change(
           (all) =>

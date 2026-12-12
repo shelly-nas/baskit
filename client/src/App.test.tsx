@@ -23,13 +23,13 @@ describe("signing in", () => {
     await userEvent.type(await screen.findByLabelText("Email"), " anna@baskit.demo ");
     await userEvent.type(screen.getByLabelText("Password"), "baskit-demo");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText("Find the best offers across all supermarkets")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
     expect(JSON.parse(String(fetch.mock.calls[0][1]!.body))).toEqual({
       email: "anna@baskit.demo",
       password: "baskit-demo",
     });
     expect(localStorage.getItem("baskit.auth.token")).toBe("t1");
-    expect(window.location.pathname).toBe("/offers");
+    expect(window.location.pathname).toBe("/lists");
   });
 
   it("shows why a sign-in is refused", async () => {
@@ -54,7 +54,7 @@ describe("signing in", () => {
     await userEvent.type(screen.getByLabelText("Email"), "dana@baskit.test");
     await userEvent.type(screen.getByLabelText("Password"), "secret-password");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    await screen.findByText("Find the best offers across all supermarkets");
+    await screen.findByRole("heading", { name: "Lists" });
     expect(JSON.parse(String(fetch.mock.calls[0][1]!.body))).toEqual({
       displayName: "Dana",
       email: "dana@baskit.test",
@@ -109,15 +109,17 @@ describe("the tab bar", () => {
     fakeServer({ "GET auth/me": { body: anna } });
   });
 
-  it("goes between the tabs and marks the current one", async () => {
+  it("starts on Lists, goes between the tabs and marks the current one", async () => {
     open();
     const nav = await screen.findByRole("navigation", { name: "Main" });
+    // Lists first: the app is a shopping list, offers come with it.
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Lists", "Offers", "Favorites"]);
     await waitFor(() =>
-      expect(within(nav).getByRole("link", { name: "Offers" })).toHaveAttribute("aria-current", "page"),
+      expect(within(nav).getByRole("link", { name: "Lists" })).toHaveAttribute("aria-current", "page"),
     );
-    await userEvent.click(within(nav).getByRole("link", { name: "Lists" }));
-    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "Lists" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(within(nav).getByRole("link", { name: "Offers" }));
+    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Offers" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(within(nav).getByRole("link", { name: "Favorites" }));
     expect(await screen.findByRole("heading", { name: "Favorites" })).toBeInTheDocument();
   });
@@ -132,14 +134,14 @@ describe("the tab bar", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 
-  it("goes back to Offers from a profile opened directly", async () => {
+  it("goes back to Lists from a profile opened directly", async () => {
     open("/profile");
     await userEvent.click(await screen.findByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
   });
 
   it("opens the search field and searches", async () => {
@@ -207,9 +209,14 @@ describe("the tab bar", () => {
     await waitFor(() => expect(app).not.toHaveClass("is-scrolled"));
   });
 
-  it("sends unknown paths to the offers", async () => {
+  it("sends unknown paths to the lists", async () => {
     open("/nothing-here");
-    await screen.findByText("Find the best offers across all supermarkets");
-    expect(window.location.pathname).toBe("/offers");
+    await screen.findByRole("heading", { name: "Lists" });
+    expect(window.location.pathname).toBe("/lists");
+  });
+
+  it("sends an old compare link to the search", async () => {
+    open("/offers/compare?q=chocomel");
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/offers?q=chocomel"));
   });
 });

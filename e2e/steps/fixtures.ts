@@ -105,8 +105,9 @@ export class Baskit {
     await expect(this.field("Email")).toBeVisible();
   }
 
-  async expectSearchScreen(): Promise<void> {
-    await expect(this.text("Find the best offers across all supermarkets")).toBeVisible();
+  /** Lists: where Baskit opens once signed in. */
+  async expectStartScreen(): Promise<void> {
+    await expect(this.page.getByRole("heading", { level: 1, name: "Lists", exact: true })).toBeVisible();
   }
 
   /**

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Favorite } from "../lists/types";
 import { getProduct, searchOffers } from "./api";
+import { useStores } from "./StoresContext";
 import { isOnOffer, type Offer } from "./types";
 
 /** A favorite on offer: the best match, and every match on offer (best first, at most 5). */
@@ -23,18 +24,20 @@ export function clearFavoriteDeals() {
  * favorite for one product only looks at that product. A favorite whose
  * lookup fails has no deal.
  */
-export async function favoriteDeals(favorites: Favorite[], now = Date.now()): Promise<FavoriteDeal[]> {
-  const key = favorites.map((f) => (f.product ? `#${f.product.id}` : f.name.toLowerCase())).join("|");
+export async function favoriteDeals(favorites: Favorite[], shown: string[] = [], now = Date.now()): Promise<FavoriteDeal[]> {
+  const key = `${favorites.map((f) => (f.product ? `#${f.product.id}` : f.name.toLowerCase())).join("|")}@${shown.join(",")}`;
   if (cache && cache.key === key && now - cache.at < MAX_AGE_MS) return cache.deals;
   const found = await Promise.all(
     favorites.slice(0, MAX_FAVORITES).map(async (favorite) => {
       try {
         if (favorite.product) {
+          // A store the user never visits is hidden.
+          if (shown.length && !shown.includes(favorite.product.supermarket_key)) return null;
           const product = await getProduct(favorite.product.id);
           return isOnOffer(product) ? { favorite, offer: product, offers: [product] } : null;
         }
         const page = await searchOffers(
-          { text: favorite.name, supermarkets: [], category: null, sort: "discount", offersOnly: true },
+          { text: favorite.name, supermarkets: shown, category: null, sort: "discount", offersOnly: true },
           0,
           5,
         );
@@ -52,16 +55,17 @@ export async function favoriteDeals(favorites: Favorite[], now = Date.now()): Pr
 
 export function useFavoriteDeals(favorites: Favorite[] | null): FavoriteDeal[] {
   const [deals, setDeals] = useState<FavoriteDeal[]>([]);
+  const stores = useStores().shown.join(",");
   useEffect(() => {
     if (!favorites?.length) {
       setDeals([]);
       return;
     }
     let cancelled = false;
-    void favoriteDeals(favorites).then((d) => !cancelled && setDeals(d));
+    void favoriteDeals(favorites, stores ? stores.split(",") : []).then((d) => !cancelled && setDeals(d));
     return () => {
       cancelled = true;
     };
-  }, [favorites]);
+  }, [favorites, stores]);
   return deals;
 }

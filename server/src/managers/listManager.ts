@@ -75,9 +75,11 @@ async function loadLists(userId: string, listId?: string) {
   const lists = await dbContext.query(
     `SELECT l.id, l.name, l.created_at, l.updated_at, l.owner_id,
             o.display_name AS owner_name, o.email AS owner_email,
-            CASE WHEN l.owner_id = $1 THEN 'owner' ELSE 'editor' END AS role
+            CASE WHEN l.owner_id = $1 THEN 'owner' ELSE 'editor' END AS role,
+            (me.user_id IS NOT NULL AND me.seen_at IS NULL) AS is_new
      FROM lists l
      JOIN users o ON o.id = l.owner_id
+     LEFT JOIN list_members me ON me.list_id = l.id AND me.user_id = $1
      WHERE (l.owner_id = $1 OR EXISTS (
        SELECT 1 FROM list_members m WHERE m.list_id = l.id AND m.user_id = $1)) ${filter}
      ORDER BY l.updated_at DESC`,
@@ -109,6 +111,8 @@ async function loadLists(userId: string, listId?: string) {
       created_at: l.created_at,
       updated_at: l.updated_at,
       role: l.role,
+      // Shared with the caller and not opened yet.
+      is_new: l.is_new,
       owner: { id: l.owner_id, display_name: l.owner_name, email: l.owner_email },
       members: listMembers,
       items: items.rows.filter((i: any) => i.list_id === l.id).map(itemJson),
@@ -225,7 +229,7 @@ export async function addMember(listId: string, userId: string, body: any) {
     "SELECT id FROM users WHERE LOWER(email) = $1 AND is_active",
     [email]
   );
-  if (!target.rows[0]) throw notFound("No Baskit account with this email");
+  if (!target.rows[0]) throw notFound(`${email} has no Baskit account yet. Ask them to create one, then share again.`);
   if (target.rows[0].id === userId) throw badRequest("You already own this list");
   await dbContext.query(
     "INSERT INTO list_members (list_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
@@ -233,6 +237,15 @@ export async function addMember(listId: string, userId: string, body: any) {
   );
   await touch(listId);
   return getList(listId, userId);
+}
+
+/** A member opened the list; for the owner nothing changes. */
+export async function markSeen(listId: string, userId: string): Promise<void> {
+  await requireRole(listId, userId);
+  await dbContext.query(
+    "UPDATE list_members SET seen_at = now() WHERE list_id = $1 AND user_id = $2 AND seen_at IS NULL",
+    [listId, userId]
+  );
 }
 
 /** The owner removes a member, or a member leaves ("me"). */

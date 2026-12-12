@@ -97,10 +97,15 @@ function ListCard({ list }: { list: ShoppingList }) {
     <Link
       to={`/lists/${list.id}`}
       className="card card-link list-card"
-      aria-label={`${list.name}, ${counts}${shared ? `, ${shared}` : ""}`}
+      aria-label={`${list.name}${list.is_new ? ", new" : ""}, ${counts}${shared ? `, ${shared}` : ""}`}
     >
       <span className="list-card-top">
         <span className="t-heading">{list.name}</span>
+        {list.is_new && (
+          <span className="badge badge-new" aria-hidden="true">
+            New
+          </span>
+        )}
         <Icon name="chevron" size={20} />
       </span>
       <span className="t-small">

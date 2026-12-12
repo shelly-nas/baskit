@@ -337,7 +337,9 @@ describe("a list", () => {
     const email = within(sheet).getByLabelText("Email address");
     await userEvent.type(email, "nobody@baskit.demo");
     await userEvent.click(within(sheet).getByRole("button", { name: "Share" }));
-    expect(await within(sheet).findByRole("alert")).toHaveTextContent("No Baskit account with this email");
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+      "nobody@baskit.demo has no Baskit account yet. Ask them to create one, then share again.",
+    );
     await userEvent.clear(email);
     await userEvent.type(email, "bram@baskit.demo");
     await userEvent.click(within(sheet).getByRole("button", { name: "Share" }));
@@ -401,39 +403,76 @@ describe("a list", () => {
 });
 
 describe("offers in a list", () => {
-  it("suggests offers while typing and adds one with its price", async () => {
-    const { state } = fakeBackend({ lists: [list("Weekend")], offers: [rawOffer("Halfvolle melk")] });
-    open("/lists/l-Weekend");
-    await heading("Weekend");
-    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "melk");
-    const offers = await screen.findByLabelText("Products");
-    await userEvent.click(within(offers).getByRole("button", { name: "Add Halfvolle melk from Albert Heijn, €1,99" }));
-    const added = row("Halfvolle melk");
-    expect(within(added).getByText("€1,99")).toBeInTheDocument();
-    expect(within(added).getByRole("button", { name: "Halfvolle melk: offer at Albert Heijn" })).toHaveTextContent(
-      "@ Albert Heijn",
-    );
-    expect(within(added).getByText("2e halve prijs")).toBeInTheDocument();
-    // Baskit's category, so the item lands in that shop section.
-    await waitFor(() => expect(state.lists[0].items[0].category).toBe("dairy"));
-  });
-
-  it("suggests products at their regular price too", async () => {
+  it("suggests plain names from the catalog and adds one in its shop section", async () => {
     const { state } = fakeBackend({
       lists: [list("Weekend")],
-      offers: [rawOffer("Hagelslag puur", false, { id: 7 }), rawOffer("Pindakaashagelslag", true, { id: 8 })],
+      offers: [
+        rawOffer("AH Halfvolle melk 1 liter", true, { id: 1 }),
+        rawOffer("Campina Halfvolle melk 1,5 l", false, { id: 2 }),
+        rawOffer("Hagelslag puur", false, { id: 3 }),
+      ],
     });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "hagel");
-    const products = await screen.findByLabelText("Products");
-    const regular = within(products).getByRole("button", { name: "Add Hagelslag puur from Albert Heijn, €2,49" });
-    expect(regular).not.toHaveTextContent("2e halve prijs");
-    expect(within(products).getByRole("button", { name: /Pindakaashagelslag/ })).toHaveTextContent("2e halve prijs");
-    await userEvent.click(regular);
-    await waitFor(() => expect(state.lists[0].items[0].name).toBe("Hagelslag puur"));
-    expect(state.lists[0].items[0].offer?.special_discount ?? null).toBeNull();
+    await userEvent.type(screen.getByRole("textbox", { name: "Add an item" }), "melk");
+    const suggestions = await screen.findByLabelText("Suggestions");
+    // A name, not one product at one store; names without the typed word are left out.
+    await waitFor(() =>
+      expect(within(suggestions).getAllByRole("button").map((b) => b.textContent)).toEqual(["Halfvolle melk"]),
+    );
+    await userEvent.click(within(suggestions).getByRole("button", { name: "Halfvolle melk" }));
+    await waitFor(() => expect(state.lists[0].items[0]).toMatchObject({ name: "Halfvolle melk", category: "dairy", offer: null }));
+    // Matched in the background: on offer, nothing picked.
+    expect(await within(row("Halfvolle melk")).findByRole("button", { name: "Halfvolle melk is on offer" })).toHaveTextContent(
+      "On offer",
+    );
   });
 
+  it("marks an item no store sells, and fixes the typo in one tap", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Weekend", [item("Chocomle"), item("Something for Sunday")])],
+      offers: [rawOffer("Chocomel vol", false)],
+      unknown: { chocomle: "Chocomel", "something for sunday": null },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    const typo = await screen.findByRole("button", { name: "Open Chocomle, not found in any store" });
+    expect(screen.getByRole("button", { name: "Open Something for Sunday, not found in any store" })).toBeInTheDocument();
+    await userEvent.click(typo);
+    const sheet = await screen.findByRole("dialog", { name: "Chocomle" });
+    expect(within(sheet).getByText(/No store sells "Chocomle"/)).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Change to Chocomel" }));
+    await waitFor(() => expect(state.lists[0].items[0].name).toBe("Chocomel"));
+    expect(await screen.findByRole("button", { name: "Open Chocomel" })).toBeInTheDocument();
+    // No suggestion: check the spelling, or rename it by hand.
+    await userEvent.click(screen.getByRole("button", { name: "Open Something for Sunday, not found in any store" }));
+    const other = await screen.findByRole("dialog", { name: "Something for Sunday" });
+    expect(within(other).getByText(/Check the spelling, or keep it as it is/)).toBeInTheDocument();
+    const name = within(other).getByLabelText("Name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Taart");
+    await userEvent.click(within(other).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(state.lists[0].items[1].name).toBe("Taart"));
+  });
+
+  it("only hints at offers of stores that are not set to Never", async () => {
+    const { fetch } = fakeBackend({
+      lists: [list("Weekend", [item("Chocomel")])],
+      offers: [rawOffer("Chocomel vol", true, { supermarket: { key: "lidl", name: "Lidl" } })],
+      supermarkets: [
+        { key: "albert-heijn", name: "Albert Heijn" },
+        { key: "lidl", name: "Lidl" },
+      ],
+      levels: { lidl: "never" },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("q=chocomel&supermarket=albert-heijn"), undefined),
+    );
+    await waitFor(() =>
+      expect(within(row("Chocomel")).queryByRole("button", { name: /on offer/ })).not.toBeInTheDocument(),
+    );
+  });
 
 });

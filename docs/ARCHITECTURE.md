@@ -8,13 +8,15 @@ Update the section of a module when you add, remove or rename it, or when its re
 React 18 + TypeScript + Vite, plain CSS.
 
 - `src/main.tsx` mounts `App.tsx`: router, `AuthProvider`, `ToastProvider`. Signed out it shows
-  `pages/SignIn.tsx`; signed in `ListsProvider` and `FavoritesProvider` around the `shell/Shell.tsx`
-  frame with the lazy pages `Offers`, `Lists`, `ListDetail` (`/lists/:id`), `ProductCompare`
-  (`/offers/compare`), `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins).
+  `pages/SignIn.tsx`; signed in `StoresProvider`, `ListsProvider` and `FavoritesProvider` around the
+  `shell/Shell.tsx` frame with the lazy pages `Lists` (the start screen; unknown paths go there), `ListDetail`
+  (`/lists/:id`), `Offers`, `Favorites`, `Profile`, `Admin` (`/admin`, "Users and usage", for admins). The old
+  `/offers/compare?q=` goes to `/offers?q=`.
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
-  floating tab bar Offers / Lists / Favorites (spring selection pill; a red
-  counter on Favorites with the number of favorites on offer, `useFavoriteDeals`).
+  floating tab bar Lists / Offers / Favorites (spring selection pill). News is told in the app, as red
+  counters on the tabs: on Favorites the favorites on offer (`useFavoriteDeals`), on Lists the lists shared
+  with you that you have not opened yet (`is_new`).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage`
@@ -35,32 +37,40 @@ React 18 + TypeScript + Vite, plain CSS.
   release, or the short commit before the first release), with Update when a newer build is out and Reload otherwise. `reloadApp()` empties the
   browser caches only, so the sign-in in `localStorage` stays.
   `lists/FavoritesContext.tsx`: favorites (`/api/favorites`, FR-010, no limit). `lists/types.ts`: the shapes.
-- Push notifications: `components/NotificationSettings.tsx` in the profile (this device on or off, a test,
-  the favorite supermarkets and drugstores, the switches "Favorites on offer" and "New offers"),
-  `lib/push.ts` (permission, subscription, `/api/notifications/devices`; sign-out ends the subscription),
-  `public/sw.js` (the service worker: only `push` and `notificationclick`, no fetch handler).
+- Your stores: `offers/StoresContext.tsx` keeps per store how often the user shops there (`/api/stores`):
+  `usual` ("My store"), `sometimes` (the default) or `never`. It counts in the whole app: `shown` (every store
+  but the Never ones, `[]` when none is hidden) is the store filter of the offers, the search, the list hints,
+  the name suggestions and the favorites on offer; `usual` marks "Your store" and puts those first.
+  `components/StoreSettings.tsx` sets them in the profile; at least one store stays shown.
+- Push notifications are paused (in-app counters first): the profile no longer shows them and the server
+  does not send. `lib/push.ts` still ends a subscription on sign-out; `public/sw.js` still handles `push`.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006: Baskit's 18
   categories in shop order, the same keys as the scraper's `baskitCategory`; an item added from a product keeps
   that key, other items are matched by words; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
-  action), suggestions from the item history (`/api/items/suggestions`) and matching products
-  (`offers/ProductSuggestions.tsx`), the favorites as one-tap chips,
-  an item sheet (quantity, favorite, remove), a share sheet and the options menu (`components/Menu.tsx`).
+  action), suggestions as plain names: the item history (`/api/items/suggestions`) and names from the
+  catalog (`useNameSuggestions` in `offers/ProductSuggestions.tsx`: "Chocomel Vol", with its shop section,
+  never one product at one store), the favorites as one-tap chips, an item sheet (name, quantity, favorite,
+  remove), a share sheet and the options menu (`components/Menu.tsx`). An open item that no store sells
+  (`useUnknownItems`, the scraper's `check-name`) gets a dotted underline; its sheet offers "Change to <name>".
+  Opening a list shared with you marks it seen (`POST /api/lists/:id/seen`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
   `baskitCategory`; a card shows Baskit's category name, else the supermarket's).
   `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
   (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
-  products"), `itemDeals.ts` (per open list item without an offer the offers for its name, cheapest per unit first,
+  products", to the search), `itemDeals.ts` (per open list item the offers for its name at the shown stores, cheapest per unit first,
   kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
   replacing it, the tag then shows "@ store"; "Unpick" takes it off), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
   `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
   any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
-  their regular price, under the add field of a list and of Favorites). `pages/Offers.tsx`: filters, sort, load more, "Your favorites on offer";
-  `pages/ProductCompare.tsx` (`/offers/compare?q=`, from the
-  card above search results and from `OfferSheet`): every matching product, offers and regular prices, cheapest per
-  kg, litre or piece first (`sort=unitPrice`), per unit, with pack size and "On offer only" filters; unknown pack sizes last. Items added from an offer keep a snapshot (`offer`).
+  their regular price, under the add field of Favorites). `pages/Offers.tsx`: without a search the week's offers
+  (store chips, My stores first, category, sort, load more, "Your favorites on offer"); a search (`?q=`) answers
+  with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
+  kg, litre or piece first (`sort=unitPrice`), per unit, with "On offer only", "My stores" and pack size filters,
+  "Best value", "A regular price is cheaper" on an offer that a regular price beats; unknown pack sizes last.
+  A picked offer keeps a snapshot (`offer`) on the item.
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.
 - `lib/theme.ts`: light/dark (`theme-dark`/`theme-light` on `<html>`, set before the first paint by
   `index.html`), choice in `localStorage` `baskit.theme`, otherwise the system setting.
@@ -86,14 +96,16 @@ most recent), `userManager` incl. account lockout after 10 failed sign-ins for 1
 and `deleteMe`, `listManager` with owner/editor access checks),
 `notificationManager` (per user `notification_settings`: chosen store keys, the switches `favorites` and
 `new_offers`; devices in `push_subscriptions`, a device moves to whoever signs in on it)),
-`src/notifications/` (push notifications: `scraper.ts` reads the supermarket-scraper public API at
+`storeManager` (per user `store_preferences`: `usual` or `never` per store key, `sometimes` when left out),
+`src/notifications/` (push notifications, paused: `index.ts` does not start the notifier; `scraper.ts` reads the supermarket-scraper public API at
 `SCRAPER_API_URL`; `digest.ts` collects what is new for a user at their stores (favorites for any store by
 name search, product favorites by their product, stores whose newest offer is newer) minus `notified_offers`,
 and writes one message; `notifier.ts` runs every 30 minutes from `NOTIFY_HOUR` (default 8, server `TZ`),
 at most one notification per user per day, Web Push with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, off
 without them; a device the push service no longer knows is forgotten),
-`src/routes/` (`/api/auth`, `/api/lists`, `/api/items`, `/api/favorites`, `/api/notifications` (settings,
-`devices`, `test`), `/api/admin`). Lists JSON is snake_case, the same shape
+`src/routes/` (`/api/auth`, `/api/lists` (also `POST /:id/seen`; a list shared with you is `is_new` until
+then), `/api/items`, `/api/favorites`, `/api/stores`, `/api/notifications` (settings, `devices`, `test`),
+`/api/admin`). Lists JSON is snake_case, the same shape
 the app stores on the device. Tests: `src/__tests__/*.test.ts` with `node --test` against a real
 Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and truncates).
 `database/init.sql` is the first schema; every later change is a new migration file.

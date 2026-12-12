@@ -21,7 +21,7 @@ Given("I am signed in as {string}", async ({ baskit, world }, email: string) => 
   world.current = { name: email, email, password: DEMO_PASSWORD };
   await baskit.openSignedOut();
   await baskit.signIn(email, DEMO_PASSWORD);
-  await baskit.expectSearchScreen();
+  await baskit.expectStartScreen();
 });
 
 Given("an account exists for {string}", async ({ baskit, world }, name: string) => {
@@ -35,7 +35,7 @@ Given("I am signed in with a new account named {string}", async ({ baskit, world
   world.current = account;
   await baskit.openSignedOut();
   await baskit.signIn(account.email, account.password);
-  await baskit.expectSearchScreen();
+  await baskit.expectStartScreen();
 });
 
 When("I sign out", async ({ baskit }) => {
@@ -45,7 +45,7 @@ When("I sign out", async ({ baskit }) => {
 When("I sign out and sign in again", async ({ baskit, world }) => {
   await baskit.signOut();
   await baskit.signIn(world.current!.email, world.current!.password);
-  await baskit.expectSearchScreen();
+  await baskit.expectStartScreen();
 });
 
 When("I sign in with a wrong password {int} times", async ({ baskit, world }, times: number) => {
@@ -100,8 +100,8 @@ Then("I see the sign-in screen", async ({ baskit }) => {
   await baskit.expectSignInScreen();
 });
 
-Then("I see the search screen", async ({ baskit }) => {
-  await baskit.expectSearchScreen();
+Then("I see my lists", async ({ baskit }) => {
+  await baskit.expectStartScreen();
 });
 
 Then("I see the message {string}", async ({ baskit }, message: string) => {
@@ -158,30 +158,19 @@ Then("I see the running version with a Reload button", async ({ baskit }) => {
 
 // ---- Notifications ----
 
-const notifications = (baskit: { page: import("@playwright/test").Page }) =>
-  baskit.page.getByRole("region", { name: "Notifications" });
+const stores = (baskit: { page: import("@playwright/test").Page }) =>
+  baskit.page.getByRole("region", { name: "Your stores" });
 
-When("I pick {string} as one of my stores", async ({ baskit }, store: string) => {
-  const chip = notifications(baskit).getByRole("button", { name: store, exact: true });
-  await chip.click();
-  await expect(chip).toHaveAttribute("aria-pressed", "true");
-});
-
-When("I switch on {string}", async ({ baskit }, name: string) => {
-  const toggle = notifications(baskit).getByRole("switch", { name: new RegExp(`^${name}`) });
-  await toggle.check({ force: true });
-  await expect(toggle).toBeChecked();
+When("I set {string} to {string}", async ({ baskit }, store: string, level: string) => {
+  const option = stores(baskit).getByRole("radiogroup", { name: store }).getByRole("radio", { name: level });
+  await option.click();
+  await expect(option).toHaveAttribute("aria-checked", "true");
   // Saved on change; wait for the answer before leaving.
   await baskit.page.waitForLoadState("networkidle");
 });
 
-Then("{string} is one of my stores", async ({ baskit }, store: string) => {
-  await expect(notifications(baskit).getByRole("button", { name: store, exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-});
-
-Then("{string} is switched on", async ({ baskit }, name: string) => {
-  await expect(notifications(baskit).getByRole("switch", { name: new RegExp(`^${name}`) })).toBeChecked();
+Then("{string} is set to {string}", async ({ baskit }, store: string, level: string) => {
+  await expect(
+    stores(baskit).getByRole("radiogroup", { name: store }).getByRole("radio", { name: level }),
+  ).toHaveAttribute("aria-checked", "true");
 });

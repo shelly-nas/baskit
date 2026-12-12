@@ -33,7 +33,7 @@ const names = (region: string) =>
 describe("compare products", () => {
   it("lists every product cheapest per unit first, offers marked", async () => {
     const { fetch } = fakeBackend({ offers: products });
-    open("/offers/compare?q=chocomel");
+    open("/offers?q=chocomel");
     expect(await screen.findByRole("region", { name: "Per litre" })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/discounts/search?sort=unitPrice&limit=100&offset=0&q=chocomel&scope=all", undefined);
     expect(names("Per litre")).toEqual([
@@ -49,12 +49,34 @@ describe("compare products", () => {
     // Other units apart; no pack size: price only, last.
     expect(names("Per piece")).toEqual(["Chocomel repen, Albert Heijn, €0,30 each"]);
     expect(names("Pack size unknown")).toEqual(["Chocomel in blik, Lidl, €0,75"]);
-    expect(screen.getByText("6 products")).toBeInTheDocument();
+    expect(screen.getByText("6 products, cheapest per unit first")).toBeInTheDocument();
+    // An offer a regular price still beats per unit says so.
+    expect(within(screen.getByRole("button", { name: /6 x 200 ml/ })).getByText("A regular price is cheaper")).toBeInTheDocument();
+    expect(within(best).queryByText("A regular price is cheaper")).not.toBeInTheDocument();
+  });
+
+  it("leaves out stores set to Never, and narrows to my stores", async () => {
+    const { fetch } = fakeBackend({
+      offers: products,
+      supermarkets: [{ key: "albert-heijn", name: "Albert Heijn" }, lidl, plus],
+      levels: { plus: "never", lidl: "usual" },
+    });
+    open("/offers?q=chocomel");
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/discounts/search?sort=unitPrice&limit=100&offset=0&q=chocomel&supermarket=albert-heijn%2Clidl&scope=all",
+        undefined,
+      ),
+    );
+    await waitFor(() => expect(names("Per litre")).not.toContain("Chocomel vol, PLUS, €2,15/l"));
+    expect(within(screen.getByRole("button", { name: "Chocomel 1 liter, Lidl, €1,39/l" })).getByText(/Your store/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "My stores" }));
+    expect(names("Per litre")).toEqual(["Chocomel 1 liter, Lidl, €1,39/l", "Chocomel 200 ml, Lidl, €2,45/l"]);
   });
 
   it("filters on a pack size and on offers only", async () => {
     fakeBackend({ offers: products });
-    open("/offers/compare?q=chocomel");
+    open("/offers?q=chocomel");
     await screen.findByRole("region", { name: "Per litre" });
     // Only sizes more than one product comes in.
     expect(screen.queryByRole("button", { name: "200 ml" })).not.toBeInTheDocument();
@@ -70,13 +92,14 @@ describe("compare products", () => {
     expect(screen.getByRole("button", { name: "1 liter" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("opens a product, and compares something else", async () => {
+  it("opens a product, and searches something else", async () => {
     fakeBackend({ offers: [...products, rawOffer("Pindakaas", false, { id: 7, packSize: "350 g", pricePerUnit: { value: 7.11, unit: "kg" } })] });
-    open("/offers/compare?q=chocomel");
+    open("/offers?q=chocomel");
     await userEvent.click(await screen.findByRole("button", { name: "Chocomel in blik, Lidl, €0,75" }));
     expect(await screen.findByRole("dialog", { name: "Chocomel in blik" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    const field = screen.getByRole("searchbox", { name: "Product to compare" });
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    const field = screen.getByRole("searchbox", { name: "Search products" });
     await userEvent.clear(field);
     await userEvent.type(field, "pinda{Enter}");
     expect(await screen.findByRole("button", { name: "Pindakaas, Albert Heijn, €7,11/kg" })).toBeInTheDocument();
@@ -85,23 +108,18 @@ describe("compare products", () => {
     expect(screen.queryByText("Best value")).not.toBeInTheDocument();
   });
 
-  it("asks what to compare, says when nothing matches and retries after an error", async () => {
+  it("retries after an error", async () => {
     fakeBackend({ offers: products, fail: { "GET discounts/search.*": [502, "Bad gateway"] } });
-    open("/offers/compare");
-    expect(await screen.findByRole("heading", { name: "What do you want to compare?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Compare" })).toBeDisabled();
-    await userEvent.type(screen.getByRole("searchbox"), "chocomel{Enter}");
+    open("/offers?q=chocomel");
     expect(await screen.findByRole("heading", { name: "Couldn't load products" })).toBeInTheDocument();
     fakeBackend({ offers: products });
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("region", { name: "Per litre" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    await waitFor(() => expect(window.location.pathname).toBe("/offers/compare"));
   });
 
   it("says when nothing matches", async () => {
     fakeBackend({ offers: products });
-    open("/offers/compare?q=tandpasta");
+    open("/offers?q=tandpasta");
     expect(await screen.findByRole("heading", { name: "No products found" })).toBeInTheDocument();
     expect(screen.getByText(/Nothing matches "tandpasta"/)).toBeInTheDocument();
   });
@@ -109,7 +127,7 @@ describe("compare products", () => {
   it("says when there are more products than it shows", async () => {
     const many = Array.from({ length: 101 }, (_, i) => rawOffer(`Melk ${i}`, false, { id: 100 + i }));
     fakeBackend({ offers: many });
-    open("/offers/compare?q=melk");
-    expect(await screen.findByText("The first 100 of 101 products")).toBeInTheDocument();
+    open("/offers?q=melk");
+    expect(await screen.findByText("The first 100 of 101 products, cheapest per unit first")).toBeInTheDocument();
   });
 });

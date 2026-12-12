@@ -53,12 +53,13 @@ describe("offers", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("compares the searched products by price per unit", async () => {
-    fakeBackend({ offers });
+  it("answers a search with the compare by price per unit", async () => {
+    const { fetch } = fakeBackend({ offers });
     open("/offers?q=volle");
-    await userEvent.click(await screen.findByRole("button", { name: /Compare by price per unit/ }));
-    expect(await screen.findByRole("heading", { name: "Compare", level: 1 })).toBeInTheDocument();
-    expect(window.location.search).toBe("?q=volle");
+    expect(await screen.findByText(/cheapest per unit first/)).toBeInTheDocument();
+    // Offers and regular prices together, with the compare's filters.
+    expect(fetch).toHaveBeenCalledWith("/api/discounts/search?sort=unitPrice&limit=100&offset=0&q=volle&scope=all", undefined);
+    expect(screen.getByRole("button", { name: "On offer only" })).toBeInTheDocument();
   });
 
   it("compares a product from its details, with what was searched", async () => {
@@ -66,8 +67,8 @@ describe("offers", () => {
     open("/offers?q=volle");
     await userEvent.click(await screen.findByRole("button", { name: "Volle melk, Albert Heijn, €1,99" }));
     await userEvent.click(await screen.findByRole("button", { name: "Compare similar products" }));
-    expect(await screen.findByRole("heading", { name: "Compare", level: 1 })).toBeInTheDocument();
-    expect(window.location.pathname + window.location.search).toBe("/offers/compare?q=volle");
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/offers?q=volle"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("compares a product from its details by its name when nothing was searched", async () => {
@@ -99,10 +100,31 @@ describe("offers", () => {
   it("says when nothing matches", async () => {
     fakeBackend({ offers });
     open("/offers?q=tandpasta");
-    expect(await screen.findByRole("heading", { name: "No offers found" })).toBeInTheDocument();
-    expect(screen.getByText(/switch off "On offer"/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "On offer" }));
     expect(await screen.findByRole("heading", { name: "No products found" })).toBeInTheDocument();
+    expect(screen.getByText(/Nothing matches "tandpasta"/)).toBeInTheDocument();
+  });
+
+  it("leaves out stores set to Never and puts my stores first", async () => {
+    const { fetch } = fakeBackend({
+      offers,
+      supermarkets: [
+        { key: "albert-heijn", name: "Albert Heijn" },
+        { key: "jumbo", name: "Jumbo" },
+        { key: "lidl", name: "Lidl" },
+      ],
+      levels: { lidl: "never", jumbo: "usual" },
+    });
+    open("/offers");
+    const filters = await screen.findByLabelText("Filters");
+    await waitFor(() =>
+      expect(within(filters).getAllByRole("button").map((b) => b.textContent)).toEqual(["On offer", "Jumbo", "Albert Heijn"]),
+    );
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/discounts/search?sort=relevance&limit=25&offset=0&supermarket=albert-heijn%2Cjumbo",
+        undefined,
+      ),
+    );
   });
 
   it("explains a connection problem and tries again", async () => {

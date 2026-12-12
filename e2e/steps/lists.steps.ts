@@ -146,18 +146,33 @@ When("I search the offers for {string}", async ({ baskit }, text: string) => {
   await baskit.page.goto(`/offers?q=${encodeURIComponent(text)}`);
 });
 
-When("I compare them by price per unit", async ({ baskit }) => {
-  await baskit.page.getByRole("button", { name: /Compare by price per unit/ }).click();
-});
-
 Then("I see the products ranked by price per unit", async ({ baskit }) => {
-  await expect(baskit.page.getByRole("heading", { name: "Compare", level: 1 })).toBeVisible();
   // Which products have a known pack size depends on the data, so this checks the ranking loaded.
   await expect(
     baskit.page
-      .getByText(/^(\d+ products?|The first \d+ of \d+ products)$/)
+      .getByText(/^(\d+ products?|The first \d+ of \d+ products), cheapest per unit first$/)
       .or(baskit.page.getByRole("heading", { name: "No products found" })),
   ).toBeVisible();
+});
+
+When("I go to the offers", async ({ baskit }) => {
+  await baskit.tab("Offers");
+});
+
+Then("I see no store filter for {string}", async ({ baskit }, store: string) => {
+  const filters = baskit.page.getByLabel("Filters");
+  await expect(filters.getByRole("button", { name: "On offer" })).toBeVisible();
+  await expect(filters.getByRole("button", { name: store, exact: true })).toHaveCount(0);
+});
+
+Then("{string} is marked as not found in any store", async ({ baskit }, item: string) => {
+  await expect(baskit.button(`Open ${item}, not found in any store`)).toBeVisible();
+});
+
+Then("the Lists tab shows {int} new list", async ({ baskit }, count: number) => {
+  await expect(
+    baskit.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Lists" }),
+  ).toHaveAccessibleDescription(`${count} new list${count === 1 ? "" : "s"} shared with you`);
 });
 
 // ---- Favorites on offer ----
@@ -270,7 +285,7 @@ When("{string} signs in", async ({ baskit, world }, name: string) => {
   const account = world.accounts.get(name)!;
   await baskit.openSignedOut();
   await baskit.signIn(account.email, account.password);
-  await baskit.expectSearchScreen();
+  await baskit.expectStartScreen();
   world.current = account;
 });
 
@@ -282,6 +297,7 @@ Then("{string} sees the list {string} with {string}", async ({ baskit }, _name: 
 // ---- Offers ----
 
 Then("I see offers from the supermarkets", async ({ baskit }) => {
+  await baskit.tab("Offers");
   await expect(baskit.page.getByRole("button", { name: /€/ }).first()).toBeVisible();
 });
 

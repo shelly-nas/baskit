@@ -66,8 +66,10 @@ type Options = {
   products?: Record<number, unknown>;
   /** The stores of GET discounts/supermarkets; Albert Heijn and Jumbo by default. */
   supermarkets?: unknown[];
-  /** Notification settings; public_key null: push not set up on the server. */
-  notifications?: { public_key: string | null; stores: string[]; favorites: boolean; new_offers: boolean };
+  /** Store levels ("usual", "never"); every other store is "sometimes". */
+  levels?: Record<string, string>;
+  /** Names GET discounts/check-name does not find, with the suggestion it gives. */
+  unknown?: Record<string, string | null>;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
   fail?: Record<string, [number, string]>;
 };
@@ -82,10 +84,7 @@ export function fakeBackend(options: Options = {}) {
     lists: structuredClone(options.lists ?? []),
     favorites: structuredClone(options.favorites ?? []),
     users: [{ id: "u2", display_name: "Bram", email: "bram@baskit.demo" }],
-    notifications: structuredClone(
-      options.notifications ?? { public_key: "BKey", stores: [] as string[], favorites: true, new_offers: false },
-    ),
-    devices: [] as string[],
+    levels: structuredClone(options.levels ?? {}),
     /** True: every request fails as without a connection. */
     offline: false,
   };
@@ -146,10 +145,15 @@ export function fakeBackend(options: Options = {}) {
     if ((m = path.match(/^lists\/([^/]+)\/members$/))) {
       const l = find(m[1])!;
       const user = state.users.find((u) => u.email === body.email);
-      if (!user) return reply(404, { error: "No Baskit account with this email" });
+      if (!user) return reply(404, { error: `${body.email} has no Baskit account yet. Ask them to create one, then share again.` });
       l.members.push(user);
       l.is_shared = true;
       return reply(200, l);
+    }
+    if ((m = path.match(/^lists\/([^/]+)\/seen$/)) && method === "POST") {
+      const l = find(m[1]);
+      if (l) l.is_new = false;
+      return reply(204);
     }
     if ((m = path.match(/^lists\/([^/]+)\/members\/([^/]+)$/))) {
       const l = find(m[1])!;
@@ -160,13 +164,24 @@ export function fakeBackend(options: Options = {}) {
     if (path.startsWith("discounts/search")) {
       const params = new URLSearchParams(path.split("?")[1]);
       const q = (params.get("q") ?? "").toLowerCase();
-      const all = (options.offers ?? []) as { name: string; discount?: unknown }[];
+      const stores = params.get("supermarket")?.split(",");
+      const all = (options.offers ?? []) as { name: string; discount?: unknown; supermarket: { key: string } }[];
       const matching = all.filter(
-        (o) => o.name.toLowerCase().includes(q) && (params.get("scope") === "all" || o.discount),
+        (o) =>
+          q.split(" ").every((word) => o.name.toLowerCase().includes(word)) &&
+          (params.get("scope") === "all" || o.discount) &&
+          (!stores || stores.includes(o.supermarket.key)),
       );
       const offset = Number(params.get("offset") ?? 0);
       const limit = Number(params.get("limit") ?? 25);
       return reply(200, { items: matching.slice(offset, offset + limit), total: matching.length, offset });
+    }
+    if (path.startsWith("discounts/check-name")) {
+      const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();
+      const unknown = options.unknown ?? {};
+      return q in unknown
+        ? reply(200, { query: q, found: false, suggestion: unknown[q] })
+        : reply(200, { query: q, found: true, suggestion: null });
     }
     if (path === "discounts/supermarkets" && options.supermarkets) return reply(200, options.supermarkets);
     if (path === "discounts/supermarkets")
@@ -189,20 +204,13 @@ export function fakeBackend(options: Options = {}) {
           .map((name) => ({ name, times_added: 1 })),
       );
     }
-    if (path === "notifications" && method === "GET") return reply(200, state.notifications);
-    if (path === "notifications" && method === "PUT") {
-      state.notifications = { ...state.notifications, ...body };
-      return reply(200, state.notifications);
+    if (path === "stores" && method === "GET") return reply(200, { levels: state.levels });
+    if (path === "stores" && method === "PUT") {
+      state.levels = Object.fromEntries(
+        Object.entries(body.levels as Record<string, string>).filter(([, l]) => l !== "sometimes"),
+      );
+      return reply(200, { levels: state.levels });
     }
-    if (path === "notifications/devices" && method === "POST") {
-      if (!state.devices.includes(body.endpoint)) state.devices.push(body.endpoint);
-      return reply(201, {});
-    }
-    if (path === "notifications/devices" && method === "DELETE") {
-      state.devices = state.devices.filter((d) => d !== body.endpoint);
-      return reply(204);
-    }
-    if (path === "notifications/test" && method === "POST") return reply(200, { delivered: true });
     if (path === "favorites" && method === "GET") return reply(200, state.favorites);
     if (path === "favorites" && method === "POST") {
       const product = body.product ?? null;

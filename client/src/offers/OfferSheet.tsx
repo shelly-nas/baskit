@@ -175,7 +175,7 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
           className="btn btn-secondary"
           onClick={() => {
             onClose();
-            navigate(`/offers/compare?q=${encodeURIComponent(compareQuery)}`);
+            navigate(`/offers?q=${encodeURIComponent(compareQuery)}`);
           }}
         >
           <Icon name="compare" size={16} />

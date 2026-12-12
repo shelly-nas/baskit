@@ -13,7 +13,7 @@ Feature: Admin
     When I reset the password of "Hanna"
     And I sign out
     And "Hanna" signs in with the temporary password
-    Then I see the search screen
+    Then I see my lists
 
   Scenario: A normal user has no admin menu
     Given I am signed in as "anna@baskit.demo"

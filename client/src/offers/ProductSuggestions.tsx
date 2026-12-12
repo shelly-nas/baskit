@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { searchOffers } from "./api";
 import { dealLabel, price } from "./format";
-import { isOnOffer, type Offer } from "./types";
+import { useStores } from "./StoresContext";
+import { compareText, isOnOffer, itemCategory, type Offer } from "./types";
 
 /**
  * Products matching what is being typed, from the whole catalog: on offer
@@ -10,6 +11,7 @@ import { isOnOffer, type Offer } from "./types";
  */
 export function useProductSuggestions(text: string, limit = 4): [Offer[], () => void] {
   const [products, setProducts] = useState<Offer[]>([]);
+  const stores = useStores().shown.join(",");
 
   useEffect(() => {
     const q = text.trim();
@@ -19,7 +21,8 @@ export function useProductSuggestions(text: string, limit = 4): [Offer[], () => 
     }
     let cancelled = false;
     const timer = setTimeout(() => {
-      searchOffers({ text: q, supermarkets: [], category: null, sort: "relevance", offersOnly: false }, 0, limit)
+      const supermarkets = stores ? stores.split(",") : [];
+      searchOffers({ text: q, supermarkets, category: null, sort: "relevance", offersOnly: false }, 0, limit)
         .then((page) => !cancelled && setProducts(page.items))
         .catch(() => !cancelled && setProducts([]));
     }, 250);
@@ -27,9 +30,30 @@ export function useProductSuggestions(text: string, limit = 4): [Offer[], () => 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [text, limit]);
+  }, [text, limit, stores]);
 
   return [products, () => setProducts([])];
+}
+
+/** A plain name from the catalog, with the shop section of the products it came from. */
+export type NameSuggestion = { name: string; category: string | null };
+
+/**
+ * Plain names for what is being typed, from the products that match it:
+ * "Chocomel Vol 1L" suggests "Chocomel Vol", never one product at one store.
+ * Only names that still contain every typed word.
+ */
+export function useNameSuggestions(text: string, limit = 4): [NameSuggestion[], () => void] {
+  const [products, clear] = useProductSuggestions(text, 12);
+  const typed = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const names = new Map<string, NameSuggestion>();
+  for (const product of products) {
+    const name = compareText(product.name);
+    const key = name.toLowerCase();
+    if (names.has(key) || !typed.every((word) => key.includes(word))) continue;
+    names.set(key, { name, category: itemCategory(product) });
+  }
+  return [[...names.values()].slice(0, limit), clear];
 }
 
 /** The product suggestions under an add field; a tap picks one. */

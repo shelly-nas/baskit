@@ -130,7 +130,7 @@ describe("admin", () => {
     expect(await screen.findByRole("heading", { name: "Profile" })).toBeInTheDocument();
     // Back on the profile goes on to where the profile was opened from, not to the users again.
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Lists" })).toBeInTheDocument();
   });
 
   it("goes back to the profile when opened directly", async () => {

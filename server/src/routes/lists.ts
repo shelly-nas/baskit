@@ -38,6 +38,14 @@ router.delete(
   })
 );
 
+/** The caller opened a list shared with them: it no longer counts as new. */
+router.post(
+  "/:id/seen",
+  handle(async (req, res) => {
+    await lists.markSeen(req.params.id, req.user!.id);
+    res.status(204).end();
+  })
+);
 router.post(
   "/:id/members",
   handle(async (req, res) => res.json(await lists.addMember(req.params.id, req.user!.id, req.body)))

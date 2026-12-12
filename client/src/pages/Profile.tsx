@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { FormDialog, type DialogField } from "../components/FormDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { useToast } from "../components/Toast";
-import { NotificationSettings } from "../components/NotificationSettings";
+import { StoreSettings } from "../components/StoreSettings";
 import { AppVersion } from "../components/UpdatePrompt";
 import { initialsOf } from "../lib/initials";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "../lib/theme";
@@ -40,8 +40,8 @@ export default function Profile() {
           type="button"
           className="glass topbar-button back-button"
           aria-label="Back"
-          // Back where it was opened from; opened directly, to Offers.
-          onClick={() => (location.key === "default" ? navigate("/offers") : navigate(-1))}
+          // Back where it was opened from; opened directly, to Lists.
+          onClick={() => (location.key === "default" ? navigate("/lists") : navigate(-1))}
         >
           <Icon name="back" size={20} />
         </button>
@@ -74,7 +74,7 @@ export default function Profile() {
         </div>
       </section>
 
-      <NotificationSettings />
+      <StoreSettings />
 
       {user.role === "admin" && (
         <section className="section" aria-labelledby="admin-heading">

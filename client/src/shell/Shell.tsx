@@ -8,8 +8,8 @@ import { useLists } from "../lists/ListsContext";
 import { useFavoriteDeals } from "../offers/favoriteDeals";
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
-  { to: "/offers", label: "Offers", icon: "tag" },
   { to: "/lists", label: "Lists", icon: "list" },
+  { to: "/offers", label: "Offers", icon: "tag" },
   { to: "/favorites", label: "Favorites", icon: "star" },
 ];
 
@@ -33,14 +33,16 @@ export function Shell() {
   const input = useRef<HTMLInputElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
 
-  // A list, the product compare, the profile and admin have their own buttons at the top (back, share, options).
-  const ownTopBar = /^\/(lists\/.|offers\/compare|profile|admin)/.test(location.pathname);
+  // A list, the profile and admin have their own buttons at the top (back, share, options).
+  const ownTopBar = /^\/(lists\/.|profile|admin)/.test(location.pathname);
   // The profile and admin are a step aside from the tabs: a back button, no tab bar.
   const noTabBar = /^\/(profile|admin)/.test(location.pathname);
   const onOffers = location.pathname.startsWith("/offers");
   // New list at the top of Lists, once there are lists (the empty state has its own button).
   const { lists } = useLists();
   const newList = location.pathname === "/lists" && (lists?.length ?? 0) > 0;
+  // Lists shared with the user that they have not opened yet, as a red dot on the Lists tab.
+  const newShared = lists?.filter((l) => l.is_new).length ?? 0;
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -161,20 +163,28 @@ export function Shell() {
               key={tab.to}
               to={tab.to}
               className="tabbar-item"
-              aria-describedby={tab.to === "/favorites" && onOffer > 0 ? "favorites-on-offer" : undefined}
+              aria-describedby={
+                tab.to === "/favorites" && onOffer > 0
+                  ? "favorites-on-offer"
+                  : tab.to === "/lists" && newShared > 0
+                    ? "lists-new"
+                    : undefined
+              }
             >
               <span className="tabbar-icon">
                 <Icon name={tab.icon} />
-                {tab.to === "/favorites" && onOffer > 0 && (
-                  <span className="tab-badge" aria-hidden="true">
-                    {onOffer > 9 ? "9+" : onOffer}
-                  </span>
-                )}
+                {tab.to === "/favorites" && onOffer > 0 && <TabBadge count={onOffer} />}
+                {tab.to === "/lists" && newShared > 0 && <TabBadge count={newShared} />}
               </span>
               <span className="tabbar-label">{tab.label}</span>
             </NavLink>
           ))}
         </nav>
+      )}
+      {newShared > 0 && (
+        <span id="lists-new" className="sr-only">
+          {newShared === 1 ? "1 new list shared with you" : `${newShared} new lists shared with you`}
+        </span>
       )}
       {onOffer > 0 && (
         <span id="favorites-on-offer" className="sr-only">
@@ -182,6 +192,15 @@ export function Shell() {
         </span>
       )}
     </div>
+  );
+}
+
+/** A red count on a tab: news in the app (there are no push notifications for now). */
+function TabBadge({ count }: { count: number }) {
+  return (
+    <span className="tab-badge" aria-hidden="true">
+      {count > 9 ? "9+" : count}
+    </span>
   );
 }
 

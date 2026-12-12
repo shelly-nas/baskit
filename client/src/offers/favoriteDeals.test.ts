@@ -8,13 +8,13 @@ beforeEach(clearFavoriteDeals);
 
 it("finds a favorite on offer and keeps the answer for a while", async () => {
   const { fetch } = fakeBackend({ offers: [rawOffer("Melk"), rawOffer("Zeep", false)] });
-  const deals = await favoriteDeals([milk, soap], 0);
+  const deals = await favoriteDeals([milk, soap], [], 0);
   expect(deals.map((d) => [d.favorite.name, d.offer.name])).toEqual([["Melk", "Melk"]]);
   expect(deals[0].offers.map((o) => o.name)).toEqual(["Melk"]);
   const calls = fetch.mock.calls.length;
-  await favoriteDeals([milk, soap], MAX_AGE_MS - 1);
+  await favoriteDeals([milk, soap], [], MAX_AGE_MS - 1);
   expect(fetch.mock.calls.length).toBe(calls);
-  await favoriteDeals([milk, soap], MAX_AGE_MS);
+  await favoriteDeals([milk, soap], [], MAX_AGE_MS);
   expect(fetch.mock.calls.length).toBeGreaterThan(calls);
 });
 

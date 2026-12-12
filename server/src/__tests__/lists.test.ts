@@ -68,7 +68,9 @@ test("share a list: members edit, only the owner deletes and shares", async () =
   const third = await signUp(server.url, "third@b.nl", "Third");
   const list = (await owner.call("POST", "/lists", { name: "Household" })).body;
 
-  assert.equal((await owner.call("POST", `/lists/${list.id}/members`, { email: "nobody@b.nl" })).status, 404);
+  const unknown = await owner.call("POST", `/lists/${list.id}/members`, { email: "nobody@b.nl" });
+  assert.equal(unknown.status, 404);
+  assert.match(unknown.body.error, /nobody@b.nl has no Baskit account yet/);
   const shared = await owner.call("POST", `/lists/${list.id}/members`, { email: "MEMBER@b.nl" });
   assert.equal(shared.status, 200);
   assert.equal(shared.body.is_shared, true);
@@ -77,6 +79,13 @@ test("share a list: members edit, only the owner deletes and shares", async () =
   const seen = await member.call("GET", "/lists");
   assert.equal(seen.body[0].role, "editor");
   assert.equal(seen.body[0].owner.display_name, "Owner");
+  // New for the member until opened; never for the owner.
+  assert.equal(seen.body[0].is_new, true);
+  assert.equal((await owner.call("GET", "/lists")).body[0].is_new, false);
+  assert.equal((await member.call("POST", `/lists/${list.id}/seen`)).status, 204);
+  assert.equal((await member.call("GET", "/lists")).body[0].is_new, false);
+  assert.equal((await owner.call("POST", `/lists/${list.id}/seen`)).status, 204);
+  assert.equal((await third.call("POST", `/lists/${list.id}/seen`)).status, 404);
 
   assert.equal((await member.call("POST", `/lists/${list.id}/items`, { name: "Brood" })).status, 201);
   assert.equal((await owner.call("GET", `/lists/${list.id}`)).body.items[0].name, "Brood");

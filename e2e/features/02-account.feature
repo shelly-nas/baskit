@@ -6,7 +6,7 @@ Feature: Account
   Scenario: Create an account
     Given I open Baskit
     When I create an account named "Dana" with a new email address
-    Then I see the search screen
+    Then I see my lists
     And my profile shows the name "Dana"
 
   Scenario: An email address can only be used once
