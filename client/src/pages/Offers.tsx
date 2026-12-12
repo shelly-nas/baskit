@@ -8,7 +8,7 @@ import { useFavoriteDeals } from "../offers/favoriteDeals";
 import { OfferCard } from "../offers/OfferCard";
 import { OfferSheet } from "../offers/OfferSheet";
 import { useStores } from "../offers/StoresContext";
-import { SORTS, type Category, type Offer, type OfferQuery, type Sort } from "../offers/types";
+import { SORTS, type Category, type Offer, type OfferQuery, type Sort, type Supermarket } from "../offers/types";
 
 /**
  * Offers at the user's stores (not the ones set to Never), like a weekly
@@ -20,8 +20,16 @@ export default function Offers() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const text = params.get("q") ?? "";
+  // Opening Offers sees the new offers: the tab's count goes, the line below says where they are.
+  const { newOffers, markOffersSeen } = useStores();
+  const [fresh, setFresh] = useState<Supermarket[]>([]);
+  useEffect(() => {
+    if (newOffers.length === 0) return;
+    setFresh(newOffers);
+    markOffersSeen();
+  }, [newOffers, markOffersSeen]);
   if (text) return <SearchResults text={text} onClear={() => navigate("/offers")} />;
-  return <Browse />;
+  return <Browse fresh={fresh} />;
 }
 
 /** A search: what matches it, every store, cheapest per unit first. */
@@ -44,7 +52,7 @@ function SearchResults({ text, onClear }: { text: string; onClear(): void }) {
 }
 
 /** The week's offers without a search, with store, category and sort filters. */
-function Browse() {
+function Browse({ fresh }: { fresh: Supermarket[] }) {
   const { ready, stores, usual, shown: visible } = useStores();
   // Your own stores first, the ones set to Never left out.
   const supermarkets = [...stores]
@@ -132,6 +140,24 @@ function Browse() {
         <h1 className="t-title">Offers</h1>
         <p className="t-small">This week's offers at your stores</p>
       </header>
+
+      {fresh.length > 0 && (
+        <section className="card new-offers" aria-label="New offers">
+          <p className="t-small">New offers since your last visit</p>
+          <div className="chip-row">
+            {fresh.map((store) => (
+              <button
+                key={store.key}
+                type="button"
+                className="chip chip-sm"
+                onClick={() => setFilters((f) => ({ ...f, category: null, supermarkets: [store.key] }))}
+              >
+                Show {store.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="filter-row" aria-label="Filters">
         <button

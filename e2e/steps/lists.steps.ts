@@ -37,6 +37,16 @@ When(
   },
 );
 
+When("{string} adds {string} to the list {string}", async ({ baskit, world }, name: string, item: string, list: string) => {
+  await baskit.addItem(world.accounts.get(name)!, world.lists.get(list)!, item);
+});
+
+Then("the list {string} says {string}", async ({ baskit }, list: string, news: string) => {
+  await baskit.reopen();
+  await baskit.tab("Lists");
+  await expect(baskit.page.getByRole("link", { name: new RegExp(`^${list}, ${news},`) })).toBeVisible();
+});
+
 Then("I see {string} within {int} seconds", async ({ baskit }, text: string, seconds: number) => {
   await expect(baskit.text(text)).toBeAttached({ timeout: seconds * 1000 });
 });

@@ -51,6 +51,14 @@ async function touch(listId: string): Promise<void> {
   await dbContext.query("UPDATE lists SET updated_at = now() WHERE id = $1", [listId]);
 }
 
+/** Someone added an item (or put one back): news for the others on the list. */
+async function touchAdded(listId: string, userId: string): Promise<void> {
+  await dbContext.query("UPDATE lists SET updated_at = now(), added_at = now(), added_by = $2 WHERE id = $1", [
+    listId,
+    userId,
+  ]);
+}
+
 function itemJson(row: any) {
   return {
     id: row.id,
@@ -76,10 +84,14 @@ async function loadLists(userId: string, listId?: string) {
     `SELECT l.id, l.name, l.created_at, l.updated_at, l.owner_id,
             o.display_name AS owner_name, o.email AS owner_email,
             CASE WHEN l.owner_id = $1 THEN 'owner' ELSE 'editor' END AS role,
-            (me.user_id IS NOT NULL AND me.seen_at IS NULL) AS is_new
+            (me.user_id IS NOT NULL AND me.seen_at IS NULL) AS is_new,
+            CASE WHEN l.added_by <> $1 AND (ls.seen_at IS NULL OR l.added_at > ls.seen_at)
+                 THEN a.display_name END AS added_by_name
      FROM lists l
      JOIN users o ON o.id = l.owner_id
      LEFT JOIN list_members me ON me.list_id = l.id AND me.user_id = $1
+     LEFT JOIN list_seen ls ON ls.list_id = l.id AND ls.user_id = $1
+     LEFT JOIN users a ON a.id = l.added_by
      WHERE (l.owner_id = $1 OR EXISTS (
        SELECT 1 FROM list_members m WHERE m.list_id = l.id AND m.user_id = $1)) ${filter}
      ORDER BY l.updated_at DESC`,
@@ -113,6 +125,8 @@ async function loadLists(userId: string, listId?: string) {
       role: l.role,
       // Shared with the caller and not opened yet.
       is_new: l.is_new,
+      // Someone else added items since the caller last looked: their name, else null.
+      added_by_name: l.added_by_name ?? null,
       owner: { id: l.owner_id, display_name: l.owner_name, email: l.owner_email },
       members: listMembers,
       items: items.rows.filter((i: any) => i.list_id === l.id).map(itemJson),
@@ -184,7 +198,7 @@ export async function addItem(listId: string, userId: string, body: any) {
     if (!existing.rows[0]) throw new HttpError(409, "An item with this id already exists");
     return itemJson(existing.rows[0]);
   }
-  await touch(listId);
+  await touchAdded(listId, userId);
   return itemJson(result.rows[0]);
 }
 
@@ -204,13 +218,21 @@ export async function updateItem(listId: string, itemId: string, userId: string,
   if (body?.offer !== undefined) set("offer", offerJson(body.offer));
   if (sets.length === 0) throw badRequest("Nothing to update");
 
+  // Putting back an item checked off a while ago is adding it again (the weekly list); a quick undo is not.
+  const before = await dbContext.query(
+    "SELECT is_completed AND updated_at < now() - interval '1 minute' AS done_a_while FROM list_items WHERE id = $1 AND list_id = $2",
+    [itemId, listId]
+  );
+  const putBack = completed !== undefined && !completed && before.rows[0]?.done_a_while === true;
+
   const result = await dbContext.query(
     `UPDATE list_items SET ${sets.join(", ")}, updated_at = now()
      WHERE id = $1 AND list_id = $2 RETURNING *`,
     params
   );
   if (!result.rows[0]) throw notFound("Item not found");
-  await touch(listId);
+  if (putBack) await touchAdded(listId, userId);
+  else await touch(listId);
   return itemJson(result.rows[0]);
 }
 
@@ -239,11 +261,16 @@ export async function addMember(listId: string, userId: string, body: any) {
   return getList(listId, userId);
 }
 
-/** A member opened the list; for the owner nothing changes. */
+/** The caller looked at the list: no longer new, and what others added is seen. */
 export async function markSeen(listId: string, userId: string): Promise<void> {
   await requireRole(listId, userId);
   await dbContext.query(
     "UPDATE list_members SET seen_at = now() WHERE list_id = $1 AND user_id = $2 AND seen_at IS NULL",
+    [listId, userId]
+  );
+  await dbContext.query(
+    `INSERT INTO list_seen (list_id, user_id) VALUES ($1, $2)
+     ON CONFLICT (list_id, user_id) DO UPDATE SET seen_at = now()`,
     [listId, userId]
   );
 }

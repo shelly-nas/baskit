@@ -2,7 +2,14 @@
 import { sectionLabel } from "../lib/storeLayout";
 import type { PricePerUnit } from "./format";
 /** A store: kind "drugstore" for DA, Etos, Kruidvat and Trekpleister, else a supermarket. */
-export type Supermarket = { key: string; name: string; kind?: "supermarket" | "drugstore"; activeDiscounts?: number };
+export type Supermarket = {
+  key: string;
+  name: string;
+  kind?: "supermarket" | "drugstore";
+  activeDiscounts?: number;
+  /** When its newest current offer came in. */
+  lastUpdated?: string | null;
+};
 /** One of Baskit's own categories (the keys of `lib/storeLayout.ts` SECTIONS), with its product count. */
 export type Category = { key: string; name: string; count: number };
 

@@ -16,7 +16,10 @@ React 18 + TypeScript + Vite, plain CSS.
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
   floating tab bar Lists / Offers / Favorites (spring selection pill). News is told in the app, as red
   counters on the tabs: on Favorites the favorites on offer (`useFavoriteDeals`), on Lists the lists shared
-  with you that you have not opened yet (`is_new`).
+  with you that you have not opened yet (`is_new`) and shared lists where someone else added items since you
+  last looked (`added_by_name`, a red dot on the card; checking off is no news), on Offers your stores (My
+  store, else every shown store) whose newest offer (`lastUpdated` of the scraper) came in after you last
+  opened Offers (`/api/news`; Offers then says where, with a button per store).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage`
@@ -98,6 +101,7 @@ most recent), `userManager` incl. account lockout after 10 failed sign-ins for 1
 and `deleteMe`, `listManager` with owner/editor access checks),
 `notificationManager` (per user `notification_settings`: chosen store keys, the switches `favorites` and
 `new_offers`; devices in `push_subscriptions`, a device moves to whoever signs in on it)),
+`newsManager` (`user_news.offers_seen_at`: when the user last opened Offers),
 `storeManager` (per user `store_preferences`: `usual` or `never` per store key, `sometimes` when left out),
 `src/notifications/` (push notifications, paused: `index.ts` does not start the notifier; `scraper.ts` reads the supermarket-scraper public API at
 `SCRAPER_API_URL`; `digest.ts` collects what is new for a user at their stores (favorites for any store by
@@ -106,7 +110,8 @@ and writes one message; `notifier.ts` runs every 30 minutes from `NOTIFY_HOUR` (
 at most one notification per user per day, Web Push with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, off
 without them; a device the push service no longer knows is forgotten),
 `src/routes/` (`/api/auth`, `/api/lists` (also `POST /:id/seen`; a list shared with you is `is_new` until
-then), `/api/items`, `/api/favorites`, `/api/stores`, `/api/notifications` (settings, `devices`, `test`),
+then; `added_by_name` while someone else added an item, or put one back that was checked off over a minute
+ago, after your last `seen` in `list_seen`), `/api/items`, `/api/favorites`, `/api/stores`, `/api/news` (`GET`, `POST /offers-seen`), `/api/notifications` (settings, `devices`, `test`),
 `/api/admin`). Lists JSON is snake_case, the same shape
 the app stores on the device. Tests: `src/__tests__/*.test.ts` with `node --test` against a real
 Postgres (`helpers.resetDatabase` applies `database/init.sql` + migrations and truncates).

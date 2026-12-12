@@ -437,6 +437,9 @@ body { overflow-x: clip; }
 .list-card-shared { color: var(--primary); }
 /* A list shared with you that you have not opened yet; red like the tab's counter. */
 .list-card-top .badge-new { margin-left: auto; background: var(--error); color: var(--surface); }
+/* Someone else added items since you last looked. */
+.list-card-top .news-dot { margin-left: auto; width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--error); flex: none; }
+.list-card-news { color: var(--text); font-weight: 600; }
 .list-card-skeleton { height: 96px; border-radius: 12px; }
 .progress { display: block; height: 4px; border-radius: var(--radius-full); background: var(--surface-3); overflow: hidden; }
 .progress span { display: block; height: 100%; border-radius: inherit; background: var(--success); transition: width 0.3s var(--ease-out); }
@@ -920,6 +923,9 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .compare-bar.is-offer { background: var(--warning); }
 .tag-best { background: var(--success-soft); color: var(--success); }
 .tag-muted { background: var(--surface-3); color: var(--text-muted); }
+/* "New offers since your last visit" on Offers, with a button per store. */
+.new-offers { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
+
 /* One of the user's own stores ("My store" in the profile). */
 .store-mine { color: var(--primary); font-weight: 600; }
 .offers-compare {

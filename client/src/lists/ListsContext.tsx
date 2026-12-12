@@ -39,7 +39,7 @@ type ListsState = {
   removeCompleted(listId: string): Promise<void>;
   share(listId: string, email: string): Promise<void>;
   removeMember(listId: string, memberId: string): Promise<void>;
-  /** The user opened a list shared with them: it is no longer new. */
+  /** The user looked at a list: no longer new, and what others added is seen. */
   markSeen(listId: string): Promise<void>;
 };
 
@@ -283,7 +283,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
         setLists((old) => old && old.map((l) => (l.id === listId ? updated : l)));
       },
       markSeen: (listId) =>
-        change(mapList(listId, (list) => ({ ...list, is_new: false })), [
+        change(mapList(listId, (list) => ({ ...list, is_new: false, added_by_name: null })), [
           { method: "POST", path: `lists/${listId}/seen` },
         ]),
       removeMember: (listId, memberId) =>

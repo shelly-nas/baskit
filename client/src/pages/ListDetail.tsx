@@ -35,11 +35,12 @@ export default function ListDetail() {
   const deals = useItemDeals(list?.items ?? []);
   // Items no store sells (a typo, usually): marked, with the name they probably meant.
   const unknown = useUnknownItems(list?.items ?? [], deals);
-  // Opening a list shared with you takes it off the red dot on the Lists tab.
-  const isNew = !!list?.is_new;
+  // Looking at the list takes its news (new, or items others added) off the red dot on the Lists tab,
+  // also when items come in while it is open.
+  const news = !!(list?.is_new || list?.added_by_name);
   useEffect(() => {
-    if (isNew && id) lists.markSeen(id).catch(() => undefined);
-  }, [isNew, id]);
+    if (news && id) lists.markSeen(id).catch(() => undefined);
+  }, [news, id]);
 
   const back = (
     <button

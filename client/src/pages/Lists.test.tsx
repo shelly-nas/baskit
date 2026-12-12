@@ -10,6 +10,22 @@ function open(path: string) {
 }
 
 describe("lists overview", () => {
+  it("puts a red dot on a shared list where someone else added items, until you look", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Household", [item("Milk")], { added_by_name: "Bram" }), list("Weekend")],
+    });
+    open("/lists");
+    const card = await screen.findByRole("link", { name: /^Household, Bram added items,/ });
+    expect(within(card).getByText(/Bram added items/)).toBeInTheDocument();
+    const tab = within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Lists" });
+    expect(tab).toHaveTextContent("1");
+    expect(tab).toHaveAccessibleDescription("items added to 1 shared list");
+    await userEvent.click(card);
+    await screen.findByRole("heading", { name: "Household", level: 1 });
+    await waitFor(() => expect(state.lists[0].added_by_name).toBeNull());
+    expect(tab).not.toHaveTextContent("1");
+  });
+
   it("marks a list shared with you as new until you open it, with a red count on the tab", async () => {
     const { state } = fakeBackend({
       lists: [

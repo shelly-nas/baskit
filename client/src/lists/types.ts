@@ -33,6 +33,8 @@ export type ShoppingList = {
   role: "owner" | "editor";
   /** Shared with the user and not opened yet (a red dot on the Lists tab). */
   is_new?: boolean;
+  /** Someone else added items since the user last looked: who (a red dot on the list), else null. */
+  added_by_name?: string | null;
   owner: Person;
   members: Person[];
   items: ListItem[];

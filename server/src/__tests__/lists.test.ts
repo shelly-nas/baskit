@@ -94,6 +94,22 @@ test("share a list: members edit, only the owner deletes and shares", async () =
   assert.equal((await member.call("POST", `/lists/${list.id}/members`, { email: "third@b.nl" })).status, 403);
   assert.equal((await member.call("DELETE", `/lists/${list.id}/members/${third.userId}`)).status, 403);
 
+  // Items the other one added are news until looked at; checking off is not.
+  const owners = () => owner.call("GET", "/lists").then((r) => r.body[0]);
+  assert.equal((await owners()).added_by_name, "Member");
+  await owner.call("POST", `/lists/${list.id}/seen`);
+  assert.equal((await owners()).added_by_name, null);
+  const milk = (await member.call("GET", `/lists/${list.id}`)).body.items[0];
+  await member.call("PATCH", `/lists/${list.id}/items/${milk.id}`, { is_completed: true });
+  assert.equal((await owners()).added_by_name, null);
+  // A quick undo is no news either.
+  await member.call("PATCH", `/lists/${list.id}/items/${milk.id}`, { is_completed: false });
+  assert.equal((await owners()).added_by_name, null);
+  // What you add yourself is no news for you.
+  await owner.call("POST", `/lists/${list.id}/items`, { name: "Kaas" });
+  assert.equal((await owners()).added_by_name, null);
+  assert.equal((await member.call("GET", "/lists")).body[0].added_by_name, "Owner");
+
   // Member leaves.
   assert.equal((await member.call("DELETE", `/lists/${list.id}/members/me`)).status, 204);
   assert.equal((await member.call("GET", `/lists/${list.id}`)).status, 404);

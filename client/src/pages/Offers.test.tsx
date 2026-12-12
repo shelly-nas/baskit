@@ -19,6 +19,31 @@ const offers = [
 ];
 
 describe("offers", () => {
+  it("counts my stores with new offers on the tab, and shows where once opened", async () => {
+    const { state } = fakeBackend({
+      offers,
+      offersSeenAt: "2026-12-10T00:00:00Z",
+      supermarkets: [
+        { key: "albert-heijn", name: "Albert Heijn", lastUpdated: "2026-12-11T06:00:00Z" },
+        { key: "jumbo", name: "Jumbo", lastUpdated: "2026-12-09T06:00:00Z" },
+        { key: "lidl", name: "Lidl", lastUpdated: "2026-12-11T06:00:00Z" },
+      ],
+      levels: { "albert-heijn": "usual", jumbo: "usual" },
+    });
+    open("/lists");
+    const tab = await within(await screen.findByRole("navigation", { name: "Main" })).findByRole("link", { name: "Offers" });
+    // Only my stores count: Lidl is new too, but not one of them.
+    await waitFor(() => expect(tab).toHaveAccessibleDescription("New offers at Albert Heijn"));
+    expect(tab).toHaveTextContent("1");
+    await userEvent.click(tab);
+    await screen.findByRole("heading", { name: "Offers", level: 1 });
+    const news = await screen.findByRole("region", { name: "New offers" });
+    await waitFor(() => expect(tab).not.toHaveTextContent("1"));
+    expect(new Date(state.offersSeenAt) > new Date("2026-12-11T06:00:00Z")).toBe(true);
+    await userEvent.click(within(news).getByRole("button", { name: "Show Albert Heijn" }));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Albert Heijn" })[0]).toHaveAttribute("aria-pressed", "true"));
+  });
+
   it("shows the offers with their deal and price", async () => {
     const { fetch } = fakeBackend({ offers });
     open("/offers");

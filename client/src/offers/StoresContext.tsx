@@ -28,6 +28,13 @@ type StoresState = {
   /** The stores marked "usual". */
   usual: string[];
   setLevel(key: string, level: Level): Promise<void>;
+  /**
+   * Your stores (My store, else every shown store) with offers that came in
+   * after you last opened Offers: the count on the Offers tab.
+   */
+  newOffers: Supermarket[];
+  /** You opened Offers: what is there now is seen. */
+  markOffersSeen(): void;
 };
 
 // Without a provider (tests of one component): every store, nothing hidden.
@@ -38,6 +45,8 @@ const StoresContext = createContext<StoresState>({
   shown: [],
   usual: [],
   setLevel: async () => {},
+  newOffers: [],
+  markOffersSeen: () => {},
 });
 
 export const useStores = () => useContext(StoresContext);
@@ -46,6 +55,7 @@ export function StoresProvider({ children }: { children: ReactNode }) {
   const [stores, setStores] = useState<Supermarket[]>([]);
   const [levels, setLevels] = useState<Record<string, Level>>({});
   const [ready, setReady] = useState(false);
+  const [offersSeenAt, setOffersSeenAt] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,9 +64,30 @@ export function StoresProvider({ children }: { children: ReactNode }) {
       getSupermarkets().then((s) => !cancelled && setStores(s)),
       api<{ levels: Record<string, Level> }>("GET", "stores").then((r) => !cancelled && setLevels(r.levels)),
     ]).then(() => !cancelled && setReady(true));
+    api<{ offers_seen_at: string }>("GET", "news").then(
+      (r) => !cancelled && setOffersSeenAt(r.offers_seen_at),
+      () => undefined,
+    );
+    // New offers come in while the app waits in the background: look again on coming back.
+    const onVisible = () =>
+      document.visibilityState === "visible" &&
+      getSupermarkets().then(
+        (s) => !cancelled && setStores(s),
+        () => undefined,
+      );
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
     };
+  }, []);
+
+  const markOffersSeen = useCallback(() => {
+    setOffersSeenAt(new Date().toISOString());
+    api<{ offers_seen_at: string }>("POST", "news/offers-seen").then(
+      (r) => setOffersSeenAt(r.offers_seen_at),
+      () => undefined,
+    );
   }, []);
 
   const setLevel = useCallback(
@@ -80,6 +111,12 @@ export function StoresProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoresState>(() => {
     const level = (key: string) => levels[key] ?? "sometimes";
     const hidden = stores.some((s) => level(s.key) === "never");
+    const mine = stores.filter((s) => level(s.key) === "usual");
+    const watched = mine.length ? mine : stores.filter((s) => level(s.key) !== "never");
+    const newOffers =
+      ready && offersSeenAt
+        ? watched.filter((s) => s.lastUpdated && new Date(s.lastUpdated) > new Date(offersSeenAt))
+        : [];
     return {
       ready,
       stores,
@@ -87,8 +124,10 @@ export function StoresProvider({ children }: { children: ReactNode }) {
       shown: hidden ? stores.filter((s) => level(s.key) !== "never").map((s) => s.key) : [],
       usual: stores.filter((s) => level(s.key) === "usual").map((s) => s.key),
       setLevel,
+      newOffers,
+      markOffersSeen,
     };
-  }, [ready, stores, levels, setLevel]);
+  }, [ready, stores, levels, setLevel, offersSeenAt, markOffersSeen]);
 
   return <StoresContext.Provider value={value}>{children}</StoresContext.Provider>;
 }

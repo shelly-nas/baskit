@@ -12,6 +12,14 @@ Feature: Sharing a list
     Then the Lists tab shows 1 new list
     And "Ilse" sees the list "Household" with "Milk"
 
+  Scenario: A red dot when someone else adds items to a shared list
+    Given an account exists for "Ilse"
+    And I am signed in with a new account named "Joost"
+    And I have a list called "Household" with "Milk"
+    When I share the list "Household" with "Ilse"
+    And "Ilse" adds "Bread" to the list "Household"
+    Then the list "Household" says "Ilse added items"
+
   Scenario: Demo data: Bram sees the list Anna shared
     Given I am signed in as "bram@baskit.demo"
     When I go to my lists

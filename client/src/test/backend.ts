@@ -68,6 +68,8 @@ type Options = {
   supermarkets?: unknown[];
   /** Store levels ("usual", "never"); every other store is "sometimes". */
   levels?: Record<string, string>;
+  /** When the user last opened Offers (GET news); now by default. */
+  offersSeenAt?: string;
   /** Names GET discounts/check-name does not find, with the suggestion it gives. */
   unknown?: Record<string, string | null>;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
@@ -85,6 +87,7 @@ export function fakeBackend(options: Options = {}) {
     favorites: structuredClone(options.favorites ?? []),
     users: [{ id: "u2", display_name: "Bram", email: "bram@baskit.demo" }],
     levels: structuredClone(options.levels ?? {}),
+    offersSeenAt: options.offersSeenAt ?? new Date().toISOString(),
     /** True: every request fails as without a connection. */
     offline: false,
   };
@@ -152,7 +155,10 @@ export function fakeBackend(options: Options = {}) {
     }
     if ((m = path.match(/^lists\/([^/]+)\/seen$/)) && method === "POST") {
       const l = find(m[1]);
-      if (l) l.is_new = false;
+      if (l) {
+        l.is_new = false;
+        l.added_by_name = null;
+      }
       return reply(204);
     }
     if ((m = path.match(/^lists\/([^/]+)\/members\/([^/]+)$/))) {
@@ -203,6 +209,11 @@ export function fakeBackend(options: Options = {}) {
           .filter((s) => s.toLowerCase().includes(q))
           .map((name) => ({ name, times_added: 1 })),
       );
+    }
+    if (path === "news" && method === "GET") return reply(200, { offers_seen_at: state.offersSeenAt });
+    if (path === "news/offers-seen" && method === "POST") {
+      state.offersSeenAt = new Date().toISOString();
+      return reply(200, { offers_seen_at: state.offersSeenAt });
     }
     if (path === "stores" && method === "GET") return reply(200, { levels: state.levels });
     if (path === "stores" && method === "PUT") {

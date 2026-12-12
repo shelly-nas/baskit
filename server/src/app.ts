@@ -8,6 +8,7 @@ import favoriteRoutes from "./routes/favorites";
 import itemRoutes from "./routes/items";
 import notificationRoutes from "./routes/notifications";
 import storeRoutes from "./routes/stores";
+import newsRoutes from "./routes/news";
 import { errorHandler } from "./middleware/errors";
 import { config } from "./config";
 
@@ -29,6 +30,7 @@ export function createApp(): express.Express {
   app.use("/api/favorites", favoriteRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/stores", storeRoutes);
+  app.use("/api/news", newsRoutes);
 
   app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
   app.use(errorHandler);

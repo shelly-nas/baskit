@@ -6,6 +6,7 @@ import { initialsOf } from "../lib/initials";
 import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import { useFavoriteDeals } from "../offers/favoriteDeals";
+import { useStores } from "../offers/StoresContext";
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: "/lists", label: "Lists", icon: "list" },
@@ -41,8 +42,26 @@ export function Shell() {
   // New list at the top of Lists, once there are lists (the empty state has its own button).
   const { lists } = useLists();
   const newList = location.pathname === "/lists" && (lists?.length ?? 0) > 0;
-  // Lists shared with the user that they have not opened yet, as a red dot on the Lists tab.
+  // News in the app, as red counts on the tabs (there are no push notifications for now).
   const newShared = lists?.filter((l) => l.is_new).length ?? 0;
+  const added = lists?.filter((l) => !l.is_new && l.added_by_name).length ?? 0;
+  const { newOffers } = useStores();
+  const news: Record<string, { count: number; text: string }> = {
+    "/lists": {
+      count: newShared + added,
+      text: [
+        newShared && (newShared === 1 ? "1 new list shared with you" : `${newShared} new lists shared with you`),
+        added && (added === 1 ? "items added to 1 shared list" : `items added to ${added} shared lists`),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    },
+    "/offers": {
+      count: newOffers.length,
+      text: `New offers at ${newOffers.map((s) => s.name).join(", ")}`,
+    },
+    "/favorites": { count: onOffer, text: onOffer === 1 ? "1 favorite on offer" : `${onOffer} favorites on offer` },
+  };
   // -1 on a page without a tab (the profile): no selection pill.
   const active = TABS.findIndex((tab) => location.pathname.startsWith(tab.to));
 
@@ -163,33 +182,24 @@ export function Shell() {
               key={tab.to}
               to={tab.to}
               className="tabbar-item"
-              aria-describedby={
-                tab.to === "/favorites" && onOffer > 0
-                  ? "favorites-on-offer"
-                  : tab.to === "/lists" && newShared > 0
-                    ? "lists-new"
-                    : undefined
-              }
+              aria-describedby={news[tab.to].count > 0 ? `news-${tab.label}` : undefined}
             >
               <span className="tabbar-icon">
                 <Icon name={tab.icon} />
-                {tab.to === "/favorites" && onOffer > 0 && <TabBadge count={onOffer} />}
-                {tab.to === "/lists" && newShared > 0 && <TabBadge count={newShared} />}
+                {news[tab.to].count > 0 && <TabBadge count={news[tab.to].count} />}
               </span>
               <span className="tabbar-label">{tab.label}</span>
             </NavLink>
           ))}
         </nav>
       )}
-      {newShared > 0 && (
-        <span id="lists-new" className="sr-only">
-          {newShared === 1 ? "1 new list shared with you" : `${newShared} new lists shared with you`}
-        </span>
-      )}
-      {onOffer > 0 && (
-        <span id="favorites-on-offer" className="sr-only">
-          {onOffer === 1 ? "1 favorite on offer" : `${onOffer} favorites on offer`}
-        </span>
+      {TABS.map(
+        (tab) =>
+          news[tab.to].count > 0 && (
+            <span key={tab.to} id={`news-${tab.label}`} className="sr-only">
+              {news[tab.to].text}
+            </span>
+          ),
       )}
     </div>
   );
