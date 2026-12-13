@@ -9,6 +9,10 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.7.1",
+    notes: ["Favorites on offer moved to the star at the top of a list, next to Share, with a red count."],
+  },
+  {
     version: "2.7.0",
     notes: [
       "In a list, the tag in the add field shows only your favorites that are on offer now, with store and price, and counts the ones not on the list yet.",

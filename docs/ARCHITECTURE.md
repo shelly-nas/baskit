@@ -63,8 +63,8 @@ React 18 + TypeScript + Vite, plain CSS.
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
   action), suggestions as plain names: the item history (`/api/items/suggestions`) and names from the
   catalog (`useNameSuggestions` in `offers/ProductSuggestions.tsx`: "Chocomel Vol", with its shop section,
-  never one product at one store), a star in the add field that opens the favorites in a sheet (+ puts one
-  on the list, a check shows it is on it and takes it off again), an item sheet (name, quantity, favorite,
+  never one product at one store), a star at the top (red count: favorites on offer not on the list yet) that opens the favorites on
+  offer in a sheet (+ puts one on the list, a check shows it is on it and takes it off again), an item sheet (name, quantity, favorite,
   remove), a share sheet and the options menu (`components/Menu.tsx`). An open item that no store sells
   (`useUnknownItems`, the scraper's `check-name`) gets a dotted underline; its sheet offers "Change to <name>".
   Opening a list shared with you marks it seen (`POST /api/lists/:id/seen`).

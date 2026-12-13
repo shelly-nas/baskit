@@ -80,6 +80,7 @@ export default function ListDetail() {
   const shared = sharedLabel(list);
   const owner = list.role === "owner";
   const onListNames = new Set(open.map((i) => i.name.toLowerCase()));
+  const newOffers = favoriteDeals.filter((d) => !onListNames.has(d.favorite.name.toLowerCase())).length;
 
   function checkOff(item: ListItem) {
     void run(lists.updateItem(list!.id, item.id, { is_completed: true }));
@@ -135,6 +136,20 @@ export default function ListDetail() {
       <div className="detail-head">
         {back}
         <div className="detail-actions">
+          {/* The favorites on offer (the Favorites star), to put on the list; a red count of those not on it yet. */}
+          <button
+            type="button"
+            className="glass topbar-button topbar-offers"
+            aria-label={newOffers ? `Favorites on offer, ${newOffers} not on the list` : "Favorites on offer"}
+            onClick={() => setDialog("favorites")}
+          >
+            <Icon name="star" size={20} />
+            {newOffers > 0 && (
+              <span className="tab-badge" aria-hidden="true">
+                {newOffers > 9 ? "9+" : newOffers}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             className="glass topbar-button"
@@ -157,12 +172,10 @@ export default function ListDetail() {
         onAdd={(name, category) =>
           run(lists.addItem(list.id, name, category ? { category, offer: null } : undefined))
         }
-        offers={favoriteDeals.filter((d) => !onListNames.has(d.favorite.name.toLowerCase())).length}
-        onFavorites={() => setDialog("favorites")}
       />
 
       {open.length === 0 && done.length === 0 && (
-        <p className="t-small list-empty">This list is empty. Type an item above, or tap the tag for your favorites on offer.</p>
+        <p className="t-small list-empty">This list is empty. Type an item above, or tap the star at the top for your favorites on offer.</p>
       )}
 
       {/* One card, the shop sections as thin headers inside it (like Reminders). */}
@@ -418,15 +431,9 @@ function ItemRow({
 function AddItem({
   list,
   onAdd,
-  offers,
-  onFavorites,
 }: {
   list: ShoppingList;
   onAdd(name: string, category?: string | null): void;
-  /** Favorites on offer that are not on the list yet: a count on the tag. */
-  offers: number;
-  /** The tag in the field: the favorites on offer, to put on the list. */
-  onFavorites(): void;
 }) {
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -489,19 +496,6 @@ function AddItem({
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <button
-          type="button"
-          className="btn btn-quiet icon-btn add-item-offers"
-          aria-label={offers ? `Favorites on offer, ${offers} not on the list` : "Favorites on offer"}
-          onClick={onFavorites}
-        >
-          <Icon name="tag" size={20} />
-          {offers > 0 && (
-            <span className="add-item-count" aria-hidden="true">
-              {offers > 9 ? "9+" : offers}
-            </span>
-          )}
-        </button>
         <button type="submit" className="btn btn-primary icon-btn" aria-label="Add" disabled={!text.trim()}>
           <Icon name="arrowUp" size={18} />
         </button>
@@ -525,7 +519,7 @@ function AddItem({
 }
 
 /**
- * The tag in the add field: the favorites on offer now at the user's stores,
+ * The star at the top of a list: the favorites on offer now at the user's stores,
  * to put on the list. + puts one on (back, when it was checked off); one
  * already on the list shows a check, and a tap on it takes it off again (with
  * Undo). Only those on offer, so the sheet stays short.
