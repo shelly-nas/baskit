@@ -14,7 +14,8 @@ React 18 + TypeScript + Vite, plain CSS.
   `/offers/compare?q=` goes to `/offers?q=`.
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
-  floating tab bar Lists / Offers / Favorites (spring selection pill). News is told in the app, as red
+  floating tab bar Lists / Favorites / Products (`/offers`; spring selection pill). On Products a Filters button
+  sits at the top too, with the number of filters on (`offers/productFilters.tsx`). News is told in the app, as red
   counters on the tabs: on Favorites the favorites on offer (`useFavoriteDeals`), on Lists the lists shared
   with you that you have not opened yet (`is_new`) and shared lists where someone else added items since you
   last looked (`added_by_name`, a red dot on the card; checking off is no news), on Offers your stores (My
@@ -77,10 +78,12 @@ React 18 + TypeScript + Vite, plain CSS.
   `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
   any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
-  their regular price, under the add field of Favorites). `pages/Offers.tsx`: without a search the week's offers
-  (store chips, My stores first, category, sort, load more, "Your favorites on offer"); a search (`?q=`) answers
-  with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
-  kg, litre or piece first (`sort=unitPrice`), per unit, with "On offer only", "My stores" and pack size filters,
+  their regular price, under the add field of Favorites). `pages/Offers.tsx` (the Products tab): without a search the week's offers
+  at the shown stores (no store filter: that is Your stores), load more, "Your favorites on offer"; a search (`?q=`)
+  answers with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
+  kg, litre or piece first (`sort=unitPrice`), per unit. `offers/productFilters.tsx` keeps the filters in the
+  address (browsing `all`, `cat`, `sort`; searching `offers`, `size`; `filters=1` opens the Filters panel with
+  Clear filters and Done),
   "Best value", "A regular price is cheaper" on an offer that a regular price beats; unknown pack sizes last.
   A picked offer keeps a snapshot (`offer`) on the item.
 - `lib/api.ts`: `fetch` to relative `/api/...`, `ApiError` with the server's message; a refused token signs out.

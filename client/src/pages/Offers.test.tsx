@@ -31,17 +31,15 @@ describe("offers", () => {
       levels: { "albert-heijn": "usual", jumbo: "usual" },
     });
     open("/lists");
-    const tab = await within(await screen.findByRole("navigation", { name: "Main" })).findByRole("link", { name: "Offers" });
+    const tab = await within(await screen.findByRole("navigation", { name: "Main" })).findByRole("link", { name: "Products" });
     // Only my stores count: Lidl is new too, but not one of them.
     await waitFor(() => expect(tab).toHaveAccessibleDescription("New offers at Albert Heijn"));
     expect(tab).toHaveTextContent("1");
     await userEvent.click(tab);
-    await screen.findByRole("heading", { name: "Offers", level: 1 });
-    const news = await screen.findByRole("region", { name: "New offers" });
+    await screen.findByRole("heading", { name: "Products", level: 1 });
+    expect(await screen.findByText("New offers since your last visit at Albert Heijn.")).toBeInTheDocument();
     await waitFor(() => expect(tab).not.toHaveTextContent("1"));
     expect(new Date(state.offersSeenAt) > new Date("2026-12-11T06:00:00Z")).toBe(true);
-    await userEvent.click(within(news).getByRole("button", { name: "Show Albert Heijn" }));
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Albert Heijn" })[0]).toHaveAttribute("aria-pressed", "true"));
   });
 
   it("shows the offers with their deal and price", async () => {
@@ -56,9 +54,12 @@ describe("offers", () => {
     // Baskit's category, the same at every supermarket.
     expect(within(card).getByText("Albert Heijn / Dairy and eggs")).toBeInTheDocument();
     expect(screen.getByText("2 offers")).toBeInTheDocument();
-    // Products at their regular price only come with "On offer" switched off.
+    // Products at their regular price only come with "On offer only" switched off, in the Filters panel.
     expect(screen.queryByRole("button", { name: /Koffiebonen/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "On offer" }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const panel = await screen.findByRole("dialog", { name: "Filters" });
+    await userEvent.click(within(panel).getByRole("switch", { name: "On offer only" }));
+    await userEvent.click(within(panel).getByRole("button", { name: "Done" }));
     expect(await screen.findByText("3 products")).toBeInTheDocument();
     // The category counts follow: all products now.
     expect(fetch).toHaveBeenCalledWith("/api/discounts/baskit-categories?scope=all", undefined);
@@ -84,7 +85,8 @@ describe("offers", () => {
     expect(await screen.findByText(/cheapest per unit first/)).toBeInTheDocument();
     // Offers and regular prices together, with the compare's filters.
     expect(fetch).toHaveBeenCalledWith("/api/discounts/search?sort=unitPrice&limit=100&offset=0&q=volle&scope=all", undefined);
-    expect(screen.getByRole("button", { name: "On offer only" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(within(await screen.findByRole("dialog", { name: "Filters" })).getByRole("switch", { name: "On offer only" })).not.toBeChecked();
   });
 
   it("compares a product from its details, with what was searched", async () => {
@@ -104,22 +106,25 @@ describe("offers", () => {
     await waitFor(() => expect(window.location.search).toBe("?q=Halfvolle%20melk"));
   });
 
-  it("filters by supermarket, category and sort", async () => {
+  it("filters by category and sort in the Filters panel", async () => {
     const { fetch } = fakeBackend({ offers });
     open("/offers");
-    await userEvent.click(await screen.findByRole("button", { name: "Jumbo" }));
-    expect(screen.getByRole("button", { name: "Jumbo" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(await screen.findByRole("button", { name: "Dairy and eggs" }));
-    await userEvent.selectOptions(screen.getByLabelText("Sort"), "Lowest price");
+    await screen.findByRole("button", { name: /Halfvolle melk/ });
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const panel = await screen.findByRole("dialog", { name: "Filters" });
+    expect(within(panel).getByRole("button", { name: "Clear filters" })).toBeDisabled();
+    await userEvent.click(await within(panel).findByRole("radio", { name: "Dairy and eggs" }));
+    await userEvent.click(within(panel).getByRole("radio", { name: "Lowest price" }));
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
-        "/api/discounts/search?sort=price&limit=25&offset=0&supermarket=jumbo&baskitCategory=dairy",
+        "/api/discounts/search?sort=price&limit=25&offset=0&baskitCategory=dairy",
         undefined,
       ),
     );
-    await userEvent.click(screen.getByRole("button", { name: "All categories" }));
-    await userEvent.click(screen.getByRole("button", { name: "Jumbo" }));
-    expect(screen.getByRole("button", { name: "Jumbo" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(within(panel).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filters, 2 on" })).toBeInTheDocument();
+    expect(window.location.search).toBe("?cat=dairy&sort=price");
   });
 
   it("says when nothing matches", async () => {
@@ -129,7 +134,7 @@ describe("offers", () => {
     expect(screen.getByText(/Nothing matches "tandpasta"/)).toBeInTheDocument();
   });
 
-  it("leaves out stores set to Never and puts my stores first", async () => {
+  it("only shows the stores that are not set to Never, without store filters", async () => {
     const { fetch } = fakeBackend({
       offers,
       supermarkets: [
@@ -140,16 +145,13 @@ describe("offers", () => {
       levels: { lidl: "never", jumbo: "usual" },
     });
     open("/offers");
-    const filters = await screen.findByLabelText("Filters");
-    await waitFor(() =>
-      expect(within(filters).getAllByRole("button").map((b) => b.textContent)).toEqual(["On offer", "Jumbo", "Albert Heijn"]),
-    );
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         "/api/discounts/search?sort=relevance&limit=25&offset=0&supermarket=albert-heijn%2Cjumbo",
         undefined,
       ),
     );
+    expect(screen.queryByRole("button", { name: "Jumbo" })).not.toBeInTheDocument();
   });
 
   it("explains a connection problem and tries again", async () => {

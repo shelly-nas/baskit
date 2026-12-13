@@ -27,11 +27,11 @@ describe("the walkthrough", () => {
     expect(within(await card()).getByRole("heading", { name: "Welcome to Baskit" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show me" }));
     expect(within(await card()).getByRole("heading", { name: "Start with a list" })).toBeInTheDocument();
-    expect(screen.getByText("2 of 12")).toBeInTheDocument();
+    expect(screen.getByText("2 of 13")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(within(await card()).getByRole("heading", { name: "Welcome to Baskit" })).toBeInTheDocument();
     // Through every step to the end; it goes to the pages it explains.
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 12; i++) {
       await userEvent.click(within(await card()).getByRole("button", { name: /^(Show me|Next)$/ }));
     }
     expect(within(await card()).getByRole("heading", { name: "Find this again" })).toBeInTheDocument();

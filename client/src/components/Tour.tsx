@@ -99,28 +99,76 @@ const STEPS: Step[] = [
     ),
   },
   {
-    route: "/offers",
-    target: "search",
-    title: "Is it a good deal?",
-    body: "Search a product to see every one of them ranked by price per unit, offers and regular prices together.",
-  },
-  {
-    route: "/offers",
-    target: "offer-filters",
-    title: "This week's offers",
-    body: "Without a search you browse the offers of your stores, like a weekly folder. Tap one to put it on a list.",
+    route: "/lists",
+    target: "tab-lists",
+    title: "Shared lists",
+    body: "A red count on Lists means news on a shared list: someone added items, or shared a new list with you. The list itself gets a red dot until you open it. Checking off is no news.",
+    preview: (
+      <div className="tour-preview tour-examples">
+        <div className="tour-example">
+          <span className="tabbar-icon">
+            <Icon name="list" />
+            <span className="tab-badge">1</span>
+          </span>
+          <span>Lists</span>
+        </div>
+        <div className="tour-example tour-example-card">
+          <span className="tour-example-top">
+            <b>Household</b>
+            <span className="news-dot" />
+          </span>
+          <span className="t-small">
+            <span className="list-card-news">Bram added items · </span>2/6 items completed
+          </span>
+        </div>
+      </div>
+    ),
   },
   {
     route: "/favorites",
     target: "add-favorite",
     title: "Favorites",
-    body: "Things you buy often. Type a name to watch it at every store, or tap a product in the suggestions to watch just that one at its store. On offer? The favorite says so; tap it to see where. In a list, one tap puts a favorite on it.",
+    body: "Things you buy often, in two kinds. In a list, one tap on a favorite puts it on the list.",
+    preview: (
+      <div className="tour-preview tour-examples">
+        <div className="tour-example tour-example-card">
+          <b>Pindakaas</b>
+          <span className="t-small">Typed: every pindakaas on offer, at every store.</span>
+        </div>
+        <div className="tour-example tour-example-card">
+          <b>Calvé Pindakaas 350 g</b>
+          <span className="t-small">Tapped in the suggestions: only this one, only at Jumbo.</span>
+        </div>
+        <div className="tour-example tour-example-card">
+          <span className="tour-example-top">
+            <b>Halfvolle melk</b>
+            <span className="item-hint">
+              <Icon name="tag" size={16} />
+              On offer
+            </span>
+          </span>
+          <span className="t-small">Tap it: Lidl €0,99, Jumbo €1,09.</span>
+        </div>
+      </div>
+    ),
   },
   {
-    route: "/favorites",
+    route: "/offers",
+    target: "search",
+    title: "Is it a good deal?",
+    body: "In Products, search something like “chocomel”: every one of them, ranked by price per litre, offers and regular prices together.",
+  },
+  {
+    route: "/offers",
+    target: "filters",
+    title: "Filters",
+    body: "Without a search, Products shows this week's offers at your stores. Filters keeps the rest out of the way: on offer only, a category, the order.",
+  },
+  {
+    route: "/offers",
     target: "tabs",
     title: "Red counts",
-    body: "News shows as a red count: new offers at your stores, favorites on offer, a list shared with you or items someone added to one.",
+    body: "News shows as a red count: favorites on offer on Favorites, new offers at your stores on Products.",
     preview: (
       <div className="tour-preview tour-preview-row">
         <span className="tabbar-icon">
@@ -135,7 +183,7 @@ const STEPS: Step[] = [
     route: "/profile",
     target: "stores",
     title: "Your stores",
-    body: "Tell Baskit where you shop. Mine comes first, Sometimes is worth a trip for a good offer, Never is hidden everywhere.",
+    body: "Tell Baskit where you shop. Mine comes first, Sometimes is worth a trip for a good offer, Never is hidden everywhere, also in Products.",
   },
   {
     route: "/profile",

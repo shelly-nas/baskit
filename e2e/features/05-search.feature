@@ -15,5 +15,5 @@ Feature: Search offers
     Then the list "Groceries" has 1 item
 
   Scenario: Find products at their regular price too
-    When I switch off "On offer"
+    When I switch off "On offer only"
     Then I see products at their regular price

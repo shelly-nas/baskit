@@ -3,6 +3,7 @@ import { Icon } from "../components/Icon";
 import { searchOffers } from "./api";
 import { dealLabel, perUnit, price, type PricePerUnit } from "./format";
 import { OfferSheet } from "./OfferSheet";
+import { FilterChoices, FilterSheet, useProductFilters } from "./productFilters";
 import { useStores } from "./StoresContext";
 import { brandColor, byUnitPrice, isOnOffer, type Offer } from "./types";
 
@@ -15,8 +16,8 @@ const UNIT_LABELS: Record<PricePerUnit["unit"], string> = { l: "Per litre", kg: 
  * The answer to a search: every product matching it, offers and regular
  * prices together, cheapest per kg, litre or piece first, so an offer can be
  * judged against the rest. The variants (full, half-full, light) are rows of
- * the same view. Stores set to Never are left out; "My stores" narrows to the
- * user's own. Products without a known pack size come last, by price only.
+ * the same view. Stores set to Never are left out; the user's own stores are
+ * marked. "On offer only" and a pack size are in the Filters panel. Products without a known pack size come last, by price only.
  */
 export function CompareResults({ text }: { text: string }) {
   const { ready, shown: stores, usual } = useStores();
@@ -24,9 +25,8 @@ export function CompareResults({ text }: { text: string }) {
   const [products, setProducts] = useState<Offer[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [size, setSize] = useState<string | null>(null);
-  const [offersOnly, setOffersOnly] = useState(false);
-  const [mine, setMine] = useState(false);
+  const filters = useProductFilters();
+  const { size, offersOnly } = filters;
   const [open, setOpen] = useState<Offer | null>(null);
   const request = useRef(0);
 
@@ -49,17 +49,11 @@ export function CompareResults({ text }: { text: string }) {
   }, [text, storeKey]);
 
   useEffect(() => {
-    setSize(null);
     // Not before the stores are known: the skeleton shows meanwhile.
     if (text && ready) void load();
   }, [text, load, ready]);
 
-  const shown = (products ?? []).filter(
-    (p) =>
-      (!size || p.packSize === size) &&
-      (!offersOnly || isOnOffer(p)) &&
-      (!mine || usual.includes(p.supermarket.key)),
-  );
+  const shown = (products ?? []).filter((p) => (!size || p.packSize === size) && (!offersOnly || isOnOffer(p)));
   const known = shown.filter((p) => p.pricePerUnit);
   const unknown = shown.filter((p) => !p.pricePerUnit);
   // One group per unit, the unit with the most products first.
@@ -71,48 +65,6 @@ export function CompareResults({ text }: { text: string }) {
 
   return (
     <>
-      {products && products.length > 0 && (
-        <div className="filter-row" aria-label="Filters">
-          <button
-            type="button"
-            className={`chip chip-sm${offersOnly ? " is-active" : ""}`}
-            aria-pressed={offersOnly}
-            onClick={() => setOffersOnly(!offersOnly)}
-          >
-            On offer only
-          </button>
-          {usual.length > 0 && (
-            <button
-              type="button"
-              className={`chip chip-sm${mine ? " is-active" : ""}`}
-              aria-pressed={mine}
-              onClick={() => setMine(!mine)}
-            >
-              My stores
-            </button>
-          )}
-          <button
-            type="button"
-            className={`chip chip-sm${size === null ? " is-active" : ""}`}
-            aria-pressed={size === null}
-            onClick={() => setSize(null)}
-          >
-            All sizes
-          </button>
-          {sizes.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`chip chip-sm${size === s ? " is-active" : ""}`}
-              aria-pressed={size === s}
-              onClick={() => setSize(size === s ? null : s)}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
       {products === null && !error && (
         <div className="offer-grid" aria-busy="true">
           {[0, 1, 2, 3].map((i) => (
@@ -194,6 +146,24 @@ export function CompareResults({ text }: { text: string }) {
       )}
 
       {open && <OfferSheet offer={open} onClose={() => setOpen(null)} />}
+      {filters.open && (
+        <FilterSheet
+          offersOnly={offersOnly}
+          onOffersOnly={filters.setOffersOnly}
+          active={filters.active}
+          onClear={filters.clear}
+          onClose={filters.close}
+        >
+          {sizes.length > 0 && (
+            <FilterChoices
+              title="Pack size"
+              options={[{ value: "", label: "All sizes" }, ...sizes.map((s) => ({ value: s, label: s }))]}
+              value={size ?? ""}
+              onChange={(s) => filters.setSize(s || null)}
+            />
+          )}
+        </FilterSheet>
+      )}
     </>
   );
 }

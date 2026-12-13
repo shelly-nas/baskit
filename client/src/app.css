@@ -938,8 +938,6 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .compare-bar.is-offer { background: var(--warning); }
 .tag-best { background: var(--success-soft); color: var(--success); }
 .tag-muted { background: var(--surface-3); color: var(--text-muted); }
-/* "New offers since your last visit" on Offers, with a button per store. */
-.new-offers { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
 
 /* One of the user's own stores ("My store" in the profile). */
 .store-mine { color: var(--primary); font-weight: 600; }
@@ -1029,6 +1027,20 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
   color: var(--on-primary);
 }
 .tour-done { color: var(--text-muted); text-decoration: line-through; }
+/* Examples in a step: small cards like the real ones. */
+.tour-examples { flex-direction: column; gap: 6px; }
+.tour-example { display: flex; align-items: center; gap: 12px; color: var(--text); }
+.tour-example-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.tour-example-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-example .news-dot { width: 10px; height: 10px; border-radius: var(--radius-full); background: var(--error); }
 @media (prefers-reduced-motion: reduce) {
   .tour-spot, .tour-card, .tour-dim { transition: none; animation: none; }
 }
@@ -1050,3 +1062,26 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .whats-new[open] summary svg { transform: rotate(90deg); }
 .whats-new ul { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
 .whats-new .btn { margin-bottom: 16px; }
+
+/* ---- Products: the Filters button at the top and its panel (offers/productFilters.tsx) ---- */
+.topbar-filters { position: relative; }
+.filter-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.filter-sheet { display: flex; flex-direction: column; gap: 16px; }
+.filter-switch { justify-content: space-between; color: var(--text); font-size: 16px; }
+.filter-group { display: flex; flex-direction: column; gap: 8px; }
+.filter-actions { display: flex; justify-content: space-between; gap: 8px; }
+.new-offers { margin-bottom: 12px; padding: 12px 16px; color: var(--text); }

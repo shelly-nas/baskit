@@ -55,7 +55,7 @@ describe("compare products", () => {
     expect(within(best).queryByText("A regular price is cheaper")).not.toBeInTheDocument();
   });
 
-  it("leaves out stores set to Never, and narrows to my stores", async () => {
+  it("leaves out stores set to Never and marks my own", async () => {
     const { fetch } = fakeBackend({
       offers: products,
       supermarkets: [{ key: "albert-heijn", name: "Albert Heijn" }, lidl, plus],
@@ -70,26 +70,34 @@ describe("compare products", () => {
     );
     await waitFor(() => expect(names("Per litre")).not.toContain("Chocomel vol, PLUS, €2,15/l"));
     expect(within(screen.getByRole("button", { name: "Chocomel 1 liter, Lidl, €1,39/l" })).getByText(/Your store/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "My stores" }));
-    expect(names("Per litre")).toEqual(["Chocomel 1 liter, Lidl, €1,39/l", "Chocomel 200 ml, Lidl, €2,45/l"]);
+    // No store filter here: that is Your stores in the profile.
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const panel = await screen.findByRole("dialog", { name: "Filters" });
+    expect(within(panel).queryByText(/stores/i)).not.toBeInTheDocument();
   });
 
-  it("filters on a pack size and on offers only", async () => {
+  it("filters on a pack size and on offers only, in the Filters panel", async () => {
     fakeBackend({ offers: products });
     open("/offers?q=chocomel");
     await screen.findByRole("region", { name: "Per litre" });
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    let panel = await screen.findByRole("dialog", { name: "Filters" });
     // Only sizes more than one product comes in.
-    expect(screen.queryByRole("button", { name: "200 ml" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "1 liter" }));
+    expect(within(panel).queryByRole("radio", { name: "200 ml" })).not.toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("radio", { name: "1 liter" }));
     expect(names("Per litre")).toHaveLength(3);
     expect(screen.queryByRole("region", { name: "Per piece" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "1 liter" }));
-    expect(screen.getByRole("button", { name: "All sizes" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "On offer only" }));
+    await userEvent.click(within(panel).getByRole("switch", { name: "On offer only" }));
     expect(names("Per litre")).toEqual(["Chocomel 1 liter, Lidl, €1,39/l", "Chocomel 6 x 200 ml, Albert Heijn, €2,74/l"]);
-    await userEvent.click(screen.getByRole("button", { name: "1 liter" }));
-    await userEvent.click(screen.getByRole("button", { name: "All sizes" }));
-    expect(screen.getByRole("button", { name: "1 liter" })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(within(panel).getByRole("button", { name: "Done" }));
+    // The button counts what is on; Clear filters puts everything back.
+    expect(screen.getByRole("button", { name: "Filters, 2 on" })).toHaveTextContent("2");
+    await userEvent.click(screen.getByRole("button", { name: "Filters, 2 on" }));
+    panel = await screen.findByRole("dialog", { name: "Filters" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Clear filters" }));
+    expect(within(panel).getByRole("radio", { name: "All sizes" })).toHaveAttribute("aria-checked", "true");
+    expect(names("Per litre")).toHaveLength(4);
+    expect(window.location.search).toBe("?q=chocomel&filters=1");
   });
 
   it("opens a product, and searches something else", async () => {

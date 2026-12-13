@@ -165,14 +165,17 @@ Then("I see the products ranked by price per unit", async ({ baskit }) => {
   ).toBeVisible();
 });
 
-When("I go to the offers", async ({ baskit }) => {
-  await baskit.tab("Offers");
+When("I go to the products", async ({ baskit }) => {
+  await baskit.tab("Products");
 });
 
 Then("I see no store filter for {string}", async ({ baskit }, store: string) => {
-  const filters = baskit.page.getByLabel("Filters");
-  await expect(filters.getByRole("button", { name: "On offer" })).toBeVisible();
-  await expect(filters.getByRole("button", { name: store, exact: true })).toHaveCount(0);
+  // Which stores show is Your stores in the profile: Products has no store filter, not even in its Filters panel.
+  await baskit.button("Filters").click();
+  const panel = baskit.page.getByRole("dialog", { name: "Filters" });
+  await expect(panel.getByRole("switch", { name: "On offer only" })).toBeVisible();
+  await expect(panel.getByText(store, { exact: true })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Done" }).click();
 });
 
 Then("{string} is marked as not found in any store", async ({ baskit }, item: string) => {
@@ -241,7 +244,7 @@ Then("the Favorites tab says {int} favorite(s) is/are on offer", async ({ baskit
   await expect(tab).toHaveAccessibleDescription(count === 1 ? "1 favorite on offer" : `${count} favorites on offer`);
 });
 
-When("I open the {string} tab", async ({ baskit }, name: "Offers" | "Lists" | "Favorites") => {
+When("I open the {string} tab", async ({ baskit }, name: "Products" | "Lists" | "Favorites") => {
   await baskit.tab(name);
 });
 
@@ -307,7 +310,7 @@ Then("{string} sees the list {string} with {string}", async ({ baskit }, _name: 
 // ---- Offers ----
 
 Then("I see offers from the supermarkets", async ({ baskit }) => {
-  await baskit.tab("Offers");
+  await baskit.tab("Products");
   await expect(baskit.page.getByRole("button", { name: /€/ }).first()).toBeVisible();
 });
 
@@ -320,9 +323,13 @@ async function resultCount(baskit: import("./fixtures").Baskit, unit: RegExp): P
 }
 
 When("I switch off {string}", async ({ baskit, world }, filter: string) => {
-  await baskit.tab("Offers");
+  await baskit.tab("Products");
   world.offerCount = await resultCount(baskit, /offers?/);
-  await baskit.button(filter).click();
+  // The filters sit behind the Filters button at the top.
+  await baskit.button("Filters").click();
+  const panel = baskit.page.getByRole("dialog", { name: "Filters" });
+  await panel.getByRole("switch", { name: filter }).uncheck({ force: true });
+  await panel.getByRole("button", { name: "Done" }).click();
 });
 
 Then("I see products at their regular price", async ({ baskit, world }) => {
@@ -331,7 +338,7 @@ Then("I see products at their regular price", async ({ baskit, world }) => {
 });
 
 When("I add the first offer to a new list {string}", async ({ baskit }, name: string) => {
-  await baskit.tab("Offers");
+  await baskit.tab("Products");
   await baskit.page.getByRole("button", { name: /€/ }).first().click();
   await baskit.button("Add to list").click();
   await baskit.button("New list").click();

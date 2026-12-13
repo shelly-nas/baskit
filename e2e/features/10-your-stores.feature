@@ -12,5 +12,5 @@ Feature: Your stores
     And I go to my profile
     Then "Jumbo" is set to "Mine"
     And "Lidl" is set to "Never"
-    When I go to the offers
+    When I go to the products
     Then I see no store filter for "Lidl"

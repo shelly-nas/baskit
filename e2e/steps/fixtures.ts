@@ -125,7 +125,7 @@ export class Baskit {
    * top right), first leaving the screens opened on top of the tabs (a list,
    * the profile, the users overview under it).
    */
-  async tab(name: "Offers" | "Lists" | "Favorites" | "Profile"): Promise<void> {
+  async tab(name: "Products" | "Lists" | "Favorites" | "Profile"): Promise<void> {
     const back = this.button("Back");
     const title = this.page.getByRole("heading", { level: 1 }).first();
     // A page still loading has no Back button yet; its title comes with it.

@@ -1,14 +1,14 @@
 @FR-010
 Feature: Favorites on offer
-  When something you buy often is on offer, the Offers tab shows it first.
+  When something you buy often is on offer, Products shows it first.
   Which offers exist changes every week, so the scenario takes a product
   that is on offer now and makes it a favorite.
 
-  Scenario: A favorite on offer shows on the Offers tab
+  Scenario: A favorite on offer shows on the Products tab
     Given I am signed in with a new account named "Sam"
     And a product on offer now is one of my favorites
     When I open Baskit again
-    And I go to the offers
+    And I go to the products
     Then I see that favorite under "Your favorites on offer"
 
   Scenario: The Favorites tab counts the favorites on offer and shows where

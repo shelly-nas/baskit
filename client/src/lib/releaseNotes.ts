@@ -9,6 +9,15 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.5.0",
+    tour: true,
+    notes: [
+      "Tabs in a new order: Lists, Favorites, Products. Offers is now called Products.",
+      "Products shows only your stores; filters sit behind the Filters button at the top.",
+      "The walkthrough has examples, and explains the red dot on shared lists.",
+    ],
+  },
+  {
     version: "2.4.1",
     notes: ["Your stores takes less room: one row per store, with Mine, Sometimes or Never beside it."],
   },

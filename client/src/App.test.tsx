@@ -113,13 +113,13 @@ describe("the tab bar", () => {
     open();
     const nav = await screen.findByRole("navigation", { name: "Main" });
     // Lists first: the app is a shopping list, offers come with it.
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Lists", "Offers", "Favorites"]);
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Lists", "Favorites", "Products"]);
     await waitFor(() =>
       expect(within(nav).getByRole("link", { name: "Lists" })).toHaveAttribute("aria-current", "page"),
     );
-    await userEvent.click(within(nav).getByRole("link", { name: "Offers" }));
-    expect(await screen.findByRole("heading", { name: "Offers" })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: "Offers" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(within(nav).getByRole("link", { name: "Products" }));
+    expect(await screen.findByRole("heading", { name: "Products" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(within(nav).getByRole("link", { name: "Favorites" }));
     expect(await screen.findByRole("heading", { name: "Favorites" })).toBeInTheDocument();
   });

@@ -6,17 +6,18 @@ import { initialsOf } from "../lib/initials";
 import { useFavorites } from "../lists/FavoritesContext";
 import { useLists } from "../lists/ListsContext";
 import { useFavoriteDeals } from "../offers/favoriteDeals";
+import { activeFilters } from "../offers/productFilters";
 import { useStores } from "../offers/StoresContext";
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: "/lists", label: "Lists", icon: "list" },
-  { to: "/offers", label: "Offers", icon: "tag" },
   { to: "/favorites", label: "Favorites", icon: "star" },
+  { to: "/offers", label: "Products", icon: "tag" },
 ];
 
 /**
  * The app frame in Liquid Glass. At the top right small glass buttons: the
- * profile everywhere, New list on Lists, and search on Offers, the only page
+ * profile everywhere, New list on Lists, and search and Filters on Products, the only page
  * whose content it searches (lists and favorites have their own add field).
  * Search turns into a search field across the top;
  * Escape or the close button turns it back. At the bottom a floating tab bar
@@ -25,7 +26,7 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
 export function Shell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState(params.get("q") ?? "");
   // How many favorites are on offer, as a counter on the Favorites tab.
@@ -39,6 +40,8 @@ export function Shell() {
   // The profile and admin are a step aside from the tabs: a back button, no tab bar.
   const noTabBar = /^\/(profile|admin)/.test(location.pathname);
   const onOffers = location.pathname.startsWith("/offers");
+  // Products keeps its filters in the address; the Filters button at the top counts them and opens the panel.
+  const filtersOn = onOffers ? activeFilters(params) : 0;
   // New list at the top of Lists, once there are lists (the empty state has its own button).
   const { lists } = useLists();
   const newList = location.pathname === "/lists" && (lists?.length ?? 0) > 0;
@@ -140,6 +143,31 @@ export function Shell() {
               {onOffers && (
                 <button
                   type="button"
+                  className="glass topbar-button topbar-filters"
+                  aria-label={filtersOn ? `Filters, ${filtersOn} on` : "Filters"}
+                  data-tour="filters"
+                  onClick={() =>
+                    setParams(
+                      (current) => {
+                        const next = new URLSearchParams(current);
+                        next.set("filters", "1");
+                        return next;
+                      },
+                      { replace: true },
+                    )
+                  }
+                >
+                  <Icon name="filter" size={20} />
+                  {filtersOn > 0 && (
+                    <span className="filter-count" aria-hidden="true">
+                      {filtersOn}
+                    </span>
+                  )}
+                </button>
+              )}
+              {onOffers && (
+                <button
+                  type="button"
                   className="glass topbar-button"
                   aria-label="Search"
                   data-tour="search"
@@ -184,6 +212,7 @@ export function Shell() {
             <NavLink
               key={tab.to}
               to={tab.to}
+              data-tour={`tab-${tab.label.toLowerCase()}`}
               className="tabbar-item"
               aria-describedby={news[tab.to].count > 0 ? `news-${tab.label}` : undefined}
             >
