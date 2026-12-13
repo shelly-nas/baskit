@@ -9,6 +9,12 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.6.0",
+    notes: [
+      "Favorites no longer fill the top of a list. Tap the star in the add field: + puts a favorite on the list, a check shows it is on it, and a tap on the check takes it off.",
+    ],
+  },
+  {
     version: "2.5.1",
     notes: ["The tab bar's selection moves the same way left and right; it no longer shoots past on the way right."],
   },

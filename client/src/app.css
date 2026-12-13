@@ -513,13 +513,13 @@ body { overflow-x: clip; }
 /* A 44px tap target around the 36px button. */
 .add-item-form .icon-btn::after { content: ""; position: absolute; inset: -4px; }
 .add-item-form .icon-btn:disabled { background: transparent; color: var(--text-disabled); }
+.add-item-form .add-item-star { color: var(--star); }
 .add-error { margin-top: 8px; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-sm { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; font-weight: 500; }
 .chip-sm svg { color: var(--star); }
 .chip-sm.is-active svg { color: var(--success); }
 .chip-store { color: var(--text-muted); font-weight: 400; }
-.favorites-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
 .list-empty { margin: 16px 0; }
 
 /* Dense, like a grouped list in iOS: more of the list fits on one screen.
@@ -1087,3 +1087,28 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .filter-group { display: flex; flex-direction: column; gap: 8px; }
 .filter-actions { display: flex; justify-content: space-between; gap: 8px; }
 .new-offers { margin-bottom: 12px; padding: 12px 16px; color: var(--text); }
+
+/* ---- The favorites sheet of a list (the star in the add field) ---- */
+.favorites-find { margin-bottom: 8px; }
+.favorites-pick { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow-y: auto; }
+.favorite-pick { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--border); }
+.favorite-pick:last-child { border-bottom: 0; }
+.favorite-pick-name { flex: 1; min-width: 0; display: flex; flex-direction: column; color: var(--text); overflow-wrap: anywhere; }
+.favorite-pick-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary);
+  cursor: pointer;
+  transition: background-color var(--duration) ease, transform 0.2s var(--spring);
+}
+.favorite-pick-button:active { transform: scale(0.9); }
+.favorite-pick-button.is-on-list { background: var(--success); color: var(--surface); }
+.favorite-pick-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
+.favorites-none { padding: 12px 0; }
+.favorites-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }

@@ -9,6 +9,7 @@ import { api } from "../lib/api";
 import { dealLabel, expiry, perUnit, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
 import { useNameSuggestions } from "../offers/ProductSuggestions";
+import { useFavoriteDeals } from "../offers/favoriteDeals";
 import { useItemDeals, useUnknownItems, type NameCheck } from "../offers/itemDeals";
 import { useStores } from "../offers/StoresContext";
 import { brandColor, itemCategory, type Offer } from "../offers/types";
@@ -21,7 +22,7 @@ import { sharedLabel, type ListItem, type ShoppingList } from "../lists/types";
 /** Grouped by shop section, or in the order the items were added. */
 const SORT_KEY = "baskit.lists.sort_by_layout";
 
-type Dialog = "rename" | "share" | "delete" | "leave" | { item: ListItem } | { hint: ListItem } | null;
+type Dialog = "rename" | "share" | "delete" | "leave" | "favorites" | { item: ListItem } | { hint: ListItem } | null;
 
 export default function ListDetail() {
   const { id } = useParams();
@@ -153,11 +154,11 @@ export default function ListDetail() {
         onAdd={(name, category) =>
           run(lists.addItem(list.id, name, category ? { category, offer: null } : undefined))
         }
+        onFavorites={() => setDialog("favorites")}
       />
-      <FavoritesBar list={list} onAdd={(name) => run(lists.addItem(list.id, name))} />
 
       {open.length === 0 && done.length === 0 && (
-        <p className="t-small list-empty">This list is empty. Type an item above, or tap a favorite.</p>
+        <p className="t-small list-empty">This list is empty. Type an item above, or tap the star for your favorites.</p>
       )}
 
       {/* One card, the shop sections as thin headers inside it (like Reminders). */}
@@ -223,6 +224,14 @@ export default function ListDetail() {
         />
       )}
       {dialog === "share" && <ShareSheet list={list} onClose={() => setDialog(null)} />}
+      {dialog === "favorites" && (
+        <FavoritesSheet
+          list={list}
+          onAdd={(name) => run(lists.addItem(list.id, name))}
+          onRemove={remove}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog && typeof dialog === "object" && "hint" in dialog && (
         <HintSheet
           list={list}
@@ -401,7 +410,16 @@ function ItemRow({
  * items, then names from the catalog ("Chocomel Vol", never one product at one
  * store), which also bring their shop section (FR-002).
  */
-function AddItem({ list, onAdd }: { list: ShoppingList; onAdd(name: string, category?: string | null): void }) {
+function AddItem({
+  list,
+  onAdd,
+  onFavorites,
+}: {
+  list: ShoppingList;
+  onAdd(name: string, category?: string | null): void;
+  /** The star in the field: the favorites, to put on the list. */
+  onFavorites(): void;
+}) {
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [names, clearNames] = useNameSuggestions(text);
@@ -463,6 +481,9 @@ function AddItem({ list, onAdd }: { list: ShoppingList; onAdd(name: string, cate
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
+        <button type="button" className="btn btn-quiet icon-btn add-item-star" aria-label="Favorites" onClick={onFavorites}>
+          <Icon name="star" size={20} />
+        </button>
         <button type="submit" className="btn btn-primary icon-btn" aria-label="Add" disabled={!text.trim()}>
           <Icon name="arrowUp" size={18} />
         </button>
@@ -485,34 +506,100 @@ function AddItem({ list, onAdd }: { list: ShoppingList; onAdd(name: string, cate
   );
 }
 
-/** The favorites, one tap onto the list. */
-function FavoritesBar({ list, onAdd }: { list: ShoppingList; onAdd(name: string): void }) {
+/** Above this many favorites the sheet gets a field to find one. */
+const FIND_FAVORITE_FROM = 8;
+
+/**
+ * The star in the add field: the favorites in a sheet. + puts one on the
+ * list (back, when it was checked off); one already on the list shows a check,
+ * and a tap on it takes it off again (with Undo). The list itself stays clear.
+ */
+function FavoritesSheet({
+  list,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  list: ShoppingList;
+  onAdd(name: string): void;
+  onRemove(item: ListItem): void;
+  onClose(): void;
+}) {
   const { favorites } = useFavorites();
-  const toast = useToast();
-  if (!favorites?.length) return null;
-  const onList = new Set(list.items.filter((i) => !i.is_completed).map((i) => i.name.toLowerCase()));
+  const deals = useFavoriteDeals(favorites);
+  const navigate = useNavigate();
+  const [find, setFind] = useState("");
+  const open = new Map(list.items.filter((i) => !i.is_completed).map((i) => [i.name.toLowerCase(), i]));
+  const onOffer = new Set(deals.map((d) => d.favorite.id));
+  const shown = (favorites ?? []).filter((f) => f.name.toLowerCase().includes(find.trim().toLowerCase()));
+
   return (
-    <section className="favorites-bar" aria-label="Favorites">
-      <h2 className="t-label">Favorites</h2>
-      <div className="chip-row">
-        {favorites.map((favorite) => {
-          const there = onList.has(favorite.name.toLowerCase());
-          return (
-            <button
-              key={favorite.id}
-              type="button"
-              className={`chip chip-sm${there ? " is-active" : ""}`}
-              aria-label={`Add ${favorite.name}${favorite.product ? ` (${favorite.product.supermarket_name})` : ""}`}
-              onClick={() => (there ? toast(`${favorite.name} is already on the list`) : onAdd(favorite.name))}
-            >
-              {there ? <Icon name="check" size={16} /> : <Icon name="star" size={16} filled />}
-              {favorite.name}
-              {favorite.product && <span className="chip-store">{favorite.product.supermarket_name}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <Sheet title="Favorites" onClose={onClose}>
+      {!favorites?.length ? (
+        <div className="favorites-empty">
+          <p className="t-small">
+            No favorites yet. Open an item and tap Add to favorites, or add them on the Favorites tab.
+          </p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              onClose();
+              navigate("/favorites");
+            }}
+          >
+            Go to Favorites
+          </button>
+        </div>
+      ) : (
+        <>
+          {favorites.length > FIND_FAVORITE_FROM && (
+            <input
+              className="input favorites-find"
+              type="search"
+              aria-label="Find a favorite"
+              placeholder="Find a favorite"
+              value={find}
+              onChange={(event) => setFind(event.target.value)}
+            />
+          )}
+          <ul className="favorites-pick" aria-label="Your favorites">
+            {shown.map((favorite) => {
+              const item = open.get(favorite.name.toLowerCase());
+              return (
+                <li key={favorite.id} className={`favorite-pick${item ? " is-on-list" : ""}`}>
+                  <span className="favorite-pick-name">
+                    <span>{favorite.name}</span>
+                    {favorite.product && <span className="t-small">Only at {favorite.product.supermarket_name}</span>}
+                  </span>
+                  {onOffer.has(favorite.id) && <span className="tag tag-deal">On offer</span>}
+                  {item ? (
+                    <button
+                      type="button"
+                      className="favorite-pick-button is-on-list"
+                      aria-label={`${favorite.name} is on the list. Take it off`}
+                      onClick={() => onRemove(item)}
+                    >
+                      <Icon name="check" size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="favorite-pick-button"
+                      aria-label={`Add ${favorite.name}`}
+                      onClick={() => onAdd(favorite.name)}
+                    >
+                      <Icon name="plus" size={18} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+            {shown.length === 0 && <li className="t-small favorites-none">No favorite matches "{find}".</li>}
+          </ul>
+        </>
+      )}
+    </Sheet>
   );
 }
 

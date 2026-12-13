@@ -238,20 +238,57 @@ describe("a list", () => {
     expect(screen.queryByLabelText("Suggestions")).not.toBeInTheDocument();
   });
 
-  it("puts a favorite on the list with one tap", async () => {
-    fakeBackend({
-      lists: [list("Weekend", [item("Tea")])],
+  it("puts favorites on the list from the star, and takes one off again", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Weekend", [item("Tea"), item("Bread", { is_completed: true })])],
       favorites: [
         { id: "f1", name: "Milk", quantity: null, created_at: "" },
         { id: "f2", name: "Tea", quantity: null, created_at: "" },
+        { id: "f3", name: "Bread", quantity: null, created_at: "" },
       ],
     });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    await userEvent.click(await screen.findByRole("button", { name: "Add Milk" }));
-    expect(row("Milk")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Add Tea" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Tea is already on the list");
+    // No favorites above the list any more: they sit behind the star in the add field.
+    expect(screen.queryByRole("button", { name: "Add Milk" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
+    // Tea is on the list already: a check, not a +.
+    expect(within(sheet).getByRole("button", { name: "Tea is on the list. Take it off" })).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Add Milk" }));
+    expect(await within(sheet).findByRole("button", { name: "Milk is on the list. Take it off" })).toBeInTheDocument();
+    // A checked-off favorite goes back on the list.
+    await userEvent.click(within(sheet).getByRole("button", { name: "Add Bread" }));
+    await waitFor(() => expect(state.lists[0].items.find((i) => i.name === "Bread")?.is_completed).toBe(false));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Tea is on the list. Take it off" }));
+    expect(await within(sheet).findByRole("button", { name: "Add Tea" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Removed Tea");
+    await waitFor(() => expect(state.lists[0].items.some((i) => i.name === "Tea")).toBe(false));
+  });
+
+  it("finds a favorite when there are many, and sends you to Favorites when there are none", async () => {
+    fakeBackend({
+      lists: [list("Weekend")],
+      favorites: Array.from({ length: 10 }, (_, i) => ({ id: `f${i}`, name: `Fav ${i}`, quantity: null, created_at: "" })),
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
+    await userEvent.type(within(sheet).getByRole("searchbox", { name: "Find a favorite" }), "7");
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(1);
+    await userEvent.type(within(sheet).getByRole("searchbox", { name: "Find a favorite" }), "x");
+    expect(within(sheet).getByText('No favorite matches "7x".')).toBeInTheDocument();
+  });
+
+  it("explains the star when there are no favorites yet", async () => {
+    fakeBackend({ lists: [list("Weekend")] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
+    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Go to Favorites" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/favorites"));
   });
 
   it("makes an item a favorite, sets its quantity and removes it", async () => {
@@ -261,8 +298,8 @@ describe("a list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
     let sheet = await screen.findByRole("dialog", { name: "Coffee" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Add to favorites" }));
-    expect(await screen.findByRole("button", { name: "Add Coffee" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Added Coffee to favorites");
+    expect(await screen.findByRole("status")).toHaveTextContent("Added Coffee to favorites");
+    await waitFor(() => expect(state.favorites.map((f) => f.name)).toEqual(["Coffee"]));
 
     await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
     sheet = await screen.findByRole("dialog", { name: "Coffee" });
@@ -274,7 +311,7 @@ describe("a list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
     sheet = await screen.findByRole("dialog", { name: "Coffee" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove from favorites" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Add Coffee" })).not.toBeInTheDocument());
+    await waitFor(() => expect(state.favorites).toEqual([]));
 
     await userEvent.click(screen.getByRole("button", { name: "Open Coffee" }));
     sheet = await screen.findByRole("dialog", { name: "Coffee" });

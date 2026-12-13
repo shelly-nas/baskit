@@ -92,7 +92,12 @@ When("I make {string} a favorite", async ({ baskit }, item: string) => {
 });
 
 When("I tap the favorite {string}", async ({ baskit }, name: string) => {
-  await baskit.button(`Add ${name}`).click();
+  // The favorites sit behind the star in the add field.
+  await baskit.button("Favorites").click();
+  const sheet = baskit.page.getByRole("dialog", { name: "Favorites" });
+  await sheet.getByRole("button", { name: `Add ${name}` }).click();
+  await expect(sheet.getByRole("button", { name: `${name} is on the list. Take it off` })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
 });
 
 // ---- In the shop ----
