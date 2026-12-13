@@ -228,9 +228,11 @@ body { overflow-x: clip; }
   border-radius: var(--radius-full);
   background: var(--glass-select);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
-  transform: translateX(calc(var(--active, 0) * 100%));
-  transition: transform 0.5s var(--spring);
-  will-change: transform;
+  /* `translate`, not `transform`: CSS applies `scale` (the stretch while it moves, shell/Shell.tsx)
+     between the two, so a transform would be stretched too and overshoot further to the right. */
+  translate: calc(var(--active, 0) * 100%) 0;
+  transition: translate 0.5s var(--spring);
+  will-change: translate, scale;
 }
 .tabbar-item {
   position: relative;

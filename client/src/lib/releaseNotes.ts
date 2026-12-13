@@ -9,6 +9,10 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.5.1",
+    notes: ["The tab bar's selection moves the same way left and right; it no longer shoots past on the way right."],
+  },
+  {
     version: "2.5.0",
     tour: true,
     notes: [
