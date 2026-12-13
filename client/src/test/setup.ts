@@ -41,3 +41,6 @@ beforeEach(clearItemDeals);
 
 import { clearAppVersion } from "../lib/appVersion";
 beforeEach(clearAppVersion);
+
+import { clearFavoriteDeals } from "../offers/favoriteDeals";
+beforeEach(clearFavoriteDeals);

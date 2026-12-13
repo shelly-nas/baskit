@@ -11,6 +11,14 @@ Feature: Favorites on offer
     And I go to the products
     Then I see that favorite under "Your favorites on offer"
 
+  Scenario: Put a favorite on offer on a list from the tag in the add field
+    Given I am signed in with a new account named "Roos"
+    And a product on offer now is one of my favorites
+    And I have a list called "Weekend" with "Brood"
+    When I open the list "Weekend"
+    And I tap the favorite on offer from the add field
+    Then that favorite is on the list
+
   Scenario: The Favorites tab counts the favorites on offer and shows where
     Given I am signed in with a new account named "Noor"
     And a product on offer now is one of my favorites

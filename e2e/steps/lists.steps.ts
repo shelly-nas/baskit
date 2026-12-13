@@ -91,13 +91,17 @@ When("I make {string} a favorite", async ({ baskit }, item: string) => {
   await baskit.button("Add to favorites").click();
 });
 
-When("I tap the favorite {string}", async ({ baskit }, name: string) => {
-  // The favorites sit behind the star in the add field.
-  await baskit.button("Favorites").click();
-  const sheet = baskit.page.getByRole("dialog", { name: "Favorites" });
-  await sheet.getByRole("button", { name: `Add ${name}` }).click();
-  await expect(sheet.getByRole("button", { name: `${name} is on the list. Take it off` })).toBeVisible();
+When("I tap the favorite on offer from the add field", async ({ baskit, world }) => {
+  // The favorites on offer sit behind the tag in the add field.
+  await baskit.button(/^Favorites on offer/).click();
+  const sheet = baskit.page.getByRole("dialog", { name: "Favorites on offer" });
+  await sheet.getByRole("button", { name: `Add ${world.favoriteName}` }).click();
+  await expect(sheet.getByRole("button", { name: `${world.favoriteName} is on the list. Take it off` })).toBeVisible();
   await sheet.getByRole("button", { name: "Close" }).click();
+});
+
+Then("that favorite is on the list", async ({ baskit, world }) => {
+  await expect(baskit.page.getByRole("group", { name: world.favoriteName! })).toBeVisible();
 });
 
 // ---- In the shop ----

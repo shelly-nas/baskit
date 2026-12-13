@@ -238,21 +238,28 @@ describe("a list", () => {
     expect(screen.queryByLabelText("Suggestions")).not.toBeInTheDocument();
   });
 
-  it("puts favorites on the list from the star, and takes one off again", async () => {
+  it("puts favorites on offer on the list from the tag, and takes one off again", async () => {
     const { state } = fakeBackend({
       lists: [list("Weekend", [item("Tea"), item("Bread", { is_completed: true })])],
       favorites: [
         { id: "f1", name: "Milk", quantity: null, created_at: "" },
         { id: "f2", name: "Tea", quantity: null, created_at: "" },
         { id: "f3", name: "Bread", quantity: null, created_at: "" },
+        { id: "f4", name: "Coffee", quantity: null, created_at: "" },
       ],
+      // Coffee is not on offer: it stays out of the sheet.
+      offers: [rawOffer("Milk", true, { id: 1 }), rawOffer("Tea", true, { id: 2 }), rawOffer("Bread", true, { id: 3 })],
     });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    // No favorites above the list any more: they sit behind the star in the add field.
+    // Nothing above the list: the favorites on offer sit behind the tag in the add field, counted.
     expect(screen.queryByRole("button", { name: "Add Milk" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
-    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
+    const tag = await screen.findByRole("button", { name: "Favorites on offer, 2 not on the list" });
+    expect(tag).toHaveTextContent("2");
+    await userEvent.click(tag);
+    const sheet = await screen.findByRole("dialog", { name: "Favorites on offer" });
+    expect(within(sheet).queryByText("Coffee")).not.toBeInTheDocument();
+    expect(within(sheet).getAllByText("Albert Heijn €1,99")).toHaveLength(3);
     // Tea is on the list already: a check, not a +.
     expect(within(sheet).getByRole("button", { name: "Tea is on the list. Take it off" })).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Add Milk" }));
@@ -266,27 +273,13 @@ describe("a list", () => {
     await waitFor(() => expect(state.lists[0].items.some((i) => i.name === "Tea")).toBe(false));
   });
 
-  it("finds a favorite when there are many, and sends you to Favorites when there are none", async () => {
-    fakeBackend({
-      lists: [list("Weekend")],
-      favorites: Array.from({ length: 10 }, (_, i) => ({ id: `f${i}`, name: `Fav ${i}`, quantity: null, created_at: "" })),
-    });
+  it("says so when no favorite is on offer, and points to Favorites", async () => {
+    fakeBackend({ lists: [list("Weekend")], favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }] });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
-    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
-    await userEvent.type(within(sheet).getByRole("searchbox", { name: "Find a favorite" }), "7");
-    expect(within(sheet).getAllByRole("listitem")).toHaveLength(1);
-    await userEvent.type(within(sheet).getByRole("searchbox", { name: "Find a favorite" }), "x");
-    expect(within(sheet).getByText('No favorite matches "7x".')).toBeInTheDocument();
-  });
-
-  it("explains the star when there are no favorites yet", async () => {
-    fakeBackend({ lists: [list("Weekend")] });
-    open("/lists/l-Weekend");
-    await heading("Weekend");
-    await userEvent.click(screen.getByRole("button", { name: "Favorites" }));
-    const sheet = await screen.findByRole("dialog", { name: "Favorites" });
+    await userEvent.click(screen.getByRole("button", { name: "Favorites on offer" }));
+    const sheet = await screen.findByRole("dialog", { name: "Favorites on offer" });
+    expect(within(sheet).getByText(/None of your favorites is on offer/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Go to Favorites" }));
     await waitFor(() => expect(window.location.pathname).toBe("/favorites"));
   });
