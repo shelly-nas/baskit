@@ -328,7 +328,10 @@ When("I switch off {string}", async ({ baskit, world }, filter: string) => {
   // The filters sit behind the Filters button at the top.
   await baskit.button("Filters").click();
   const panel = baskit.page.getByRole("dialog", { name: "Filters" });
-  await panel.getByRole("switch", { name: filter }).uncheck({ force: true });
+  // The switch's own box is hidden; tap its label, as a person does.
+  const toggle = panel.getByRole("switch", { name: filter });
+  await panel.getByText(filter, { exact: true }).click();
+  await expect(toggle).not.toBeChecked();
   await panel.getByRole("button", { name: "Done" }).click();
 });
 
