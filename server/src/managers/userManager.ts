@@ -19,6 +19,8 @@ export interface UserJson {
   is_active: boolean;
   created_at: string;
   last_login_at: string | null;
+  /** Saw or skipped the walkthrough; a new account has not. */
+  tour_done: boolean;
 }
 
 function toJson(row: any): UserJson {
@@ -30,10 +32,11 @@ function toJson(row: any): UserJson {
     is_active: row.is_active,
     created_at: row.created_at,
     last_login_at: row.last_login_at,
+    tour_done: row.tour_done,
   };
 }
 
-const USER_COLUMNS = "id, email, display_name, role, is_active, created_at, last_login_at";
+const USER_COLUMNS = "id, email, display_name, role, is_active, created_at, last_login_at, tour_done";
 
 function normalizeEmail(email: unknown): string {
   const value = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -124,8 +127,12 @@ export async function getUser(id: string): Promise<UserJson> {
   return toJson(result.rows[0]);
 }
 
-/** Changes the signed-in user's name and/or password. */
+/** Changes the signed-in user's name and/or password, or notes that they saw the walkthrough. */
 export async function updateMe(id: string, body: any): Promise<UserJson> {
+  if (body?.tourDone !== undefined) {
+    if (typeof body.tourDone !== "boolean") throw badRequest("Invalid tourDone");
+    await dbContext.query("UPDATE users SET tour_done = $2 WHERE id = $1", [id, body.tourDone]);
+  }
   if (body?.displayName !== undefined) {
     await dbContext.query("UPDATE users SET display_name = $2 WHERE id = $1", [
       id,

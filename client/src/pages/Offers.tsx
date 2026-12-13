@@ -159,7 +159,7 @@ function Browse({ fresh }: { fresh: Supermarket[] }) {
         </section>
       )}
 
-      <div className="filter-row" aria-label="Filters">
+      <div className="filter-row" aria-label="Filters" data-tour="offer-filters">
         <button
           type="button"
           className={`chip chip-sm${filters.offersOnly ? " is-active" : ""}`}

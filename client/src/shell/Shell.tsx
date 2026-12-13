@@ -142,6 +142,7 @@ export function Shell() {
                   type="button"
                   className="glass topbar-button"
                   aria-label="Search"
+                  data-tour="search"
                   onClick={() => setSearching(true)}
                 >
                   <Icon name="search" size={20} />
@@ -152,6 +153,7 @@ export function Shell() {
                   type="button"
                   className="glass topbar-button"
                   aria-label="New list"
+                  data-tour="new-list"
                   onClick={() => navigate("/lists?new=1")}
                 >
                   <Icon name="plus" size={20} />
@@ -172,6 +174,7 @@ export function Shell() {
 
       {!noTabBar && (
         <nav
+          data-tour="tabs"
           className="glass tabbar"
           aria-label="Main"
           style={{ "--active": active } as CSSProperties}

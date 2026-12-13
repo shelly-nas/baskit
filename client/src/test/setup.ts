@@ -38,3 +38,6 @@ if (!("PointerEvent" in window)) {
 // Offer hints are kept for 30 minutes; every test starts without them.
 import { clearItemDeals } from "../offers/itemDeals";
 beforeEach(clearItemDeals);
+
+import { clearAppVersion } from "../lib/appVersion";
+beforeEach(clearAppVersion);

@@ -19,6 +19,9 @@ Module map of the app, the server and the deployment: [docs/ARCHITECTURE.md](doc
   `server/migrations/NNN_*.sql`.
 - **Scenarios:** when a feature changes, update or add its Gherkin scenario in `e2e/features/`. Give every
   icon-only button an `aria-label`: the scenarios find controls by their accessible label.
+- **Release notes:** when a change is something users notice, add a line for the coming version to
+  `client/src/lib/releaseNotes.ts` (a `feat` makes the next minor version); mark a release `tour: true` when it
+  changes how Baskit works, and keep `components/Tour.tsx` in step with the app.
 - **After adding, removing or renaming a module, or moving a responsibility**, update its section of
   `docs/ARCHITECTURE.md` (and `README.md` when it describes it). Change this file only when a rule or command changes.
 

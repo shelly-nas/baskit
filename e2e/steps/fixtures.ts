@@ -27,7 +27,17 @@ export class World {
 
 export const test = base.extend<{ world: World; baskit: Baskit }>({
   world: async ({}, use) => use(new World()),
-  baskit: async ({ page, request }, use) => use(new Baskit(page, request)),
+  baskit: async ({ page, request }, use) => {
+    // The "what's new" card after an update is for people, not for every scenario.
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("baskit.notes.seen", "999.0.0");
+      } catch {
+        // No storage: no card either.
+      }
+    });
+    await use(new Baskit(page, request));
+  },
 });
 
 export const { Given, When, Then } = createBdd(test);
@@ -167,12 +177,20 @@ export class Baskit {
 
   // ---- Test data through the API, for the "Given" steps ----
 
-  async register(account: Account): Promise<Account> {
+  /** A new account; it has seen the walkthrough unless [tour], so other scenarios are not in its way. */
+  async register(account: Account, tour = false): Promise<Account> {
     const res = await this.request.post("/api/auth/register", {
       data: { displayName: account.name, email: account.email, password: account.password },
     });
     expect(res.status(), await res.text()).toBe(201);
     account.token = (await res.json()).token;
+    if (!tour) {
+      const done = await this.request.patch("/api/auth/me", {
+        headers: { Authorization: `Bearer ${account.token}` },
+        data: { tourDone: true },
+      });
+      expect(done.status(), await done.text()).toBe(200);
+    }
     return account;
   }
 

@@ -60,3 +60,12 @@ test("an admin gives a user who forgot their password a temporary one", async ()
   });
   assert.equal(fresh.status, 200);
 });
+
+test("a new account has not seen the walkthrough until it says so", async () => {
+  const user = await signUp(server.url, "tour@b.nl");
+  assert.equal((await user.call("GET", "/auth/me")).body.tour_done, false);
+  assert.equal((await user.call("PATCH", "/auth/me", { tourDone: "yes" })).status, 400);
+  const done = await user.call("PATCH", "/auth/me", { tourDone: true });
+  assert.equal(done.body.tour_done, true);
+  assert.equal((await user.call("GET", "/auth/me")).body.tour_done, true);
+});

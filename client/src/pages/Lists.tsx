@@ -20,7 +20,7 @@ export default function Lists() {
   }, [params, setParams]);
 
   const newList = (
-    <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+    <button type="button" className="btn btn-primary" data-tour="new-list" onClick={() => setCreating(true)}>
       New list
     </button>
   );

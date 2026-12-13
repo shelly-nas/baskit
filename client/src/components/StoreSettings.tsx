@@ -24,7 +24,7 @@ export function StoreSettings() {
   ];
 
   return (
-    <section className="section" aria-labelledby="stores-heading">
+    <section className="section" aria-labelledby="stores-heading" data-tour="stores">
       <h2 id="stores-heading" className="t-label">
         Your stores
       </h2>

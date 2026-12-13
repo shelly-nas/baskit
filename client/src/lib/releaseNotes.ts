@@ -1,0 +1,58 @@
+/**
+ * What changed for the user, per release, newest first; written by hand when
+ * a release changes something people notice. The profile's App section shows
+ * the notes of the running version (or the newest before it). A release with
+ * `tour` changes how Baskit works: after updating, people get one card with
+ * its notes and the offer to walk through the app again.
+ */
+export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: "2.4.0",
+    tour: true,
+    notes: [
+      "How Baskit works: a short walkthrough, from your profile at any time.",
+      "What's new: these notes, under App in your profile.",
+    ],
+  },
+  {
+    version: "2.3.0",
+    notes: [
+      "A red count on Offers when your stores have new offers.",
+      "A red dot on a shared list when someone else adds items.",
+    ],
+  },
+  {
+    version: "2.2.0",
+    tour: true,
+    notes: [
+      "Baskit opens on your lists.",
+      "Your stores in the profile: My store, Sometimes or Never, for the whole app.",
+      "Searching compares every product by price per unit.",
+      "List items are plain names; a dotted line marks a name no store sells.",
+      "A red count on Lists for a list shared with you. Toasts can be closed.",
+    ],
+  },
+  {
+    version: "2.1.0",
+    notes: ["Unpick an offer you picked; the tag then shows its store, like “@ Lidl”."],
+  },
+];
+
+/** -1, 0 or 1 for "2.10.0" against "2.9.1". */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return Math.sign(d);
+  }
+  return 0;
+}
+
+/** The notes of [version], or of the newest release before it; null without any. */
+export function notesFor(version: string | null): ReleaseNote | null {
+  if (!version || !/^\d+\.\d+\.\d+$/.test(version)) return null;
+  return RELEASE_NOTES.find((n) => compareVersions(n.version, version) <= 0) ?? null;
+}

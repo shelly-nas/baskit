@@ -9,6 +9,8 @@ export type User = {
   email: string;
   display_name: string;
   role: "user" | "admin";
+  /** Saw or skipped the walkthrough (components/Tour.tsx); false for a new account. */
+  tour_done?: boolean;
 };
 
 const TOKEN_KEY = "baskit.auth.token";
@@ -21,7 +23,12 @@ type AuthState = {
   signIn(email: string, password: string): Promise<void>;
   register(name: string, email: string, password: string): Promise<void>;
   signOut(): void;
-  updateProfile(changes: { displayName?: string; currentPassword?: string; newPassword?: string }): Promise<void>;
+  updateProfile(changes: {
+    displayName?: string;
+    currentPassword?: string;
+    newPassword?: string;
+    tourDone?: boolean;
+  }): Promise<void>;
   deleteAccount(password: string): Promise<void>;
 };
 

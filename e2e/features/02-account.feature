@@ -3,9 +3,11 @@ Feature: Account
   New users create their own account; no email is needed to confirm it.
   Users can change their name and password and delete their account.
 
-  Scenario: Create an account
+  Scenario: Create an account, and get shown around
     Given I open Baskit
     When I create an account named "Dana" with a new email address
+    Then Baskit shows me around, starting with "Welcome to Baskit"
+    When I skip the walkthrough
     Then I see my lists
     And my profile shows the name "Dana"
 

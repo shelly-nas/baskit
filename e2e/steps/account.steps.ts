@@ -144,6 +144,32 @@ async function createAccount(baskit: import("./fixtures").Baskit, account: Accou
   await baskit.button("Create account").click();
 }
 
+Then("Baskit shows me around, starting with {string}", async ({ baskit }, title: string) => {
+  await expect(baskit.page.getByRole("dialog").getByRole("heading", { name: title })).toBeVisible();
+});
+
+When("I skip the walkthrough", async ({ baskit }) => {
+  await baskit.page.getByRole("dialog").getByRole("button", { name: "Skip" }).click();
+  await expect(baskit.page.getByRole("dialog")).toHaveCount(0);
+});
+
+When("I open the walkthrough {string}", async ({ baskit }, name: string) => {
+  await baskit.button(name).click();
+});
+
+When("I go through the whole walkthrough", async ({ baskit }) => {
+  const dialog = baskit.page.getByRole("dialog");
+  for (let step = 0; step < 30; step++) {
+    const done = dialog.getByRole("button", { name: "Done" });
+    if (await done.count()) {
+      await done.click();
+      break;
+    }
+    await dialog.getByRole("button", { name: /^(Show me|Next)$/ }).click();
+  }
+  await expect(dialog).toHaveCount(0);
+});
+
 function onlyAccount(accounts: Map<string, Account>): Account {
   expect(accounts.size, "this step needs exactly one account").toBe(1);
   return [...accounts.values()][0];

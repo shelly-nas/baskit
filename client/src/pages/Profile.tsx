@@ -5,6 +5,7 @@ import { FormDialog, type DialogField } from "../components/FormDialog";
 import { Icon, type IconName } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { StoreSettings } from "../components/StoreSettings";
+import { useTour } from "../components/Tour";
 import { AppVersion } from "../components/UpdatePrompt";
 import { initialsOf } from "../lib/initials";
 import { setThemeChoice, themeChoice, type ThemeChoice } from "../lib/theme";
@@ -25,6 +26,7 @@ export default function Profile() {
   const user = auth.user!;
   const [dialog, setDialog] = useState<Dialog>(null);
   const [theme, setTheme] = useState(themeChoice);
+  const tour = useTour();
 
   const initials = initialsOf(user.display_name);
 
@@ -104,6 +106,15 @@ export default function Profile() {
               {option.label}
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="help-heading">
+        <h2 id="help-heading" className="t-label">
+          Help
+        </h2>
+        <div className="card menu" data-tour="tour">
+          <MenuRow icon="compare" label="How Baskit works" onClick={tour.start} />
         </div>
       </section>
 

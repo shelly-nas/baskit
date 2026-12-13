@@ -956,3 +956,82 @@ body:has(.offline-banner) .toast-region { bottom: calc(var(--above-tabbar) + 88p
 .offers-compare-text strong { font-size: 15px; font-weight: 600; }
 .offers-compare-text span { color: var(--text-muted); font-size: 13px; }
 .offers-compare:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
+
+/* ---- How Baskit works: the walkthrough (components/Tour.tsx) ---- */
+.tour { position: fixed; inset: 0; z-index: 100; }
+/* The dim with a hole around the control being explained; it glides from one control to the next. */
+.tour-spot {
+  position: fixed;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 100vmax rgba(10, 13, 18, 0.62);
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: top 0.32s var(--smooth), left 0.32s var(--smooth), width 0.32s var(--smooth), height 0.32s var(--smooth);
+}
+.tour-dim { position: fixed; inset: 0; background: rgba(10, 13, 18, 0.62); animation: backdrop-in 0.24s ease; }
+.tour-card {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-body);
+  box-shadow: var(--shadow-2);
+  animation: dialog-in 0.28s var(--spring);
+}
+.tour.is-centered .tour-card { top: 50%; transform: translateY(-50%); animation: none; }
+.tour-count { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.tour-body { line-height: 1.5; }
+.tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.tour-spacer { flex: 1; }
+.tour-notes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+/* A small picture of a control a new user does not have on screen yet. */
+.tour-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.tour-preview-row { align-items: center; gap: 12px; color: var(--text); }
+.tour-preview .item-hint { position: static; pointer-events: none; }
+.tour-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.tour-done { color: var(--text-muted); text-decoration: line-through; }
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot, .tour-card, .tour-dim { transition: none; animation: none; }
+}
+
+/* What's new in this version, folded under App in the profile. */
+.whats-new { margin-top: 8px; padding: 0 16px; }
+.whats-new summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.whats-new summary::-webkit-details-marker { display: none; }
+.whats-new summary svg { transition: transform 0.2s var(--smooth); }
+.whats-new[open] summary svg { transform: rotate(90deg); }
+.whats-new ul { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+.whats-new .btn { margin-bottom: 16px; }

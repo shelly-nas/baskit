@@ -64,7 +64,7 @@ export default function Favorites() {
       </header>
 
       <div className="add-item">
-        <form className="add-item-form" onSubmit={submit}>
+        <form className="add-item-form" data-tour="add-favorite" onSubmit={submit}>
           <span className="add-item-icon">
             <Icon name="plus" size={18} />
           </span>

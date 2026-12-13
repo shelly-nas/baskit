@@ -2,6 +2,7 @@ import { lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { ToastProvider } from "./components/Toast";
+import { TourProvider } from "./components/Tour";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { StoresProvider } from "./offers/StoresContext";
 import { FavoritesProvider } from "./lists/FavoritesContext";
@@ -55,17 +56,19 @@ function OldCompare() {
 
 function SignedInRoutes() {
   return (
-    <Routes>
-      <Route element={<Shell />}>
-        <Route path="/offers" element={<Offers />} />
-        <Route path="/offers/compare" element={<OldCompare />} />
-        <Route path="/lists" element={<Lists />} />
-        <Route path="/lists/:id" element={<ListDetail />} />
-        <Route path="/favorites" element={<Favorites />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<Navigate to="/lists" replace />} />
-      </Route>
-    </Routes>
+    <TourProvider>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route path="/offers" element={<Offers />} />
+          <Route path="/offers/compare" element={<OldCompare />} />
+          <Route path="/lists" element={<Lists />} />
+          <Route path="/lists/:id" element={<ListDetail />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Navigate to="/lists" replace />} />
+        </Route>
+      </Routes>
+    </TourProvider>
   );
 }

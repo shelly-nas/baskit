@@ -21,6 +21,13 @@ React 18 + TypeScript + Vite, plain CSS.
   store, else every shown store) whose newest offer (`lastUpdated` of the scraper) came in after you last
   opened Offers (`/api/news`; Offers then says where, with a button per store).
   From 900px wide the tab bar moves to the top center, in one row with search and the profile.
+- `components/Tour.tsx`: "How Baskit works", a walkthrough: it dims the app, lights up one control at a time
+  (`data-tour` attributes; a step goes to its page first) and explains it in a card with Next, Back and Skip; a
+  step about something a new user does not have yet shows a small picture of it. A new account (`tour_done`
+  false, `PATCH /api/auth/me {tourDone}`) gets it once; the profile's Help section starts it again. The same
+  provider shows "What's new" once per device (`baskit.notes.seen`) after an update to a release marked `tour` in
+  `lib/releaseNotes.ts` (the notes per release, written by hand), with "Show me around". The profile's App
+  section folds the notes of the running version (`lib/appVersion.ts`, from `/api/health`).
 - `auth/AuthContext.tsx`: sign in, register, restore (`GET /api/auth/me`; without a connection the
   kept user), profile changes, delete. Token and user in `localStorage`
   (`baskit.auth.token`, `baskit.auth.user`, via `lib/storage.ts`), so a user stays signed in.

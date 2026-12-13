@@ -1,7 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon";
 import { reloadApp, watchForNewBuild } from "../lib/newBuild";
 import * as storage from "../lib/storage";
+import { useAppVersion } from "../lib/appVersion";
+import { notesFor } from "../lib/releaseNotes";
+import { useTour } from "./Tour";
 
 /**
  * One watch for a newer build, shared by the prompt and the profile: the
@@ -71,18 +74,14 @@ export function UpdatePrompt() {
 /**
  * The profile's App section: the running version, always, and the way to
  * install a newer one when it is out. Otherwise a Reload button: the hard
- * refresh a home-screen app has no gesture for. The sign-in stays.
+ * refresh a home-screen app has no gesture for. The sign-in stays. Below it,
+ * folded, what is new in this version (lib/releaseNotes.ts).
  */
 export function AppVersion() {
-  const [version, setVersion] = useState<string | null>(null);
+  const version = useAppVersion();
   const build = useNewBuild();
-
-  useEffect(() => {
-    fetch("/api/health")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((health) => setVersion(health?.version ?? null))
-      .catch(() => setVersion(null));
-  }, []);
+  const note = notesFor(version);
+  const tour = useTour();
 
   return (
     <section className="section" aria-labelledby="app-heading">
@@ -104,6 +103,24 @@ export function AppVersion() {
           </button>
         )}
       </div>
+      {note && (
+        <details className="card whats-new">
+          <summary>
+            <span>What's new in {note.version}</span>
+            <Icon name="chevron" size={16} />
+          </summary>
+          <ul>
+            {note.notes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {note.tour && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={tour.start}>
+              Show me around
+            </button>
+          )}
+        </details>
+      )}
     </section>
   );
 }
