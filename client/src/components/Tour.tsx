@@ -250,7 +250,9 @@ function TourStep({
         (e) => e.getClientRects().length > 0,
       );
       if (element) {
-        element.scrollIntoView?.({ block: "center" });
+        // A tall part (all your stores) from its top, else in the middle.
+        const tall = element.getBoundingClientRect().height > window.innerHeight * 0.5;
+        element.scrollIntoView?.({ block: tall ? "start" : "center" });
         setRect(element.getBoundingClientRect());
       } else if (Date.now() < until) frame = requestAnimationFrame(find);
     };
@@ -276,13 +278,16 @@ function TourStep({
   const spot: CSSProperties | undefined = rect
     ? { top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }
     : undefined;
-  // The card below the control when it is in the top half, else above it; in the middle without one.
-  const below = rect ? rect.top + rect.height / 2 < window.innerHeight / 2 : false;
-  const card: CSSProperties | undefined = rect
-    ? below
+  // The card below the control when there is room, else above it, else at the bottom of the screen over it
+  // (a part taller than the screen); in the middle without a control. Always on screen.
+  const ROOM = 240;
+  const card: CSSProperties | undefined = !rect
+    ? undefined
+    : window.innerHeight - rect.bottom - PAD >= ROOM
       ? { top: rect.bottom + PAD + 12 }
-      : { bottom: window.innerHeight - rect.top + PAD + 12 }
-    : undefined;
+      : rect.top - PAD >= ROOM
+        ? { bottom: window.innerHeight - rect.top + PAD + 12 }
+        : { bottom: "max(16px, env(safe-area-inset-bottom))" };
 
   return (
     <div
