@@ -114,7 +114,7 @@ export default function Profile() {
           Help
         </h2>
         <div className="card menu" data-tour="tour">
-          <MenuRow icon="compare" label="How Baskit works" onClick={tour.start} />
+          <MenuRow icon="help" label="How Baskit works" onClick={tour.start} />
         </div>
       </section>
 
