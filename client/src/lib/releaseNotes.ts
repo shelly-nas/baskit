@@ -9,6 +9,10 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.4.1",
+    notes: ["Your stores takes less room: one row per store, with Mine, Sometimes or Never beside it."],
+  },
+  {
     version: "2.4.0",
     tour: true,
     notes: [

@@ -32,7 +32,7 @@ describe("profile", () => {
       "PUT stores": (body) => ({ body: { levels: body.levels } }),
     });
     const jumbo = await screen.findByRole("radiogroup", { name: "Jumbo" });
-    expect(within(jumbo).getByRole("radio", { name: "My store" })).toHaveAttribute("aria-checked", "true");
+    expect(within(jumbo).getByRole("radio", { name: "Mine" })).toHaveAttribute("aria-checked", "true");
     const lidl = screen.getByRole("radiogroup", { name: "Lidl" });
     // Every store starts at Sometimes.
     expect(within(lidl).getByRole("radio", { name: "Sometimes" })).toHaveAttribute("aria-checked", "true");

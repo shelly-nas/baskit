@@ -3,7 +3,7 @@ import { useStores, type Level } from "../offers/StoresContext";
 import type { Supermarket } from "../offers/types";
 
 const LEVELS: { value: Level; label: string }[] = [
-  { value: "usual", label: "My store" },
+  { value: "usual", label: "Mine" },
   { value: "sometimes", label: "Sometimes" },
   { value: "never", label: "Never" },
 ];
@@ -30,8 +30,8 @@ export function StoreSettings() {
       </h2>
       <div className="card store-card">
         <p className="t-small store-intro">
-          <b>My store</b>: where you usually shop. <b>Sometimes</b>: worth a trip for a good offer. <b>Never</b>:
-          hidden in offers, search, your lists and favorites.
+          <b>Mine</b>: where you usually shop. <b>Sometimes</b>: worth a trip for a good offer. <b>Never</b>: hidden
+          everywhere.
         </p>
         {groups.map(
           ([title, group]) =>
@@ -48,7 +48,7 @@ export function StoreSettings() {
                           type="button"
                           role="radio"
                           aria-checked={level(store.key) === option.value}
-                          className={`chip chip-sm${level(store.key) === option.value ? " is-active" : ""}`}
+                          className={`store-level${level(store.key) === option.value ? " is-active" : ""}`}
                           onClick={() => setLevel(store.key, option.value).catch((e: Error) => toast(e.message))}
                         >
                           {option.label}

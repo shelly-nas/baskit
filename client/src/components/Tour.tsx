@@ -135,7 +135,7 @@ const STEPS: Step[] = [
     route: "/profile",
     target: "stores",
     title: "Your stores",
-    body: "Tell Baskit where you shop. My store comes first, Sometimes is worth a trip for a good offer, Never is hidden everywhere.",
+    body: "Tell Baskit where you shop. Mine comes first, Sometimes is worth a trip for a good offer, Never is hidden everywhere.",
   },
   {
     route: "/profile",

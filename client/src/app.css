@@ -381,15 +381,30 @@ body { overflow-x: clip; }
 .menu-row:active { background: var(--surface-3); }
 .menu-row:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 /* Notifications: parts of one card, split by a line. */
-.store-card { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.store-card { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; }
 .store-intro b { color: var(--text); font-weight: 600; }
-.store-group { display: flex; flex-direction: column; gap: 4px; }
-/* The name above its three choices, the same on every row, whatever the name's length. */
-.store-row { display: flex; flex-direction: column; gap: 6px; padding-block: 8px; }
+.store-group { display: flex; flex-direction: column; }
+/* One row per store: the name, then its three choices as one compact switch, aligned on every row. */
+.store-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; }
 .store-row + .store-row { border-top: 1px solid var(--border); }
-.store-name { color: var(--text); font-weight: 500; }
-.store-levels { display: flex; gap: 6px; }
-.store-levels .chip-sm { flex: 1; justify-content: center; padding: 0 8px; }
+.store-name { overflow: hidden; color: var(--text); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.store-levels { display: flex; padding: 2px; border-radius: var(--radius-md); background: var(--surface-2); }
+.store-level {
+  min-width: 52px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration) ease, color var(--duration) ease;
+}
+.store-level.is-active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-1), 0 0 0 1px var(--border); }
+.store-level:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .segmented { display: flex; gap: 8px; }
 .segmented .chip { flex: 1; }
 .btn-block { width: 100%; }

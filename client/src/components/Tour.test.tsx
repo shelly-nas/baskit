@@ -63,7 +63,8 @@ describe("the walkthrough", () => {
 });
 
 describe("what's new", () => {
-  const latest = RELEASE_NOTES[0];
+  // The newest release that changes how Baskit works.
+  const latest = RELEASE_NOTES.find((n) => n.tour)!;
 
   it("shows what changed after an update that changes how Baskit works, once per device", async () => {
     open("/lists", { ...anna, tour_done: true }, { "GET health": { body: { version: latest.version } } });
