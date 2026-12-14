@@ -466,6 +466,22 @@ describe("offers in a list", () => {
     );
   });
 
+  it("puts a typed item in the shop section the catalog gives it, when its words give none", async () => {
+    const { state } = fakeBackend({
+      lists: [list("Weekend", [item("Labneh"), item("Melk"), item("Tzatziki")])],
+      // Melk has a section from its word already: the catalog does not overrule it.
+      categories: { labneh: "dairy", melk: "sweets" },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    await waitFor(() => expect(state.lists[0].items.find((i) => i.name === "Labneh")?.category).toBe("dairy"));
+    expect(within(await screen.findByRole("region", { name: "Dairy and eggs" })).getByText("Labneh")).toBeInTheDocument();
+    expect(state.lists[0].items.find((i) => i.name === "Melk")?.category).toBeNull();
+    // No category in the catalog either: it stays under Other.
+    expect(state.lists[0].items.find((i) => i.name === "Tzatziki")?.category).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Other" })).getByText("Tzatziki")).toBeInTheDocument();
+  });
+
   it("marks an item no store sells, and fixes the typo in one tap", async () => {
     const { state, fetch } = fakeBackend({
       lists: [list("Weekend", [item("Chocomle"), item("Something for Sunday")])],

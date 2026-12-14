@@ -67,6 +67,8 @@ React 18 + TypeScript + Vite, plain CSS.
   offer in a sheet (+ puts one on the list, a check shows it is on it and takes it off again), an item sheet (name, quantity, favorite,
   remove), a share sheet and the options menu (`components/Menu.tsx`). An open item that no store sells
   (`useUnknownItems`, the scraper's name check, answered by the list's lookup) gets a dotted underline; its sheet offers "Change to <name>".
+  A typed item whose words give no shop section ("Other") gets the category the catalog gives its name
+  (`useItemCategories`, the `category` of the scraper's name check), saved on the item once.
   Opening a list shared with you marks it seen (`POST /api/lists/:id/seen`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter

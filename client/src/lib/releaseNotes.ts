@@ -9,11 +9,15 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.9.0",
+    notes: ["Items you type land in the right shop section more often: a name Baskit does not know by its words, like “labneh”, gets the section the stores sell it in."],
+  },
+  {
     version: "2.8.1",
     notes: ["A list shows its offers and spelling hints about twice as fast."],
   },
   {
-    version: "2.7.2",
+    version: "2.8.0",
     notes: ["After adding an offer to a list, “Open list” in the message takes you straight there."],
   },
   {

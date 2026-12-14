@@ -10,7 +10,7 @@ import { dealLabel, expiry, perUnit, price } from "../offers/format";
 import { snapshotOf } from "../offers/OfferSheet";
 import { useNameSuggestions } from "../offers/ProductSuggestions";
 import { useFavoriteDeals, type FavoriteDeal } from "../offers/favoriteDeals";
-import { useItemDeals, useUnknownItems, type NameCheck } from "../offers/itemDeals";
+import { useItemCategories, useItemDeals, useUnknownItems, type NameCheck } from "../offers/itemDeals";
 import { useStores } from "../offers/StoresContext";
 import { brandColor, itemCategory, type Offer } from "../offers/types";
 import * as storage from "../lib/storage";
@@ -38,6 +38,12 @@ export default function ListDetail() {
   const favoriteDeals = useFavoriteDeals(useFavorites().favorites);
   // Items no store sells (a typo, usually): marked, with the name they probably meant.
   const unknown = useUnknownItems(list?.items ?? [], deals);
+  // Typed items in no shop section ("labneh") get the catalog's, saved on the item for everyone on the list.
+  const categories = useItemCategories(list?.items ?? []);
+  useEffect(() => {
+    if (!id) return;
+    categories.forEach((category, itemId) => lists.updateItem(id, itemId, { category }).catch(() => undefined));
+  }, [categories, id]);
   // Looking at the list takes its news (new, or items others added) off the red dot on the Lists tab,
   // also when items come in while it is open.
   const news = !!(list?.is_new || list?.added_by_name);

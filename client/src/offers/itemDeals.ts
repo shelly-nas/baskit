@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sectionOf } from "../lib/storeLayout";
 import type { ListItem } from "../lists/types";
 import { checkName, lookupNames, searchOffers } from "./api";
 import { useStores } from "./StoresContext";
@@ -60,9 +61,9 @@ function lookUp(names: string[], shown: string[], now: number): Promise<void> {
   if (texts.length === 0) return Promise.resolve();
   const done = lookupNames(texts, shown, { sort: "unitPrice", limit: PER_ITEM, check: true }).then(
     (results) => {
-      for (const { name, offers, found, suggestion } of results) {
+      for (const { name, offers, found, suggestion, category } of results) {
         cache.set(`${name}@${shown.join(",")}`, { at: now, offers: [...offers].sort(byUnitPrice) });
-        if (found !== null) checks.set(name, { at: now, check: toCheck(name, found, suggestion) });
+        if (found !== null) checks.set(name, { at: now, check: toCheck(name, found, suggestion, category) });
       }
     },
     () => undefined,
@@ -107,13 +108,17 @@ export function useItemDeals(items: ListItem[]): Map<string, Offer[]> {
   return deals;
 }
 
-/** Whether a store sells something by a name; when not, the name it probably meant. */
-export type NameCheck = { found: boolean; suggestion: string | null };
+/**
+ * Whether a store sells something by a name; when not, the name it probably
+ * meant; when it does, the Baskit category most such products have.
+ */
+export type NameCheck = { found: boolean; suggestion: string | null; category?: string | null };
 
 /** A check as kept: no suggestion that is the name itself. */
-const toCheck = (key: string, found: boolean, suggestion: string | null): NameCheck => ({
+const toCheck = (key: string, found: boolean, suggestion: string | null, category?: string | null): NameCheck => ({
   found,
   suggestion: suggestion && suggestion.toLowerCase() !== key ? suggestion : null,
+  category: found ? (category ?? null) : null,
 });
 
 /**
@@ -126,8 +131,8 @@ async function checkFor(name: string, now: number): Promise<NameCheck> {
   const kept = checks.get(key);
   if (kept && now - kept.at < MAX_AGE_MS) return kept.check;
   try {
-    const { found, suggestion } = await checkName(key);
-    const check = toCheck(key, found, suggestion);
+    const { found, suggestion, category } = await checkName(key);
+    const check = toCheck(key, found, suggestion, category);
     checks.set(key, { at: now, check });
     return check;
   } catch {
@@ -161,4 +166,34 @@ export function useUnknownItems(items: ListItem[], deals: Map<string, Offer[]>):
     };
   }, [key, ready]);
   return unknown;
+}
+
+/**
+ * Open items typed by hand whose words put them in no shop section ("Other",
+ * e.g. "labneh"), with the section the catalog gives that name, by item id.
+ * The words go first: the catalog's majority can mislead ("melk" is in
+ * chocolademelk too). The caller saves it on the item, so this runs once per item.
+ */
+export function useItemCategories(items: ListItem[]): Map<string, string> {
+  const [found, setFound] = useState<Map<string, string>>(new Map());
+  const { ready } = useStores();
+  const wanted = items
+    .filter((i) => needsHint(i) && !i.category && sectionOf(i) === "other")
+    .slice(0, MAX_ITEMS);
+  const key = wanted.map((i) => `${i.id}:${i.name}`).join("|");
+  useEffect(() => {
+    if (!ready || !key) return;
+    let cancelled = false;
+    const now = Date.now();
+    const targets = key.split("|").map((part) => part.split(/:(.*)/s) as [string, string]);
+    void Promise.all(targets.map(async ([id, name]) => [id, (await checkFor(name, now)).category] as const)).then(
+      (checked) =>
+        !cancelled &&
+        setFound(new Map(checked.filter((c): c is readonly [string, string] => typeof c[1] === "string"))),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [key, ready]);
+  return found;
 }

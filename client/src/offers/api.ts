@@ -80,10 +80,17 @@ export const getSupermarkets = () => get<Supermarket[]>("supermarkets");
 
 /** Whether any store sells something by this name, and the name it probably meant when not. */
 export const checkName = (name: string) =>
-  get<{ found: boolean; suggestion: string | null }>("check-name", { q: name });
+  get<{ found: boolean; suggestion: string | null; category?: string | null }>("check-name", { q: name });
 
 /** The offers of one name in a lookup, with whether any store sells it (null when not asked). */
-export type NameLookup = { name: string; offers: Offer[]; found: boolean | null; suggestion: string | null };
+export type NameLookup = {
+  name: string;
+  offers: Offer[];
+  found: boolean | null;
+  suggestion: string | null;
+  /** The Baskit category of a found name (most products with it), for its shop section. */
+  category: string | null;
+};
 
 /**
  * The offers of many names in one request (at most 10 per name, best first by `sort`), at the
@@ -94,7 +101,9 @@ export async function lookupNames(
   supermarkets: string[],
   { sort, limit, check }: { sort: "unitPrice" | "discount"; limit: number; check: boolean },
 ): Promise<NameLookup[]> {
-  const json = await send<{ results: { name: string; items: RawItem[]; found: boolean | null; suggestion: string | null }[] }>(
+  const json = await send<{
+    results: { name: string; items: RawItem[]; found: boolean | null; suggestion: string | null; category?: string | null }[];
+  }>(
     "/api/discounts/lookup",
     {
       method: "POST",
@@ -102,7 +111,13 @@ export async function lookupNames(
       body: JSON.stringify({ names, supermarkets, sort, limit, check }),
     },
   );
-  return json.results.map((r) => ({ name: r.name, offers: r.items.map(offerFromJson), found: r.found, suggestion: r.suggestion }));
+  return json.results.map((r) => ({
+    name: r.name,
+    offers: r.items.map(offerFromJson),
+    found: r.found,
+    suggestion: r.suggestion,
+    category: r.category ?? null,
+  }));
 }
 
 /** One product with its current offer, if it has one running. */

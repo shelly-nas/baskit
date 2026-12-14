@@ -72,6 +72,8 @@ type Options = {
   offersSeenAt?: string;
   /** Names GET discounts/check-name (and POST discounts/lookup) does not find, with the suggestion it gives. */
   unknown?: Record<string, string | null>;
+  /** The Baskit category the catalog gives a found name (check-name and lookup), by lower-case name. */
+  categories?: Record<string, string>;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
   fail?: Record<string, [number, string]>;
 };
@@ -108,7 +110,9 @@ export function fakeBackend(options: Options = {}) {
   const checkName = (q: string) => {
     const unknown = options.unknown ?? {};
     const key = q.toLowerCase();
-    return key in unknown ? { found: false, suggestion: unknown[key] } : { found: true, suggestion: null };
+    return key in unknown
+      ? { found: false, suggestion: unknown[key], category: null }
+      : { found: true, suggestion: null, category: options.categories?.[key] ?? null };
   };
 
   const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -198,7 +202,11 @@ export function fakeBackend(options: Options = {}) {
       const stores = body.supermarkets?.length ? body.supermarkets : undefined;
       const results = [...new Set<string>(body.names.map((n: string) => n.trim()))].map((name) => {
         const items = search(name, stores, false).slice(0, body.limit ?? 10);
-        const check = !body.check ? { found: null, suggestion: null } : items.length ? { found: true, suggestion: null } : checkName(name);
+        const check = !body.check
+          ? { found: null, suggestion: null, category: null }
+          : items.length
+            ? { found: true, suggestion: null, category: options.categories?.[name.toLowerCase()] ?? null }
+            : checkName(name);
         return { name, items, ...check };
       });
       return reply(200, { results });
