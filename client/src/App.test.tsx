@@ -76,9 +76,8 @@ describe("a stored sign-in", () => {
     storeSignIn();
     fakeServer({ "GET auth/me": { body: { ...anna, display_name: "Anna" } } });
     open("/profile");
-    // The profile page loads lazily; on a busy machine that takes a moment.
-    expect(await screen.findByText("Anna", {}, { timeout: 8000 })).toBeInTheDocument();
-  }, 10_000);
+    expect(await screen.findByText("Anna")).toBeInTheDocument();
+  });
 
   it("is forgotten when the server refuses it", async () => {
     storeSignIn();

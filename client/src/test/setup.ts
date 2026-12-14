@@ -2,7 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
-// Lazy pages load on first use; a slow machine (the Pi) needs more than 1 s.
+// Lazy pages load on first use: load them all before the tests, so no test waits
+// for a page to load (seconds on a busy Pi). The longer wait covers a slow render.
+import { preloadPages } from "../App";
+beforeAll(preloadPages, 60_000);
 configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no matchMedia; the app asks it for the system theme.

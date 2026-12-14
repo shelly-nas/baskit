@@ -11,12 +11,24 @@ import { followSystemTheme } from "./lib/theme";
 import SignIn from "./pages/SignIn";
 import { Shell } from "./shell/Shell";
 
-const Offers = lazy(() => import("./pages/Offers"));
-const Lists = lazy(() => import("./pages/Lists"));
-const ListDetail = lazy(() => import("./pages/ListDetail"));
-const Favorites = lazy(() => import("./pages/Favorites"));
-const Admin = lazy(() => import("./pages/Admin"));
-const Profile = lazy(() => import("./pages/Profile"));
+/** The pages, each loaded on first use (its own chunk). */
+const pages = {
+  Offers: () => import("./pages/Offers"),
+  Lists: () => import("./pages/Lists"),
+  ListDetail: () => import("./pages/ListDetail"),
+  Favorites: () => import("./pages/Favorites"),
+  Admin: () => import("./pages/Admin"),
+  Profile: () => import("./pages/Profile"),
+};
+const Offers = lazy(pages.Offers);
+const Lists = lazy(pages.Lists);
+const ListDetail = lazy(pages.ListDetail);
+const Favorites = lazy(pages.Favorites);
+const Admin = lazy(pages.Admin);
+const Profile = lazy(pages.Profile);
+
+/** Loads every page now; the tests do, so none waits for a page to load on a busy machine. */
+export const preloadPages = () => Promise.all(Object.values(pages).map((load) => load()));
 
 export default function App() {
   useEffect(followSystemTheme, []);
