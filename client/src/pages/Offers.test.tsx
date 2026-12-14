@@ -203,6 +203,8 @@ describe("offers", () => {
     await userEvent.click(within(sheet).getByRole("button", { name: "Add to list" }));
     await userEvent.click(await screen.findByRole("button", { name: "Weekend" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Added to Weekend");
+    // The message on its own, next to its action, as the scenarios find it.
+    expect(within(screen.getByRole("status")).getByText("Added to Weekend", { exact: true })).toBeInTheDocument();
     await waitFor(() => expect(state.lists[0].items[0].offer?.supermarket_key).toBe("albert-heijn"));
     // Straight on to that list from the message.
     await userEvent.click(screen.getByRole("button", { name: "Open list" }));
