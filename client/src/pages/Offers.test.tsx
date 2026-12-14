@@ -204,6 +204,10 @@ describe("offers", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Weekend" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Added to Weekend");
     await waitFor(() => expect(state.lists[0].items[0].offer?.supermarket_key).toBe("albert-heijn"));
+    // Straight on to that list from the message.
+    await userEvent.click(screen.getByRole("button", { name: "Open list" }));
+    expect(await screen.findByRole("heading", { name: "Weekend", level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe(`/lists/${state.lists[0].id}`);
   });
 
   it("shows the favorites on offer first", async () => {

@@ -48,7 +48,8 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
 
   async function addTo(listId: string, listName: string) {
     await lists.addItem(listId, offer.name, { category: itemCategory(offer), offer: snapshotOf(offer) });
-    toast(`Added to ${listName}`);
+    // Straight on to the list, if that is where the user goes next.
+    toast(`Added to ${listName}`, { label: "Open list", onClick: () => navigate(`/lists/${listId}`) });
     onClose();
   }
 
