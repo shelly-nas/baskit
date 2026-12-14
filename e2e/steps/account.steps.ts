@@ -159,13 +159,14 @@ When("I open the walkthrough {string}", async ({ baskit }, name: string) => {
 
 When("I go through the whole walkthrough", async ({ baskit }) => {
   const dialog = baskit.page.getByRole("dialog");
+  // The card's one main button: Show me, Next, and Done on the last card. Wait for it before reading
+  // its label, so a card still coming in is never taken for the last one or the other way round.
+  const main = dialog.getByRole("button", { name: /^(Show me|Next|Done)$/ });
   for (let step = 0; step < 30; step++) {
-    const done = dialog.getByRole("button", { name: "Done" });
-    if (await done.count()) {
-      await done.click();
-      break;
-    }
-    await dialog.getByRole("button", { name: /^(Show me|Next)$/ }).click();
+    await expect(main).toBeVisible();
+    const label = (await main.textContent())?.trim();
+    await main.click();
+    if (label === "Done") break;
   }
   await expect(dialog).toHaveCount(0);
 });
