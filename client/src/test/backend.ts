@@ -70,7 +70,7 @@ type Options = {
   levels?: Record<string, string>;
   /** When the user last opened Offers (GET news); now by default. */
   offersSeenAt?: string;
-  /** Names GET discounts/check-name does not find, with the suggestion it gives. */
+  /** Names GET discounts/check-name (and POST discounts/lookup) does not find, with the suggestion it gives. */
   unknown?: Record<string, string | null>;
   /** Answer a request with an error instead: "METHOD path-regex" -> [status, message]. */
   fail?: Record<string, [number, string]>;
@@ -94,6 +94,22 @@ export function fakeBackend(options: Options = {}) {
   const reply = (status: number, body?: unknown) =>
     new Response(status === 204 ? null : JSON.stringify(body ?? {}), { status });
   const find = (id: string) => state.lists.find((l) => l.id === id);
+  // The supermarket-scraper: every word of q in the name, on offer (or also in the catalog), at the given stores.
+  const search = (q: string, stores: string[] | undefined, catalog: boolean) =>
+    ((options.offers ?? []) as { name: string; discount?: unknown; supermarket: { key: string } }[]).filter(
+      (o) =>
+        q
+          .toLowerCase()
+          .split(" ")
+          .every((word) => o.name.toLowerCase().includes(word)) &&
+        (catalog || o.discount) &&
+        (!stores || stores.includes(o.supermarket.key)),
+    );
+  const checkName = (q: string) => {
+    const unknown = options.unknown ?? {};
+    const key = q.toLowerCase();
+    return key in unknown ? { found: false, suggestion: unknown[key] } : { found: true, suggestion: null };
+  };
 
   const fetch = vi.fn(async (url: string, init: RequestInit = {}) => {
     if (state.offline) throw new TypeError("Failed to fetch");
@@ -169,25 +185,23 @@ export function fakeBackend(options: Options = {}) {
     }
     if (path.startsWith("discounts/search")) {
       const params = new URLSearchParams(path.split("?")[1]);
-      const q = (params.get("q") ?? "").toLowerCase();
-      const stores = params.get("supermarket")?.split(",");
-      const all = (options.offers ?? []) as { name: string; discount?: unknown; supermarket: { key: string } }[];
-      const matching = all.filter(
-        (o) =>
-          q.split(" ").every((word) => o.name.toLowerCase().includes(word)) &&
-          (params.get("scope") === "all" || o.discount) &&
-          (!stores || stores.includes(o.supermarket.key)),
-      );
+      const matching = search(params.get("q") ?? "", params.get("supermarket")?.split(","), params.get("scope") === "all");
       const offset = Number(params.get("offset") ?? 0);
       const limit = Number(params.get("limit") ?? 25);
       return reply(200, { items: matching.slice(offset, offset + limit), total: matching.length, offset });
     }
     if (path.startsWith("discounts/check-name")) {
-      const q = new URLSearchParams(path.split("?")[1]).get("q")!.toLowerCase();
-      const unknown = options.unknown ?? {};
-      return q in unknown
-        ? reply(200, { query: q, found: false, suggestion: unknown[q] })
-        : reply(200, { query: q, found: true, suggestion: null });
+      const q = new URLSearchParams(path.split("?")[1]).get("q")!;
+      return reply(200, { query: q, ...checkName(q) });
+    }
+    if (path === "discounts/lookup" && method === "POST") {
+      const stores = body.supermarkets?.length ? body.supermarkets : undefined;
+      const results = [...new Set<string>(body.names.map((n: string) => n.trim()))].map((name) => {
+        const items = search(name, stores, false).slice(0, body.limit ?? 10);
+        const check = !body.check ? { found: null, suggestion: null } : items.length ? { found: true, suggestion: null } : checkName(name);
+        return { name, items, ...check };
+      });
+      return reply(200, { results });
     }
     if (path === "discounts/supermarkets" && options.supermarkets) return reply(200, options.supermarkets);
     if (path === "discounts/supermarkets")

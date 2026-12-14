@@ -8,6 +8,12 @@ function open(path: string) {
   return render(<App />);
 }
 
+const urls = (fetch: { mock: { calls: unknown[][] } }) => fetch.mock.calls.map(([url]) => String(url));
+/** The bodies of the POST discounts/lookup requests. */
+const lookups = (fetch: { mock: { calls: unknown[][] } }) =>
+  fetch.mock.calls
+    .filter(([url]) => url === "/api/discounts/lookup")
+    .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 const row = (name: string) => screen.getByRole("group", { name });
 const heading = (name: string) => screen.findByRole("heading", { name, level: 1 });
 
@@ -133,7 +139,9 @@ describe("a list", () => {
     open("/lists/l-Weekend");
     await heading("Weekend");
     await userEvent.click(await within(row("Chocomel")).findByRole("button", { name: "Chocomel is on offer" }));
-    expect(fetch).toHaveBeenCalledWith("/api/discounts/search?sort=unitPrice&limit=10&offset=0&q=chocomel", undefined);
+    // One request for the whole list, not one per item.
+    expect(lookups(fetch)).toEqual([{ names: ["chocomel", "tandpasta"], supermarkets: [], sort: "unitPrice", limit: 10, check: true }]);
+    expect(urls(fetch).filter((url) => /discounts\/(search|check-name)/.test(url))).toEqual([]);
     // No offers, or checked off: no hint.
     expect(within(row("Tandpasta")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
     expect(within(row("Chocomel bar")).queryByRole("button", { name: /is on offer/ })).not.toBeInTheDocument();
@@ -459,7 +467,7 @@ describe("offers in a list", () => {
   });
 
   it("marks an item no store sells, and fixes the typo in one tap", async () => {
-    const { state } = fakeBackend({
+    const { state, fetch } = fakeBackend({
       lists: [list("Weekend", [item("Chocomle"), item("Something for Sunday")])],
       offers: [rawOffer("Chocomel vol", false)],
       unknown: { chocomle: "Chocomel", "something for sunday": null },
@@ -468,6 +476,8 @@ describe("offers in a list", () => {
     await heading("Weekend");
     const typo = await screen.findByRole("button", { name: "Open Chocomle, not found in any store" });
     expect(screen.getByRole("button", { name: "Open Something for Sunday, not found in any store" })).toBeInTheDocument();
+    // The lookup of the list's offers answered the checks too.
+    expect(urls(fetch).filter((url) => url.includes("check-name"))).toEqual([]);
     await userEvent.click(typo);
     const sheet = await screen.findByRole("dialog", { name: "Chocomle" });
     expect(within(sheet).getByText(/No store sells "Chocomle"/)).toBeInTheDocument();
@@ -497,13 +507,36 @@ describe("offers in a list", () => {
     });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("q=chocomel&supermarket=albert-heijn"), undefined),
-    );
-    // Not even for a moment: no search ran before the stores were known.
-    const searches = fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("discounts/search") && url.includes("q=chocomel"));
-    expect(searches.every((url) => url.includes("supermarket=albert-heijn"))).toBe(true);
+    await waitFor(() => expect(lookups(fetch)).toHaveLength(1));
+    // Not even for a moment: no lookup ran before the stores were known.
+    expect(lookups(fetch)[0]).toMatchObject({ names: ["chocomel"], supermarkets: ["albert-heijn"] });
     expect(within(row("Chocomel")).queryByRole("button", { name: /on offer/ })).not.toBeInTheDocument();
+  });
+
+  it("asks per item as before when the lookup fails", async () => {
+    const { fetch } = fakeBackend({
+      lists: [list("Weekend", [item("Chocomel"), item("Chocomle")])],
+      offers: [rawOffer("Chocomel vol"), rawOffer("Chocomel blik", true, { supermarket: { key: "lidl", name: "Lidl" } })],
+      supermarkets: [
+        { key: "albert-heijn", name: "Albert Heijn" },
+        { key: "lidl", name: "Lidl" },
+      ],
+      levels: { lidl: "never" },
+      unknown: { chocomle: "Chocomel" },
+      fail: { "POST discounts/lookup": [502, "Bad gateway"] },
+    });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    expect(await within(row("Chocomel")).findByRole("button", { name: "Chocomel is on offer" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Open Chocomle, not found in any store" })).toBeInTheDocument();
+    expect(urls(fetch)).toEqual(
+      expect.arrayContaining([
+        "/api/discounts/search?sort=unitPrice&limit=10&offset=0&q=chocomel&supermarket=albert-heijn",
+        "/api/discounts/check-name?q=chocomle",
+      ]),
+    );
+    // Never a search at all stores (Lidl is Never).
+    expect(urls(fetch).filter((url) => url.includes("discounts/search")).every((url) => url.includes("supermarket="))).toBe(true);
   });
 
 });

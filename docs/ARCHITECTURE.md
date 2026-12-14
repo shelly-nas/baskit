@@ -66,7 +66,7 @@ React 18 + TypeScript + Vite, plain CSS.
   never one product at one store), a star at the top (red count: favorites on offer not on the list yet) that opens the favorites on
   offer in a sheet (+ puts one on the list, a check shows it is on it and takes it off again), an item sheet (name, quantity, favorite,
   remove), a share sheet and the options menu (`components/Menu.tsx`). An open item that no store sells
-  (`useUnknownItems`, the scraper's `check-name`) gets a dotted underline; its sheet offers "Change to <name>".
+  (`useUnknownItems`, the scraper's name check, answered by the list's lookup) gets a dotted underline; its sheet offers "Change to <name>".
   Opening a list shared with you marks it seen (`POST /api/lists/:id/seen`).
 - `offers/`: the supermarket-scraper public API under `/api/discounts` (`api.ts`, its own `fetch`, so the
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
@@ -74,10 +74,11 @@ React 18 + TypeScript + Vite, plain CSS.
   `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
   (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
   products", to the search), `itemDeals.ts` (per open list item the offers for its name at the shown stores, cheapest per unit first,
+  and the name check, for the whole list in one `POST lookup` (falls back to a `search` and `check-name` per name when it fails),
   kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
   replacing it, the tag then shows "@ store"; "Unpick" takes it off), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
   `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
-  any store searches every store by name, a product favorite only reads its product (`/products/:id`); on the Offers tab, as the tab counter and in the Favorites rows:
+  any store searches every store by name, all names in one `POST lookup` (else a `search` each), a product favorite only reads its product (`/products/:id`); one answer shared by the screens that ask at the same time; on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of Favorites). `pages/Offers.tsx` (the Products tab): without a search the week's offers
   at the shown stores (no store filter: that is Your stores), load more, "Your favorites on offer"; a search (`?q=`)

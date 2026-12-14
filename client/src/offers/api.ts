@@ -82,6 +82,29 @@ export const getSupermarkets = () => get<Supermarket[]>("supermarkets");
 export const checkName = (name: string) =>
   get<{ found: boolean; suggestion: string | null }>("check-name", { q: name });
 
+/** The offers of one name in a lookup, with whether any store sells it (null when not asked). */
+export type NameLookup = { name: string; offers: Offer[]; found: boolean | null; suggestion: string | null };
+
+/**
+ * The offers of many names in one request (at most 10 per name, best first by `sort`), at the
+ * given stores ([] for all); with `check`, also whether a name without offers is sold anywhere.
+ */
+export async function lookupNames(
+  names: string[],
+  supermarkets: string[],
+  { sort, limit, check }: { sort: "unitPrice" | "discount"; limit: number; check: boolean },
+): Promise<NameLookup[]> {
+  const json = await send<{ results: { name: string; items: RawItem[]; found: boolean | null; suggestion: string | null }[] }>(
+    "/api/discounts/lookup",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ names, supermarkets, sort, limit, check }),
+    },
+  );
+  return json.results.map((r) => ({ name: r.name, offers: r.items.map(offerFromJson), found: r.found, suggestion: r.suggestion }));
+}
+
 /** One product with its current offer, if it has one running. */
 export async function getProduct(id: number): Promise<Offer> {
   const raw = await get<RawItem & { price: number; currentDiscount: RawItem["discount"] }>(`products/${id}`);
