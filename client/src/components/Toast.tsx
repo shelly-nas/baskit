@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div className={`toast${toast.leaving ? " is-leaving" : ""}`}>
             <Icon name="check" size={20} />
-            {toast.message}
+            <span className="toast-message">{toast.message}</span>
             {toast.action && (
               <button
                 type="button"
