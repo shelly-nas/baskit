@@ -9,6 +9,12 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.9.1",
+    notes: [
+      "More names no store sells get a suggestion that is sold: “Blauwebessen vriezer” offers “Change to Blauwe bessen”.",
+    ],
+  },
+  {
     version: "2.9.0",
     notes: ["Items you type land in the right shop section more often: a name Baskit does not know by its words, like “labneh”, gets the section the stores sell it in."],
   },
