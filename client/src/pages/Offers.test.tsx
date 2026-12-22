@@ -1,5 +1,6 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import App from "../App";
 import { clearFavoriteDeals } from "../offers/favoriteDeals";
 import { fakeBackend, list, rawOffer } from "../test/backend";
@@ -170,6 +171,27 @@ describe("offers", () => {
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
     await waitFor(() => expect(screen.getAllByRole("button", { name: /^Melk/ })).toHaveLength(30));
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
+  it("loads more offers on its own when the end of the results scrolls into view", async () => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+          seen.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    fakeBackend({ offers: Array.from({ length: 30 }, (_, i) => rawOffer(`Melk ${i}`, true, { id: i })) });
+    open("/offers");
+    expect(await screen.findByText("30 offers")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Melk/ })).toHaveLength(25);
+    await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    act(() => seen[seen.length - 1]([{ isIntersecting: true }]));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: /^Melk/ })).toHaveLength(30));
   });
 
   it("shows the details and adds an offer to a new list", async () => {

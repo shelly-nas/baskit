@@ -447,6 +447,11 @@ body { overflow-x: clip; }
 @media (min-width: 900px) {
   .list-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
+/* Hold and drag to order the lists (pages/Lists.tsx). */
+.list-cards > li { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.list-cards > li.is-dragging { position: relative; z-index: 2; }
+.list-cards > li.is-dragging .list-card { box-shadow: var(--shadow-2); transform: scale(1.02); }
+.list-cards.is-sorting { touch-action: none; }
 .list-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; color: inherit; text-decoration: none; }
 .list-card:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
 .list-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-muted); }

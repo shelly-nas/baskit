@@ -57,6 +57,9 @@ React 18 + TypeScript + Vite, plain CSS.
   never flashes.
 - Push notifications are paused (in-app counters first): the profile no longer shows them and the server
   does not send. `lib/push.ts` still ends a subscription on sign-out; `public/sw.js` still handles `push`.
+- `pages/Lists.tsx`: the lists in the user's own order (`SortableLists`: hold a card `HOLD_MS`, then drag;
+  Alt+Up/Down from the keyboard), saved with `orderLists` (`PUT /api/lists/order`, waits offline like other
+  changes). Lists the user never placed (new or just shared) come first, newest first; changes never move a list.
 - `pages/ListDetail.tsx`: a list: open items grouped by shop section (`lib/storeLayout.ts`, FR-006: Baskit's 18
   categories in shop order, the same keys as the scraper's `baskitCategory`; an item added from a product keeps
   that key, other items are matched by words; or as
@@ -83,7 +86,7 @@ React 18 + TypeScript + Vite, plain CSS.
   any store searches every store by name, all names in one `POST lookup` (else a `search` each), a product favorite only reads its product (`/products/:id`); one answer shared by the screens that ask at the same time; on the Offers tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
   their regular price, under the add field of Favorites). `pages/Offers.tsx` (the Products tab): without a search the week's offers
-  at the shown stores (no store filter: that is Your stores), load more, "Your favorites on offer"; a search (`?q=`)
+  at the shown stores (no store filter: that is Your stores), more results loaded on scroll (IntersectionObserver; the Load more button stays as fallback), "Your favorites on offer"; a search (`?q=`)
   answers with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
   kg, litre or piece first (`sort=unitPrice`), per unit. `offers/productFilters.tsx` keeps the filters in the
   address (browsing `all`, `cat`, `sort`; searching `offers`, `size`; `filters=1` opens the Filters panel with
@@ -123,7 +126,7 @@ name search, product favorites by their product, stores whose newest offer is ne
 and writes one message; `notifier.ts` runs every 30 minutes from `NOTIFY_HOUR` (default 8, server `TZ`),
 at most one notification per user per day, Web Push with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, off
 without them; a device the push service no longer knows is forgotten),
-`src/routes/` (`/api/auth`, `/api/lists` (also `POST /:id/seen`; a list shared with you is `is_new` until
+`src/routes/` (`/api/auth`, `/api/lists` (also `PUT /order`: the caller's order in `list_positions`, per user; `POST /:id/seen`; a list shared with you is `is_new` until
 then; `added_by_name` while someone else added an item, or put one back that was checked off over a minute
 ago, after your last `seen` in `list_seen`), `/api/items`, `/api/favorites`, `/api/stores`, `/api/news` (`GET`, `POST /offers-seen`), `/api/notifications` (settings, `devices`, `test`),
 `/api/admin`). Lists JSON is snake_case, the same shape

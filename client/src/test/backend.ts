@@ -132,6 +132,12 @@ export function fakeBackend(options: Options = {}) {
       state.lists.unshift(created);
       return reply(201, created);
     }
+    if (method === "PUT" && path === "lists/order") {
+      const ids = (body as { ids: string[] }).ids;
+      const at = (l: ShoppingList) => (ids.includes(l.id) ? ids.indexOf(l.id) : -1);
+      state.lists.sort((a, b) => at(a) - at(b));
+      return reply(204);
+    }
     if ((m = path.match(/^lists\/([^/]+)$/))) {
       const l = find(m[1]);
       if (!l) return reply(404, { error: "List not found" });

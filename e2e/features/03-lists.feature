@@ -17,6 +17,16 @@ Feature: Shopping lists
     And I check off "Coffee"
     Then I see "Completed (1)"
 
+  Scenario: Lists stay in the order I drag them in
+    Given I have a list called "Supermarket" with "Coffee"
+    And I have a list called "Drogisterij" with "Shampoo"
+    When I go to my lists
+    And I hold the list "Supermarket" and drag it to the top
+    And "Toothpaste" is added to the list "Drogisterij" on another device
+    And I close Baskit and open it again
+    And I go to my lists
+    Then my lists are in the order "Supermarket, Drogisterij"
+
   Scenario: Lists are kept in the account
     Given I have a list called "Weekend" with "Coffee"
     When I sign out and sign in again

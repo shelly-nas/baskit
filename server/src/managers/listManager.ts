@@ -92,9 +92,10 @@ async function loadLists(userId: string, listId?: string) {
      LEFT JOIN list_members me ON me.list_id = l.id AND me.user_id = $1
      LEFT JOIN list_seen ls ON ls.list_id = l.id AND ls.user_id = $1
      LEFT JOIN users a ON a.id = l.added_by
+     LEFT JOIN list_positions p ON p.list_id = l.id AND p.user_id = $1
      WHERE (l.owner_id = $1 OR EXISTS (
        SELECT 1 FROM list_members m WHERE m.list_id = l.id AND m.user_id = $1)) ${filter}
-     ORDER BY l.updated_at DESC`,
+     ORDER BY p.position ASC NULLS FIRST, l.created_at DESC, l.id`,
     params
   );
   if (lists.rows.length === 0) return [];
@@ -159,6 +160,25 @@ export async function renameList(listId: string, userId: string, body: any) {
   const name = requiredText(body?.name, "List name", 255);
   await dbContext.query("UPDATE lists SET name = $2, updated_at = now() WHERE id = $1", [listId, name]);
   return getList(listId, userId);
+}
+
+const MAX_ORDER = 500;
+
+/** The caller dragged their lists into this order (ids, top first); ids of other lists are ignored. */
+export async function orderLists(userId: string, body: any): Promise<void> {
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length > MAX_ORDER || !ids.every((id) => typeof id === "string" && isUuid(id))) {
+    throw badRequest("Invalid list order");
+  }
+  await dbContext.query(
+    `INSERT INTO list_positions (user_id, list_id, position)
+     SELECT $1, l.id, o.position
+     FROM unnest($2::uuid[]) WITH ORDINALITY AS o(id, position)
+     JOIN lists l ON l.id = o.id
+     WHERE l.owner_id = $1 OR EXISTS (SELECT 1 FROM list_members m WHERE m.list_id = l.id AND m.user_id = $1)
+     ON CONFLICT (user_id, list_id) DO UPDATE SET position = EXCLUDED.position`,
+    [userId, ids.map((id: string) => id.toLowerCase())]
+  );
 }
 
 export async function deleteList(listId: string, userId: string): Promise<void> {

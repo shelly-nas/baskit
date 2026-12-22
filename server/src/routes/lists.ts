@@ -9,6 +9,14 @@ router.use(requireAuth);
 router.get("/", handle(async (req, res) => res.json(await lists.getLists(req.user!.id))));
 router.post("/", handle(async (req, res) => res.status(201).json(await lists.createList(req.user!.id, req.body))));
 router.post("/import", handle(async (req, res) => res.json(await lists.importLists(req.user!.id, req.body))));
+/** The caller dragged their lists into a new order. */
+router.put(
+  "/order",
+  handle(async (req, res) => {
+    await lists.orderLists(req.user!.id, req.body);
+    res.status(204).end();
+  })
+);
 
 router.get("/:id", handle(async (req, res) => res.json(await lists.getList(req.params.id, req.user!.id))));
 router.patch("/:id", handle(async (req, res) => res.json(await lists.renameList(req.params.id, req.user!.id, req.body))));

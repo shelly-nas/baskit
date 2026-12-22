@@ -51,6 +51,40 @@ test("create a list with client ids and manage items", async () => {
   assert.equal((await user.call("POST", `/lists/${listId}/items`, { id: "not-a-uuid", name: "x" })).status, 400);
 });
 
+test("lists keep the order the user dragged them in, not the last change", async () => {
+  const owner = await signUp(server.url, "order@b.nl", "Owner");
+  const other = await signUp(server.url, "order2@b.nl", "Other");
+  const names = async (user: typeof owner) => (await user.call("GET", "/lists")).body.map((l: any) => l.name);
+  const make = async (name: string) => (await owner.call("POST", "/lists", { name })).body;
+  const shop = await make("Supermarket");
+  const drug = await make("Drogisterij");
+  const weekend = await make("Weekend");
+
+  // Newest first until the user orders them; adding an item does not move a list.
+  assert.deepEqual(await names(owner), ["Weekend", "Drogisterij", "Supermarket"]);
+  await owner.call("POST", `/lists/${shop.id}/items`, { name: "Melk" });
+  assert.deepEqual(await names(owner), ["Weekend", "Drogisterij", "Supermarket"]);
+
+  assert.equal((await owner.call("PUT", "/lists/order", { ids: [shop.id, weekend.id, drug.id] })).status, 204);
+  assert.deepEqual(await names(owner), ["Supermarket", "Weekend", "Drogisterij"]);
+  await owner.call("POST", `/lists/${drug.id}/items`, { name: "Shampoo" });
+  await owner.call("PATCH", `/lists/${drug.id}`, { name: "Drogisterij" });
+  assert.deepEqual(await names(owner), ["Supermarket", "Weekend", "Drogisterij"]);
+
+  // A new list comes on top of the ordered ones.
+  await make("Party");
+  assert.deepEqual(await names(owner), ["Party", "Supermarket", "Weekend", "Drogisterij"]);
+
+  // The order is per user, and nobody can order lists they cannot see.
+  await owner.call("POST", `/lists/${drug.id}/members`, { email: "order2@b.nl" });
+  assert.equal((await other.call("PUT", "/lists/order", { ids: [shop.id, drug.id] })).status, 204);
+  assert.deepEqual(await names(other), ["Drogisterij"]);
+  assert.deepEqual(await names(owner), ["Party", "Supermarket", "Weekend", "Drogisterij"]);
+
+  assert.equal((await owner.call("PUT", "/lists/order", { ids: ["nope"] })).status, 400);
+  assert.equal((await owner.call("PUT", "/lists/order", {})).status, 400);
+});
+
 test("lists are private unless shared", async () => {
   const owner = await signUp(server.url, "owner@b.nl", "Owner");
   const other = await signUp(server.url, "other@b.nl", "Other");

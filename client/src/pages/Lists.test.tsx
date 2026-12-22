@@ -1,6 +1,8 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import App from "../App";
+import { HOLD_MS } from "./Lists";
 import { REFRESH_MS } from "../lists/ListsContext";
 import { fakeBackend, item, list, rawOffer } from "../test/backend";
 
@@ -10,6 +12,56 @@ function open(path: string) {
 }
 
 describe("lists overview", () => {
+  const names = () => screen.getAllByRole("link", { name: /items? completed/ }).map((a) => a.getAttribute("aria-label")!.split(",")[0]);
+
+  it("keeps the lists in the order the user dragged them in", async () => {
+    // jsdom has no layout: every list card is 80px high with 20px between them.
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const index = this.tagName === "LI" ? [...this.parentElement!.children].indexOf(this) : 0;
+      return { top: index * 100, height: 80, bottom: index * 100 + 80, left: 0, right: 300, width: 300, x: 0, y: index * 100, toJSON() {} } as DOMRect;
+    });
+    const { state } = fakeBackend({ lists: [list("Weekend"), list("Drogisterij"), list("Supermarket", [item("Milk")])] });
+    open("/lists");
+    await screen.findByRole("link", { name: /^Supermarket,/ });
+    expect(names()).toEqual(["Weekend", "Drogisterij", "Supermarket"]);
+
+    const card = screen.getByRole("link", { name: /^Supermarket,/ }).closest("li")!;
+    fireEvent.pointerDown(card, { clientX: 10, clientY: 240, pointerId: 1 });
+    await act(() => new Promise((r) => setTimeout(r, HOLD_MS + 50)));
+    fireEvent.pointerMove(card, { clientX: 10, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(card, { clientX: 10, clientY: 20, pointerId: 1 });
+    fireEvent.click(screen.getByRole("link", { name: /^Supermarket,/ }));
+
+    expect(names()).toEqual(["Supermarket", "Weekend", "Drogisterij"]);
+    await waitFor(() => expect(state.lists.map((l) => l.name)).toEqual(["Supermarket", "Weekend", "Drogisterij"]));
+    // The drop is not a tap: the list did not open.
+    expect(screen.getByRole("heading", { name: "Lists", level: 1 })).toBeInTheDocument();
+  });
+
+  it("a quick tap or a scroll does not drag", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend"), list("Supermarket")] });
+    open("/lists");
+    const card = (await screen.findByRole("link", { name: /^Supermarket,/ })).closest("li")!;
+    fireEvent.pointerDown(card, { clientX: 10, clientY: 140, pointerId: 1 });
+    fireEvent.pointerMove(card, { clientX: 10, clientY: 60, pointerId: 1 });
+    await act(() => new Promise((r) => setTimeout(r, HOLD_MS + 50)));
+    fireEvent.pointerUp(card, { clientX: 10, clientY: 60, pointerId: 1 });
+    expect(names()).toEqual(["Weekend", "Supermarket"]);
+    expect(state.lists.map((l) => l.name)).toEqual(["Weekend", "Supermarket"]);
+  });
+
+  it("moves a list with Alt and an arrow key", async () => {
+    const { state } = fakeBackend({ lists: [list("Weekend"), list("Drogisterij"), list("Supermarket")] });
+    open("/lists");
+    const card = await screen.findByRole("link", { name: /^Weekend,/ });
+    card.focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{ArrowDown}{/Alt}");
+    expect(names()).toEqual(["Drogisterij", "Supermarket", "Weekend"]);
+    await waitFor(() => expect(state.lists.map((l) => l.name)).toEqual(["Drogisterij", "Supermarket", "Weekend"]));
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(names()).toEqual(["Drogisterij", "Supermarket", "Weekend"]);
+  });
+
   it("puts a red dot on a shared list where someone else added items, until you look", async () => {
     const { state } = fakeBackend({
       lists: [list("Household", [item("Milk")], { added_by_name: "Bram" }), list("Weekend")],

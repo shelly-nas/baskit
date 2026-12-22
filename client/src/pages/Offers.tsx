@@ -122,6 +122,26 @@ function Browse({ fresh }: { fresh: Supermarket[] }) {
     setLoadingMore(false);
   }
 
+  // Auto load: the next page comes when the end of the results scrolls into view.
+  // The button stays for a failed page and for browsers without IntersectionObserver.
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
+  const busy = useRef(false);
+  busy.current = loadingMore;
+  const hasMore = !error && offers.length > 0 && offers.length < total;
+  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!sentinel || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !busy.current) void loadMoreRef.current();
+      },
+      { rootMargin: "400px 0px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [sentinel, offers.length]);
+
   const unit = filters.offersOnly ? (total === 1 ? "offer" : "offers") : total === 1 ? "product" : "products";
 
   return (
@@ -201,8 +221,8 @@ function Browse({ fresh }: { fresh: Supermarket[] }) {
         </div>
       )}
 
-      {!error && offers.length > 0 && offers.length < total && (
-        <div className="load-more">
+      {hasMore && (
+        <div className="load-more" ref={setSentinel}>
           <button type="button" className="btn btn-secondary" disabled={loadingMore} onClick={() => void loadMore()}>
             {loadingMore && <span className="spinner" aria-hidden="true" />}
             {loadingMore ? "Loading…" : "Load more"}

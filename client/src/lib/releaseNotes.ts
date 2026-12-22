@@ -9,6 +9,13 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.10.0",
+    notes: [
+      "Your lists stay where you put them: hold a list and drag it up or down. Adding items no longer moves a list to the top.",
+      "Products loads more results on its own as you scroll down.",
+    ],
+  },
+  {
     version: "2.9.2",
     notes: ["Admin: the options menu of an account under Users and usage shows in full again, above the card."],
   },

@@ -9,7 +9,7 @@ import type { ListItem, ShoppingList } from "./types";
 export const REFRESH_MS = 10_000;
 
 /** A change for the server, kept as data so it can wait on the device. */
-export type Change = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknown };
+export type Change = { method: "POST" | "PUT" | "PATCH" | "DELETE"; path: string; body?: unknown };
 
 type ListsState = {
   /** null until the first load. */
@@ -23,6 +23,8 @@ type ListsState = {
   createList(name: string): Promise<ShoppingList>;
   renameList(listId: string, name: string): Promise<void>;
   deleteList(listId: string): Promise<void>;
+  /** The user dragged the lists into this order (ids, top first); kept per user, also offline. */
+  orderLists(ids: string[]): Promise<void>;
   /**
    * Adds an item; a checked-off item with the same name is put back instead,
    * unless the item comes from an offer (it carries that offer).
@@ -236,6 +238,14 @@ export function ListsProvider({ children }: { children: ReactNode }) {
         ),
       deleteList: (listId) =>
         change((all) => all.filter((list) => list.id !== listId), [{ method: "DELETE", path: `lists/${listId}` }]),
+      orderLists: (ids) =>
+        change(
+          (all) => {
+            const at = (list: ShoppingList) => (ids.includes(list.id) ? ids.indexOf(list.id) : -1);
+            return [...all].sort((a, b) => at(a) - at(b));
+          },
+          [{ method: "PUT", path: "lists/order", body: { ids } }],
+        ),
       addItem(listId, name, extra) {
         const list = current.current?.find((l) => l.id === listId);
         const done = list?.items.find((i) => i.is_completed && i.name.toLowerCase() === name.toLowerCase());

@@ -51,6 +51,26 @@ Then("I see {string} within {int} seconds", async ({ baskit }, text: string, sec
   await expect(baskit.text(text)).toBeAttached({ timeout: seconds * 1000 });
 });
 
+When("I hold the list {string} and drag it to the top", async ({ baskit }, name: string) => {
+  const cards = baskit.page.getByRole("link", { name: /items? completed/ });
+  const top = (await cards.first().boundingBox())!;
+  const box = (await baskit.page.getByRole("link", { name: new RegExp(`^${escape(name)},`) }).boundingBox())!;
+  await baskit.page.mouse.move(box.x + 40, box.y + box.height / 2);
+  await baskit.page.mouse.down();
+  // Hold until the list comes loose, then drag it above the first one.
+  await baskit.page.waitForTimeout(600);
+  await baskit.page.mouse.move(box.x + 40, top.y + 4, { steps: 10 });
+  await baskit.page.mouse.up();
+  await expect(cards.first()).toHaveAccessibleName(new RegExp(`^${escape(name)},`));
+});
+
+Then("my lists are in the order {string}", async ({ baskit }, order: string) => {
+  const cards = baskit.page.getByRole("link", { name: /items? completed/ });
+  await expect
+    .poll(async () => (await cards.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.split(",")[0]))).join(", "))
+    .toBe(order);
+});
+
 When("I open the list {string}", async ({ baskit }, name: string) => {
   await baskit.openList(name);
 });
