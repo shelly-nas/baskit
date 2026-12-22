@@ -130,8 +130,12 @@ test("favorites newly on offer at my stores: one notification a day, each offer 
   const offers = [onOffer(1, "Pindakaas naturel", jumbo), onOffer(2, "Pindakaas", ah), onOffer(3, "Pindakaas extra", kruidvat)];
   const products = {
     7: { ...onOffer(7, "Calvé pindakaas", ah), currentDiscount: { expireDate: "2099-01-07", active: true } },
-    // Kruidvat is not one of the chosen stores: not looked at.
-    9: { ...onOffer(9, "Shampoo", kruidvat), currentDiscount: { expireDate: "2099-01-07", active: true } },
+    // Kruidvat is not one of the chosen stores; the same shampoo at Jumbo is.
+    9: {
+      ...onOffer(9, "Shampoo", kruidvat),
+      currentDiscount: { expireDate: "2099-01-07", active: true },
+      sameProduct: [onOffer(19, "Shampoo 250ml", jumbo), { ...onOffer(29, "Shampoo", ah), discount: null }],
+    },
   };
   const scraper = fakeScraper(offers, products);
 
@@ -141,7 +145,7 @@ test("favorites newly on offer at my stores: one notification a day, each offer 
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].payload, {
     title: "Your favorites are on offer",
-    body: "On offer: Pindakaas (Jumbo and Albert Heijn), Calvé pindakaas (Albert Heijn).",
+    body: "On offer: Pindakaas (Jumbo and Albert Heijn), Calvé pindakaas (Albert Heijn), Shampoo (Jumbo).",
     url: "/favorites",
   });
 

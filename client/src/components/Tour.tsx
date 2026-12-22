@@ -128,16 +128,16 @@ const STEPS: Step[] = [
     route: "/favorites",
     target: "add-favorite",
     title: "Favorites",
-    body: "Things you buy often, in two kinds. In a list, the star at the top shows the ones on offer now: + puts one on the list, a check means it is on it.",
+    body: "Things you buy often. Search here like in Products and tap a product to make it a favorite. In a list, the star at the top shows the ones on offer now: + puts one on the list, a check means it is on it.",
     preview: (
       <div className="tour-preview tour-examples">
         <div className="tour-example tour-example-card">
           <b>Pindakaas</b>
-          <span className="t-small">Typed: every pindakaas on offer, at every store.</span>
+          <span className="t-small">By name: every pindakaas on offer at your stores, any brand.</span>
         </div>
         <div className="tour-example tour-example-card">
           <b>Calvé Pindakaas 350 g</b>
-          <span className="t-small">Tapped in the suggestions: only this one, only at Jumbo.</span>
+          <span className="t-small">This product: only this one, at each of your stores.</span>
         </div>
         <div className="tour-example tour-example-card">
           <span className="tour-example-top">

@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import App from "../App";
 import { HOLD_MS } from "./Lists";
 import { REFRESH_MS } from "../lists/ListsContext";
-import { fakeBackend, item, list, rawOffer } from "../test/backend";
+import { fakeBackend, item, list } from "../test/backend";
 
 function open(path: string) {
   window.history.pushState({}, "", path);
@@ -182,33 +182,14 @@ describe("lists overview", () => {
 });
 
 describe("favorites tab", () => {
-  it("adds and removes favorites", async () => {
-    fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "" }] });
+  it("shows and removes favorites", async () => {
+    fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "", product: null }] });
     open("/favorites");
     expect(await screen.findByText("Milk")).toBeInTheDocument();
     // A favorite's star is filled: it marks one, it is not a button.
     expect(document.querySelector(".favorite-star svg")).toHaveAttribute("fill", "currentColor");
-    const field = screen.getByRole("textbox", { name: "Add a favorite" });
-    await userEvent.type(field, "Coffee{Enter}");
-    expect(await screen.findByText("Coffee")).toBeInTheDocument();
-    expect(field).toHaveValue("");
-    await userEvent.type(field, "milk{Enter}");
-    expect(await screen.findByRole("alert")).toHaveTextContent("milk is already a favorite");
     await userEvent.click(screen.getByRole("button", { name: "Remove Milk from favorites" }));
     await waitFor(() => expect(screen.queryByText("Milk")).not.toBeInTheDocument());
-  });
-
-  it("suggests products from the whole catalog and adds one as a favorite", async () => {
-    const { state } = fakeBackend({ offers: [rawOffer("Hagelslag puur", false), rawOffer("Pindakaashagelslag")] });
-    open("/favorites");
-    await screen.findByRole("heading", { name: "No favorites yet" });
-    await userEvent.type(screen.getByRole("textbox", { name: "Add a favorite" }), "hagel");
-    const products = await screen.findByLabelText("Products");
-    expect(within(products).getByRole("button", { name: /Pindakaashagelslag/ })).toHaveTextContent("2e halve prijs");
-    await userEvent.click(within(products).getByRole("button", { name: /Hagelslag puur/ }));
-    await waitFor(() => expect(state.favorites.map((f) => f.name)).toEqual(["Hagelslag puur"]));
-    expect(screen.getByRole("textbox", { name: "Add a favorite" })).toHaveValue("");
-    expect(screen.queryByLabelText("Products")).not.toBeInTheDocument();
   });
 
   it("invites to add the first favorite", async () => {

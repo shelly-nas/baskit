@@ -9,6 +9,14 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.11.0",
+    tour: true,
+    notes: [
+      "Favorites has the search of Products: every match, cheapest per unit first, with the same filters. Tap a product to see it, open it at the store's website, and make it a favorite.",
+      "A favorite is either “This product” or “By name”. This product is now followed at every one of your stores that sells it, not only the store you found it at; your stores in the profile decide where Baskit looks for both.",
+    ],
+  },
+  {
     version: "2.10.0",
     notes: [
       "Your lists stay where you put them: hold a list and drag it up or down. Adding items no longer moves a list to the top.",

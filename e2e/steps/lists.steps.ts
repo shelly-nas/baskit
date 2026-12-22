@@ -233,30 +233,36 @@ Given("a product on offer now is one of my favorites", async ({ baskit, world })
   world.favoriteName = name;
 });
 
-Given("a product on offer now is one of my favorites, at its store only", async ({ baskit, world }) => {
+Given("a product is on offer now", async ({ baskit, world }) => {
   const search = await baskit.request.get("/api/discounts/search?limit=1");
   expect(search.status(), await search.text()).toBe(200);
   const first = (await search.json()).items[0];
   world.favoriteName = first.name;
   world.favoriteSupermarket = first.supermarket.name;
-  const res = await baskit.request.post("/api/favorites", {
-    headers: { Authorization: `Bearer ${world.current!.token}` },
-    data: {
-      name: first.name,
-      product: { id: first.id, supermarket_key: first.supermarket.key, supermarket_name: first.supermarket.name },
-    },
-  });
-  expect(res.status(), await res.text()).toBe(201);
 });
 
-Then("I see that favorite under {string}, only at its store", async ({ baskit, world }, title: string) => {
+When("I search that product in Favorites", async ({ baskit, world }) => {
+  const field = baskit.page.getByRole("searchbox", { name: "Search a product to favorite" });
+  await field.fill(world.favoriteName!);
+  await field.press("Enter");
+});
+
+When("I open it and favorite this product", async ({ baskit, world }) => {
+  const name = `${escape(world.favoriteName!)}, ${escape(world.favoriteSupermarket!)}, `;
+  await baskit.button(new RegExp(`^${name}`)).first().click();
+  const sheet = baskit.page.getByRole("dialog", { name: world.favoriteName! });
+  await sheet.getByRole("button", { name: "Favorite this product" }).click();
+  await expect(sheet.getByRole("button", { name: "Remove this product from favorites" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+});
+
+When("I clear the search", async ({ baskit }) => {
+  await baskit.button("Clear search").click();
+});
+
+Then("I see that favorite in the section {string}", async ({ baskit, world }, title: string) => {
   const section = baskit.page.getByRole("region", { name: title });
   await expect(section.getByText(world.favoriteName!, { exact: true })).toBeVisible();
-  await expect(section.getByText(`Only at ${world.favoriteSupermarket}`)).toBeVisible();
-});
-
-When("I tap that favorite at its store", async ({ baskit, world }) => {
-  await baskit.button(`${world.favoriteName} Only at ${world.favoriteSupermarket} On offer`).click();
 });
 
 When("I open Baskit again", async ({ baskit }) => {

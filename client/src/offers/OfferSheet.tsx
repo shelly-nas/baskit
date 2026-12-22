@@ -24,15 +24,15 @@ export function snapshotOf(offer: Offer): OfferSnapshot {
 
 /**
  * The details of an offer, and from there onto a list: pick a list, or
- * create a new one. It can become a favorite in two ways: this product at
- * this store only, or under a name (to shorten) for every store.
+ * create a new one. It can become a favorite in two ways: this product (at
+ * every store of the user that sells it), or by a name (to shorten) for every
+ * product with that name. Which stores count is Your stores in the profile.
  */
 export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }) {
   const lists = useLists();
   const favorites = useFavorites();
   const toast = useToast();
   const [step, setStep] = useState<"details" | "lists" | "new" | "favorite">("details");
-  const store = offer.supermarket.name;
   const productFavorite = favorites.isProductFavorite(offer.productId);
   const navigate = useNavigate();
   // What the user searched, when this product matches it; else from its name.
@@ -72,15 +72,15 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
   if (step === "favorite") {
     return (
       <FormDialog
-        title="Favorite at any store"
-        description="Matches offers with this name at every store. A shorter name, like Pindakaas, matches more products."
-        fields={[{ name: "name", label: "Name", value: offer.name }]}
+        title="Favorite by name"
+        description="Matches every product with this name at your stores, any brand. A shorter name, like Pindakaas, matches more."
+        fields={[{ name: "name", label: "Name", value: compareQuery }]}
         confirmLabel="Add"
         onCancel={() => setStep("details")}
         onConfirm={async ({ name }) => {
           if (!name.trim()) throw new Error("Give the favorite a name, like Pindakaas");
           await favorites.add(name);
-          toast(`${name.trim()} is a favorite at any store`);
+          toast(`${name.trim()} is a favorite by name`);
           setStep("details");
         }}
       />
@@ -153,23 +153,23 @@ export function OfferSheet({ offer, onClose }: { offer: Offer; onClose(): void }
           className="btn btn-secondary"
           onClick={() =>
             productFavorite
-              ? act(favorites.removeProduct(offer.productId), `Removed ${offer.name} at ${store} from favorites`)
+              ? act(favorites.removeProduct(offer.productId), `Removed ${offer.name} from favorites`)
               : act(
                   favorites.add(offer.name, {
                     id: offer.productId,
                     supermarket_key: offer.supermarket.key,
-                    supermarket_name: store,
+                    supermarket_name: offer.supermarket.name,
                   }),
-                  `${offer.name} at ${store} is a favorite`,
+                  `${offer.name} is a favorite`,
                 )
           }
         >
           <Icon name="star" size={16} filled={productFavorite} />
-          {productFavorite ? `Remove favorite at ${store}` : `Favorite at ${store} only`}
+          {productFavorite ? "Remove this product from favorites" : "Favorite this product"}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => setStep("favorite")}>
           <Icon name="star" size={16} />
-          Favorite at any store
+          Favorite by name
         </button>
         <button
           type="button"

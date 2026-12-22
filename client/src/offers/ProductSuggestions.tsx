@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { searchOffers } from "./api";
-import { dealLabel, price } from "./format";
 import { useStores } from "./StoresContext";
-import { compareText, isOnOffer, itemCategory, type Offer } from "./types";
+import { compareText, itemCategory, type Offer } from "./types";
 
 /**
  * Products matching what is being typed, from the whole catalog: on offer
@@ -55,32 +54,4 @@ export function useNameSuggestions(text: string, limit = 4): [NameSuggestion[], 
     names.set(key, { name, category: itemCategory(product) });
   }
   return [[...names.values()].slice(0, limit), clear];
-}
-
-/** The product suggestions under an add field; a tap picks one. */
-export function ProductSuggestions({ products, onPick }: { products: Offer[]; onPick(product: Offer): void }) {
-  if (products.length === 0) return null;
-  return (
-    <div className="offer-suggestions" aria-label="Products">
-      {products.map((product) => (
-        <button
-          key={`${product.supermarket.key}-${product.productId}`}
-          type="button"
-          className="offer-suggestion"
-          aria-label={`Add ${product.name} from ${product.supermarket.name}, ${price(product.price)}`}
-          onClick={() => onPick(product)}
-        >
-          <span className="offer-name">{product.name}</span>
-          <span className="offer-meta">
-            {product.supermarket.name} {price(product.price)}
-            {product.specialDiscount ? (
-              <span className="tag tag-deal">{dealLabel(product.specialDiscount)}</span>
-            ) : (
-              isOnOffer(product) && <span className="tag tag-deal">On offer</span>
-            )}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
 }

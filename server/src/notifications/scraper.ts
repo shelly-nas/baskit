@@ -7,6 +7,8 @@ export interface ScraperProduct {
   supermarket: { key: string; name: string };
   discount?: { expireDate: string | null } | null;
   currentDiscount?: { expireDate: string | null; active?: boolean } | null;
+  /** On `products/:id`: the same product at the other supermarkets, each with its `discount`. */
+  sameProduct?: ScraperProduct[];
 }
 
 export interface ScraperStore {
@@ -21,7 +23,7 @@ export interface ScraperStore {
 export interface Scraper {
   /** Products on offer now matching a name, at these stores. */
   search(name: string, stores: string[]): Promise<ScraperProduct[]>;
-  /** One product with its current offer; null when it is gone. */
+  /** One product with its current offer and the same product elsewhere; null when it is gone. */
   product(id: number): Promise<ScraperProduct | null>;
   stores(): Promise<ScraperStore[]>;
 }

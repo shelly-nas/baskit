@@ -643,13 +643,13 @@ body { overflow-x: clip; }
 .item-quantity { flex: none; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .is-done .item-name { color: var(--text-muted); text-decoration: line-through; }
 .favorite-star { display: inline-flex; width: 44px; justify-content: center; color: var(--star); }
-/* A product favorite: its store's color bar instead of the star, as on an offer. */
-.favorite-store { margin-top: 0; }
 .favorite-name { display: flex; flex-direction: column; min-width: 0; }
 .favorite-name > span:first-child { overflow-wrap: anywhere; }
 .favorites-section { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
 .favorites-section > .t-label, .favorites-section > .t-small { padding: 0 16px; }
-.favorites-pick-hint { margin: 8px 0 4px; }
+/* A search in Favorites: favorite the searched name, above the products. */
+.favorites-search-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 16px; }
+.favorites-search-done { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
 .favorite-item + .favorite-item { border-top: 1px solid var(--border); }
 .favorite-deal { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .favorite-chevron { display: inline-flex; color: var(--text-muted); transition: transform 0.3s var(--smooth); }
@@ -825,26 +825,7 @@ body { overflow-x: clip; }
 .details-row dt { color: var(--text-muted); }
 .details-row dd { margin: 0; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Offers while adding an item, and the offer an item came from. */
-.offer-suggestions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.offer-suggestion {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.offer-suggestion:hover { border-color: var(--border-strong); }
-.offer-suggestion:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus); }
-.offer-suggestion .offer-meta,
+/* The offer an item came from. */
 .item-offer { display: flex; align-items: center; gap: 6px; }
 .item-text { display: flex; flex-direction: column; gap: 0; min-width: 0; line-height: 1.35; }
 /* No store sells this name (a typo, usually): a quiet dotted underline; the item's sheet says more. */

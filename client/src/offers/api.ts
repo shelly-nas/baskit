@@ -120,10 +120,16 @@ export async function lookupNames(
   }));
 }
 
-/** One product with its current offer, if it has one running. */
-export async function getProduct(id: number): Promise<Offer> {
-  const raw = await get<RawItem & { price: number; currentDiscount: RawItem["discount"] }>(`products/${id}`);
-  return offerFromJson({ ...raw, discount: raw.currentDiscount ?? null });
+type RawProduct = RawItem & { price: number; currentDiscount: RawItem["discount"]; sameProduct?: RawItem[] };
+
+/**
+ * One product and the same product at the other supermarkets (`sameProduct`,
+ * matched by barcode or by brand, size and name words), each with its current
+ * offer, if it has one running.
+ */
+export async function getProductEverywhere(id: number): Promise<Offer[]> {
+  const raw = await get<RawProduct>(`products/${id}`);
+  return [offerFromJson({ ...raw, discount: raw.currentDiscount ?? null }), ...(raw.sameProduct ?? []).map(offerFromJson)];
 }
 
 /** Baskit's categories in shop order, with the number of offers (or of all products) in each. */

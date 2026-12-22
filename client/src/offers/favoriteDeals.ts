@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Favorite } from "../lists/types";
-import { getProduct, lookupNames, searchOffers } from "./api";
+import { getProductEverywhere, lookupNames, searchOffers } from "./api";
 import { useStores } from "./StoresContext";
 import { isOnOffer, type Offer } from "./types";
 
@@ -21,8 +21,8 @@ export function clearFavoriteDeals() {
 /**
  * Per favorite the matches on offer right now (FR-010); kept for 30 minutes,
  * and shared by the screens that ask at the same time. A favorite for any
- * store searches the offers of every store by its name; a favorite for one
- * product only looks at that product. The names go in one request (POST
+ * name searches the offers of every store by that name; a favorite for one
+ * product looks at that product at every store that sells it. The names go in one request (POST
  * lookup); when that fails, each name is searched on its own. A favorite whose
  * lookup fails has no deal.
  */
@@ -46,10 +46,11 @@ async function findDeals(favorites: Favorite[], shown: string[]): Promise<Favori
     favorites.map(async (favorite) => {
       try {
         if (favorite.product) {
-          // A store the user never visits is hidden.
-          if (shown.length && !shown.includes(favorite.product.supermarket_key)) return null;
-          const product = await getProduct(favorite.product.id);
-          return isOnOffer(product) ? { favorite, offer: product, offers: [product] } : null;
+          // This product at every store that sells it, but not at a store set to Never; cheapest first.
+          const offers = (await getProductEverywhere(favorite.product.id))
+            .filter((p) => isOnOffer(p) && (!shown.length || shown.includes(p.supermarket.key)))
+            .sort((a, b) => a.price - b.price);
+          return offers.length ? { favorite, offer: offers[0], offers } : null;
         }
         const offers = ((await looked).get(favorite.name.trim()) ?? (await searchByName(favorite.name, shown))).filter(isOnOffer);
         return offers.length ? { favorite, offer: offers[0], offers } : null;

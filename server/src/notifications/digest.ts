@@ -9,7 +9,6 @@ export interface Settings {
 export interface FavoriteRow {
   name: string;
   product_id: number | null;
-  supermarket_key: string | null;
 }
 
 /** Something to tell: a favorite on offer, or a store with new offers. `key` makes it told once. */
@@ -25,8 +24,8 @@ const offerKey = (product: ScraperProduct, expireDate: string | null | undefined
 
 /**
  * What is new for one user at their stores: favorites on offer (a favorite
- * for any store by name, a product favorite only its own product, both only
- * at the chosen stores) and stores with new offers, minus what they were
+ * by name searches that name, a product favorite looks at its product and
+ * the same product at the other stores, both only at the chosen stores) and stores with new offers, minus what they were
  * told before. A lookup that fails is skipped; the next run tries again.
  */
 export async function collectNews(
@@ -49,11 +48,16 @@ export async function collectNews(
     for (const favorite of favorites.slice(0, MAX_FAVORITES)) {
       try {
         if (favorite.product_id !== null) {
-          if (!stores.has(favorite.supermarket_key!)) continue;
           const product = await scraper.product(favorite.product_id);
-          const offer = product?.currentDiscount;
-          if (product && offer && offer.active !== false) {
-            add({ kind: "offer", key: offerKey(product, offer.expireDate), favorite: favorite.name, store: product.supermarket.name });
+          if (!product) continue;
+          const offer = product.currentDiscount;
+          const everywhere = [
+            ...(offer && offer.active !== false ? [{ product, expireDate: offer.expireDate }] : []),
+            ...(product.sameProduct ?? []).filter((p) => p.discount).map((p) => ({ product: p, expireDate: p.discount!.expireDate })),
+          ];
+          for (const { product: p, expireDate } of everywhere) {
+            if (!stores.has(p.supermarket.key)) continue;
+            add({ kind: "offer", key: offerKey(p, expireDate), favorite: favorite.name, store: p.supermarket.name });
           }
         } else {
           for (const product of await scraper.search(favorite.name, [...stores])) {

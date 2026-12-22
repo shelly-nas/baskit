@@ -28,11 +28,13 @@ Feature: Favorites on offer
     And I tap that favorite
     Then I see the supermarket that has it on offer
 
-  Scenario: A favorite for one product is kept apart and only looks at its store
+  Scenario: Search a product in Favorites and follow exactly that product
     Given I am signed in with a new account named "Ilse"
-    And a product on offer now is one of my favorites, at its store only
-    When I open Baskit again
-    And I open the "Favorites" tab
-    Then I see that favorite under "One product at one store", only at its store
-    When I tap that favorite at its store
+    And a product is on offer now
+    When I open the "Favorites" tab
+    And I search that product in Favorites
+    And I open it and favorite this product
+    And I clear the search
+    Then I see that favorite in the section "This product"
+    When I tap that favorite
     Then I see the supermarket that has it on offer

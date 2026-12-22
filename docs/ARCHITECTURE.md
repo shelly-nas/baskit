@@ -14,8 +14,8 @@ React 18 + TypeScript + Vite, plain CSS.
   `/offers/compare?q=` goes to `/offers?q=`.
 - `shell/Shell.tsx`: the Liquid Glass frame: at the top right small glass buttons for search (turns
   into a search field across the top, `/offers?q=`) and the profile (initials); at the bottom a
-  floating tab bar Lists / Favorites / Products (`/offers`; spring selection pill). On Products a Filters button
-  sits at the top too, with the number of filters on (`offers/productFilters.tsx`). News is told in the app, as red
+  floating tab bar Lists / Favorites / Products (`/offers`; spring selection pill). On Products, and on a search
+  in Favorites, a Filters button sits at the top too, with the number of filters on (`offers/productFilters.tsx`). News is told in the app, as red
   counters on the tabs: on Favorites the favorites on offer (`useFavoriteDeals`), on Lists the lists shared
   with you that you have not opened yet (`is_new`) and shared lists where someone else added items since you
   last looked (`added_by_name`, a red dot on the card; checking off is no news), on Offers your stores (My
@@ -77,15 +77,21 @@ React 18 + TypeScript + Vite, plain CSS.
   Baskit token never goes there): search (`scope=all` with "On offer" off), supermarkets, Baskit's categories (`baskit-categories`, filter
   `baskitCategory`; a card shows Baskit's category name, else the supermarket's).
   `OfferCard.tsx` (compact: the deal without the text after `|`, `format.ts`), `OfferSheet.tsx`
-  (details, add to a list or a new one, favorite at this store only or under a name at any store, "Compare similar
+  (details, add to a list or a new one, "Favorite this product" or "Favorite by name" (the searched word, else the
+  name without size and store brand), "View at <store>" when the scraper knows the product page, "Compare similar
   products", to the search), `itemDeals.ts` (per open list item the offers for its name at the shown stores, cheapest per unit first,
   and the name check, for the whole list in one `POST lookup` (falls back to a `search` and `check-name` per name when it fails),
   kept 30 min: the "On offer" tag on the row opens a sheet where "Pick" notes an offer behind the item without
   replacing it, the tag then shows "@ store"; "Unpick" takes it off), `types.ts` `byUnitPrice` and `compareText` (a product name without pack size and store brand),
-  `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite for
-  any store searches every store by name, all names in one `POST lookup` (else a `search` each), a product favorite only reads its product (`/products/:id`); one answer shared by the screens that ask at the same time; on the Offers tab, as the tab counter and in the Favorites rows:
+  `favoriteDeals.ts` (per favorite the matches on offer, best first, kept 30 min, FR-010: a favorite by
+  name searches every shown store by that name, all names in one `POST lookup` (else a `search` each); a product favorite reads its
+  product and the same product at the other stores (`getProductEverywhere`: `/products/:id` with `sameProduct`), at the shown stores, cheapest
+  first; one answer shared by the screens that ask at the same time; on the Products tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
-  their regular price, under the add field of Favorites). `pages/Offers.tsx` (the Products tab): without a search the week's offers
+  their regular price, for the plain-name suggestions of a list). `pages/Favorites.tsx`: its own search field (`/favorites?q=`)
+  answers with the same `CompareResults` as Products, a tap opens `OfferSheet` to favorite the product, and "Favorite <word> by
+  name" sits above the results; without a search the favorites in two sections, "By name" and "This product" (which
+  stores count is Your stores in the profile, for both). `pages/Offers.tsx` (the Products tab): without a search the week's offers
   at the shown stores (no store filter: that is Your stores), more results loaded on scroll (IntersectionObserver; the Load more button stays as fallback), "Your favorites on offer"; a search (`?q=`)
   answers with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
   kg, litre or piece first (`sort=unitPrice`), per unit. `offers/productFilters.tsx` keeps the filters in the
@@ -110,8 +116,8 @@ default 20), `src/context/` (`dbContext`, `migrations.runMigrations` for
 `server/migrations/NNN_*.sql`), `src/middleware/` (`requireAuth` re-reads the user per request,
 `requireAdmin`, `rateLimit` on password endpoints, `HttpError` + `errorHandler`),
 `src/managers/` (SQL: `validation` (ids and text shared by the managers), `favoriteManager`
-(favorites per user in `favorites`: for any store (one per name in any case) or for one product at one
-store (`product`: scraper product id and store, one per product), a repeated create by id returns it,
+(favorites per user in `favorites`: by name (one per name in any case) or for one product (`product`: the scraper
+product id and the store it was picked at, one per product; the app follows it at every store via `sameProduct`)), a repeated create by id returns it,
 delete of a missing one is fine), `itemManager` (item history per user in `item_history`, recorded in the
 same transaction as `listManager.addItem`; suggestions: starts-with first, then most added, then
 most recent), `userManager` incl. account lockout after 10 failed sign-ins for 15 minutes
@@ -121,8 +127,8 @@ and `deleteMe`, `listManager` with owner/editor access checks),
 `newsManager` (`user_news.offers_seen_at`: when the user last opened Offers),
 `storeManager` (per user `store_preferences`: `usual` or `never` per store key, `sometimes` when left out),
 `src/notifications/` (push notifications, paused: `index.ts` does not start the notifier; `scraper.ts` reads the supermarket-scraper public API at
-`SCRAPER_API_URL`; `digest.ts` collects what is new for a user at their stores (favorites for any store by
-name search, product favorites by their product, stores whose newest offer is newer) minus `notified_offers`,
+`SCRAPER_API_URL`; `digest.ts` collects what is new for a user at their stores (favorites by name by a
+search, product favorites by their product and its `sameProduct`, stores whose newest offer is newer) minus `notified_offers`,
 and writes one message; `notifier.ts` runs every 30 minutes from `NOTIFY_HOUR` (default 8, server `TZ`),
 at most one notification per user per day, Web Push with `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`, off
 without them; a device the push service no longer knows is forgotten),

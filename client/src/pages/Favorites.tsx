@@ -1,158 +1,159 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
 import type { Favorite } from "../lists/types";
+import { CompareResults } from "../offers/CompareResults";
 import { useFavoriteDeals, type FavoriteDeal } from "../offers/favoriteDeals";
 import { dealLabel, price } from "../offers/format";
 import { OfferSheet } from "../offers/OfferSheet";
-import { brandColor } from "../offers/types";
-import { ProductSuggestions, useProductSuggestions } from "../offers/ProductSuggestions";
 import type { Offer } from "../offers/types";
 
 /**
- * Groceries you buy often (FR-010). In a list, one tap puts one on it. A
- * favorite on offer says so in its row; a tap shows where.
+ * Groceries you buy often (FR-010). In a list, the star at the top shows the
+ * ones on offer. A favorite on offer says so in its row; a tap shows where.
  *
- * Two kinds, kept apart on screen because they match very differently: a
- * typed name is for any store and matches every offer with that name; a
- * picked product is that product at its store only.
+ * A favorite is found with the search of Products (`?q=`, the compare by
+ * price per unit); a tap on a product opens its details, where it becomes a
+ * favorite. Two kinds, kept apart on screen because they match differently:
+ * by name (every product with that name, any brand) or this product (at every
+ * store that sells it). Which stores count is Your stores in the profile.
  */
 export default function Favorites() {
-  const { favorites, error, add, remove } = useFavorites();
+  const { favorites, error, isFavorite, add, remove } = useFavorites();
   const toast = useToast();
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
-  // Products from the whole catalog while typing; a tap adds that product at its store.
-  const [products, clearProducts] = useProductSuggestions(name);
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const searched = params.get("q")?.trim() ?? "";
+  const [text, setText] = useState(searched);
   const deals = useFavoriteDeals(favorites);
   const [shown, setShown] = useState<string | null>(null);
   const [open, setOpen] = useState<Offer | null>(null);
 
-  async function save(value: string, product?: Offer) {
-    if (!value.trim()) return;
-    setBusy(true);
-    setAddError(null);
-    try {
-      await add(
-        value,
-        product && {
-          id: product.productId,
-          supermarket_key: product.supermarket.key,
-          supermarket_name: product.supermarket.name,
-        },
-      );
-      setName("");
-      clearProducts();
-    } catch (e) {
-      setAddError((e as Error).message);
-    }
-    setBusy(false);
-  }
+  // Back and Clear search change the address; the field follows.
+  useEffect(() => setText(searched), [searched]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    void save(name);
+    const q = text.trim();
+    navigate(q ? `/favorites?q=${encodeURIComponent(q)}` : "/favorites");
   }
+
+  const byName = (name: string) =>
+    void add(name).then(
+      () => toast(`${name} is a favorite by name`),
+      (e: Error) => toast(e.message),
+    );
 
   return (
     <>
       <header className="page-header">
         <h1 className="t-title">Favorites</h1>
-        <p className="t-small">Groceries you buy often. In a list, tap one to put it on.</p>
+        <p className="t-small">Groceries you buy often. In a list, the star at the top shows the ones on offer.</p>
       </header>
 
       <div className="add-item">
-        <form className="add-item-form" data-tour="add-favorite" onSubmit={submit}>
+        <form className="add-item-form" role="search" data-tour="add-favorite" onSubmit={submit}>
           <span className="add-item-icon">
-            <Icon name="plus" size={18} />
+            <Icon name="search" size={18} />
           </span>
           <input
-            className={`input${addError ? " is-error" : ""}`}
-            aria-label="Add a favorite"
-            placeholder="Add a favorite"
+            className="input"
+            type="search"
+            enterKeyHint="search"
+            aria-label="Search a product to favorite"
+            placeholder="Search a product to favorite"
             autoComplete="off"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
           />
-          <button
-            type="submit"
-            className="btn btn-primary icon-btn"
-            aria-label="Add favorite"
-            disabled={busy || !name.trim()}
-          >
+          <button type="submit" className="btn btn-primary icon-btn" aria-label="Search to favorite" disabled={!text.trim()}>
             <Icon name="arrowUp" size={18} />
           </button>
         </form>
-        {addError && (
-          <p className="field-error add-error" role="alert">
-            <Icon name="alert" size={16} />
-            {addError}
-          </p>
-        )}
-        {products.length > 0 && (
-          <p className="t-small favorites-pick-hint">
-            Add &ldquo;{name.trim()}&rdquo; to match it at every store, or pick one product to follow it at its store
-            only:
-          </p>
-        )}
-        <ProductSuggestions products={products} onPick={(product) => void save(product.name, product)} />
       </div>
 
-      {favorites === null && !error && <div className="skel list-card-skeleton" aria-busy="true" />}
-      {favorites === null && error && <p className="t-small list-empty">{error}</p>}
-      {favorites?.length === 0 && (
-        <section className="empty card">
-          <span className="empty-icon">
-            <Icon name="star" />
-          </span>
-          <h2 className="t-heading">No favorites yet</h2>
-          <p className="t-small">
-            Type a name, like Pindakaas, to match it at every store. Or pick a product to follow it at one store.
-          </p>
-        </section>
+      {searched ? (
+        <>
+          <div className="search-summary">
+            <p className="t-heading">Results for "{searched}"</p>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate("/favorites")}>
+              <Icon name="close" size={16} />
+              Clear search
+            </button>
+          </div>
+          <div className="favorites-search-actions">
+            <p className="t-small">Tap a product to see it and make it a favorite, or follow every product with this name:</p>
+            {isFavorite(searched) ? (
+              <p className="t-small favorites-search-done">
+                <Icon name="check" size={16} />
+                &ldquo;{searched}&rdquo; is a favorite by name
+              </p>
+            ) : (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => byName(searched)}>
+                <Icon name="star" size={16} />
+                Favorite &ldquo;{searched}&rdquo; by name
+              </button>
+            )}
+          </div>
+          <CompareResults text={searched} />
+        </>
+      ) : (
+        <>
+          {favorites === null && !error && <div className="skel list-card-skeleton" aria-busy="true" />}
+          {favorites === null && error && <p className="t-small list-empty">{error}</p>}
+          {favorites?.length === 0 && (
+            <section className="empty card">
+              <span className="empty-icon">
+                <Icon name="star" />
+              </span>
+              <h2 className="t-heading">No favorites yet</h2>
+              <p className="t-small">
+                Search something, like Pindakaas. Tap a product to follow exactly that one, or follow every product with
+                the name.
+              </p>
+            </section>
+          )}
+          {(
+            [
+              ["By name", "Every product with this name at your stores, any brand.", false],
+              ["This product", "Exactly this product, at each of your stores that sells it.", true],
+            ] as const
+          ).map(([title, explanation, forProduct]) => {
+            const shownHere = favorites?.filter((f) => !!f.product === forProduct) ?? [];
+            if (shownHere.length === 0) return null;
+            const headingId = `favorites-${forProduct ? "product" : "name"}`;
+            return (
+              <section key={title} className="favorites-section" aria-labelledby={headingId}>
+                <h2 id={headingId} className="t-label">
+                  {title}
+                </h2>
+                <p className="t-small">{explanation}</p>
+                <ul className="card item-list">
+                  {shownHere.map((favorite) => (
+                    <FavoriteRow
+                      key={favorite.id}
+                      favorite={favorite}
+                      deal={deals.find((d) => d.favorite.id === favorite.id) ?? null}
+                      shown={shown === favorite.id}
+                      onToggle={() => setShown(shown === favorite.id ? null : favorite.id)}
+                      onOpen={setOpen}
+                      onRemove={() => void remove(favorite.id).catch((e: Error) => toast(e.message))}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </>
       )}
-      {(
-        [
-          ["Any store", "Matches every offer with this name, at all stores.", false],
-          ["One product at one store", "Only this product, only at that store.", true],
-        ] as const
-      ).map(([title, explanation, forProduct]) => {
-        const shownHere = favorites?.filter((f) => !!f.product === forProduct) ?? [];
-        if (shownHere.length === 0) return null;
-        const headingId = `favorites-${forProduct ? "product" : "any"}`;
-        return (
-          <section key={title} className="favorites-section" aria-labelledby={headingId}>
-            <h2 id={headingId} className="t-label">
-              {title}
-            </h2>
-            <p className="t-small">{explanation}</p>
-            <ul className="card item-list">
-              {shownHere.map((favorite) => (
-                <FavoriteRow
-                  key={favorite.id}
-                  favorite={favorite}
-                  deal={deals.find((d) => d.favorite.id === favorite.id) ?? null}
-                  shown={shown === favorite.id}
-                  onToggle={() => setShown(shown === favorite.id ? null : favorite.id)}
-                  onOpen={setOpen}
-                  onRemove={() => void remove(favorite.id).catch((e: Error) => toast(e.message))}
-                />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
       {open && <OfferSheet offer={open} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-/**
- * A favorite; on offer, a tap shows the supermarkets that have it on offer.
- * A product favorite has its store's color and name, as in the offers.
- */
+/** A favorite; on offer, a tap shows the supermarkets that have it on offer. */
 function FavoriteRow({
   favorite,
   deal,
@@ -169,26 +170,16 @@ function FavoriteRow({
   onRemove(): void;
 }) {
   const offersId = `favorite-offers-${favorite.id}`;
-  const store = favorite.product;
   const name = (
     <span className="favorite-name">
       <span>{favorite.name}</span>
-      {store && <span className="t-small">Only at {store.supermarket_name}</span>}
     </span>
   );
   return (
     <li className={`favorite-item${shown ? " is-open" : ""}`}>
       <div className="item-row">
         <span className="favorite-star">
-          {store ? (
-            <span
-              className="offer-accent favorite-store"
-              style={{ background: brandColor(store.supermarket_key) }}
-              aria-hidden="true"
-            />
-          ) : (
-            <Icon name="star" size={20} filled />
-          )}
+          <Icon name="star" size={20} filled />
         </span>
         {deal ? (
           <button type="button" className="item-name" aria-expanded={shown} aria-controls={offersId} onClick={onToggle}>
@@ -206,7 +197,7 @@ function FavoriteRow({
         <button
           type="button"
           className="btn btn-quiet icon-btn"
-          aria-label={`Remove ${favorite.name}${store ? ` at ${store.supermarket_name}` : ""} from favorites`}
+          aria-label={`Remove ${favorite.name} from favorites`}
           onClick={onRemove}
         >
           <Icon name="close" size={16} />

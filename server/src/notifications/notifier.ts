@@ -81,7 +81,7 @@ export async function notifyAll(now: Date, scraper: Scraper = liveScraper): Prom
   let notified = 0;
   for (const row of due.rows as (Settings & { user_id: string })[]) {
     const favorites = await dbContext.query(
-      "SELECT name, product_id, supermarket_key FROM favorites WHERE user_id = $1 ORDER BY created_at",
+      "SELECT name, product_id FROM favorites WHERE user_id = $1 ORDER BY created_at",
       [row.user_id]
     );
     const told = await dbContext.query("SELECT offer_key FROM notified_offers WHERE user_id = $1", [row.user_id]);
