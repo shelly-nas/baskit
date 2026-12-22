@@ -45,7 +45,7 @@ const STEPS: Step[] = [
     route: "/lists",
     target: "new-list",
     title: "Start with a list",
-    body: "One for the week, or one per shop. Inside a list, the share button lets your household add and check off too.",
+    body: "One for the week, or one per shop. Hold a list to drag it into your own order. Inside a list, the share button lets your household add and check off too.",
   },
   {
     route: "/lists",
