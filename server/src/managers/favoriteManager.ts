@@ -72,6 +72,33 @@ export async function add(userId: string, body: any) {
   }
 }
 
+/**
+ * Renames a favorite of the user, to make a name more specific ("Pindakaas"
+ * to "Pindakaas crunchy"). A favorite by name keeps one per name in any case.
+ */
+export async function rename(userId: string, id: unknown, body: any) {
+  const favoriteId = requiredId(id);
+  const name = requiredText(body?.name, "Name", 255);
+  const clash = await dbContext.query(
+    `SELECT f.name FROM favorites f JOIN favorites me ON me.id = $2 AND me.user_id = $1 AND me.product_id IS NULL
+     WHERE f.user_id = $1 AND f.id <> $2 AND f.product_id IS NULL AND LOWER(f.name) = LOWER($3)`,
+    [userId, favoriteId, name]
+  );
+  if (clash.rows[0]) throw new HttpError(409, `${clash.rows[0].name} is already a favorite`);
+  try {
+    const result = await dbContext.query(
+      `UPDATE favorites SET name = $3 WHERE id = $2 AND user_id = $1 RETURNING ${COLUMNS}`,
+      [userId, favoriteId, name]
+    );
+    if (!result.rows[0]) throw new HttpError(404, "Favorite not found");
+    return toFavorite(result.rows[0]);
+  } catch (e) {
+    // Renamed to the same name at the same moment elsewhere: the unique index stops it.
+    if ((e as { code?: string }).code === "23505") throw new HttpError(409, `${name} is already a favorite`);
+    throw e;
+  }
+}
+
 /** Removes a favorite of the user; one that is not there is already gone. */
 export async function remove(userId: string, id: unknown): Promise<void> {
   await dbContext.query("DELETE FROM favorites WHERE id = $1 AND user_id = $2", [requiredId(id), userId]);

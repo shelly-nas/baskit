@@ -9,6 +9,14 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.12.0",
+    notes: [
+      "Favorites searches while you type; clear the search with the cross in the field.",
+      "Swipe a favorite left to remove it (with Undo), or right to rename it, for example to make “Pindakaas” more specific.",
+      "With only one kind of favorite, the list has no headings.",
+    ],
+  },
+  {
     version: "2.11.0",
     tour: true,
     notes: [

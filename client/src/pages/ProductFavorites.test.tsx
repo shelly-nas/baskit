@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { clearFavoriteDeals } from "../offers/favoriteDeals";
@@ -26,7 +26,7 @@ const detail = ({ here = false, atJumbo = false } = {}) => ({
 });
 
 describe("favorites by name and for this product", () => {
-  it("shows the two kinds apart, each with what it matches", async () => {
+  it("shows the two kinds apart once there are both, each with what it matches", async () => {
     fakeBackend({ favorites: [byName, product], products: { 101: detail() } });
     open("/favorites");
     const names = await screen.findByRole("region", { name: "By name" });
@@ -139,5 +139,110 @@ describe("favorites by name and for this product", () => {
     const again = await screen.findByRole("dialog", { name: "Calvé pindakaas" });
     await userEvent.click(within(again).getByRole("button", { name: "Remove this product from favorites" }));
     await waitFor(() => expect(state.favorites.map((f) => f.name)).toEqual(["Pindakaas"]));
+  });
+});
+
+/** Drags a favorite's row sideways by [dx] pixels, as a finger would. */
+function swipe(name: string, dx: number) {
+  const target = within(screen.getByRole("group", { name })).getByText(name);
+  fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx / 2, clientY: 100, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx, clientY: 100, pointerId: 1 });
+  fireEvent.pointerUp(target, { clientX: 300 + dx, clientY: 100, pointerId: 1 });
+  fireEvent.click(target);
+}
+
+describe("the favorites screen", () => {
+  it("needs no headings with one kind of favorite", async () => {
+    fakeBackend({ favorites: [byName, { ...byName, id: "f3", name: "Melk" }] });
+    open("/favorites");
+    const all = await screen.findByRole("list", { name: "Your favorites" });
+    expect(within(all).getByText("Melk")).toBeInTheDocument();
+    expect(within(all).getByText("Pindakaas")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "By name" })).not.toBeInTheDocument();
+  });
+
+  it("searches while typing, and clears in the field", async () => {
+    fakeBackend({ favorites: [byName], offers: [rawOffer("Calvé pindakaas", false, { id: 101 })] });
+    open("/favorites");
+    await screen.findByText("Pindakaas");
+    const field = screen.getByRole("searchbox", { name: "Search a product to favorite" });
+    await userEvent.type(field, "calv");
+    expect(await screen.findByRole("button", { name: /^Calvé pindakaas, Albert Heijn/ })).toBeInTheDocument();
+    expect(window.location.search).toBe("?q=calv");
+    expect(screen.queryByText(/Results for/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(field).toHaveValue("");
+    expect(field).toHaveFocus();
+    expect(await screen.findByText("Pindakaas")).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+    expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
+  });
+
+  it("follows Back to an earlier search", async () => {
+    fakeBackend({ offers: [rawOffer("Calvé pindakaas", false, { id: 101 })] });
+    open("/offers");
+    window.history.pushState({}, "", "/favorites?q=calv");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(await screen.findByRole("searchbox", { name: "Search a product to favorite" })).toHaveValue("calv");
+  });
+
+  it("removes a favorite with a swipe to the left, and undoes it", async () => {
+    const { state } = fakeBackend({ favorites: [product] });
+    open("/favorites");
+    await screen.findByText("Calvé pindakaas");
+    swipe("Calvé pindakaas", -200);
+    await waitFor(() => expect(state.favorites).toEqual([]));
+    expect(await screen.findByRole("status")).toHaveTextContent("Removed Calvé pindakaas");
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    // Back as the same kind: this product.
+    await waitFor(() => expect(state.favorites).toMatchObject([{ name: "Calvé pindakaas", product: ah }]));
+  });
+
+  it("renames a favorite with a swipe to the right", async () => {
+    const { state } = fakeBackend({ favorites: [byName, { ...byName, id: "f3", name: "Melk" }] });
+    open("/favorites");
+    await screen.findByText("Pindakaas");
+    swipe("Pindakaas", 200);
+    const dialog = await screen.findByRole("dialog", { name: "Rename favorite" });
+    expect(within(dialog).getByText(/a longer name, like pindakaas crunchy, matches fewer/i)).toBeInTheDocument();
+    const name = within(dialog).getByLabelText("Name");
+    expect(name).toHaveValue("Pindakaas");
+
+    // One favorite per name.
+    await userEvent.clear(name);
+    await userEvent.type(name, "melk");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText("Melk is already a favorite")).toBeInTheDocument();
+
+    await userEvent.clear(name);
+    await userEvent.type(name, "Pindakaas crunchy");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Pindakaas crunchy")).toBeInTheDocument();
+    expect(state.favorites.find((f) => f.id === "f1")!.name).toBe("Pindakaas crunchy");
+    expect(screen.queryByRole("dialog", { name: "Rename favorite" })).not.toBeInTheDocument();
+  });
+
+  it("shows Edit after a short swipe right, and says a product keeps its product", async () => {
+    fakeBackend({ favorites: [product] });
+    open("/favorites");
+    await screen.findByText("Calvé pindakaas");
+    const slid = () => screen.getByRole("group", { name: "Calvé pindakaas" }).querySelector<HTMLElement>(".item-row")!.style.transform;
+    expect(slid()).toBe("");
+    swipe("Calvé pindakaas", 80);
+    expect(slid()).toBe("translateX(88px)");
+    await userEvent.click(screen.getByRole("button", { name: "Rename Calvé pindakaas" }));
+    const dialog = await screen.findByRole("dialog", { name: "Rename favorite" });
+    expect(within(dialog).getByText(/it still follows this product/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Rename favorite" })).not.toBeInTheDocument();
+    expect(slid()).toBe("");
+
+    // With the keyboard: Tab reaches Rename, the row opens to show it, Enter renames.
+    act(() => screen.getByRole("button", { name: "Rename Calvé pindakaas" }).focus());
+    expect(slid()).toBe("translateX(88px)");
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "Rename favorite" })).toBeInTheDocument();
   });
 });

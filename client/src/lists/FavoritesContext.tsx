@@ -13,6 +13,8 @@ type FavoritesState = {
   isProductFavorite(productId: number): boolean;
   /** For any store, or with a product for that product at its store only. */
   add(name: string, product?: FavoriteProduct): Promise<void>;
+  /** A new name, to make it more specific. */
+  rename(id: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
   /** Removes the favorite for any store with this name, if there is one. */
   removeByName(name: string): Promise<void>;
@@ -72,6 +74,14 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         });
         setFavorites((old) =>
           [...(old ?? []), created].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())),
+        );
+      },
+      async rename(id, name) {
+        const renamed = await api<Favorite>("PATCH", `favorites/${id}`, { name: name.trim() });
+        setFavorites((old) =>
+          (old ?? [])
+            .map((f) => (f.id === id ? renamed : f))
+            .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())),
         );
       },
       remove,

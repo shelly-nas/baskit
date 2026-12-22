@@ -35,6 +35,17 @@ Feature: Favorites on offer
     And I search that product in Favorites
     And I open it and favorite this product
     And I clear the search
-    Then I see that favorite in the section "This product"
+    Then I see that favorite in my favorites
     When I tap that favorite
     Then I see the supermarket that has it on offer
+
+  Scenario: Rename a favorite with a swipe right, remove it with a swipe left
+    Given I am signed in with a new account named "Daan"
+    And "Pindakaas" is one of my favorites
+    When I open Baskit again
+    And I open the "Favorites" tab
+    And I swipe the favorite "Pindakaas" to the right
+    And I rename it to "Pindakaas crunchy"
+    Then I see the favorite "Pindakaas crunchy"
+    When I swipe the favorite "Pindakaas crunchy" to the left
+    Then I no longer see the favorite "Pindakaas crunchy"

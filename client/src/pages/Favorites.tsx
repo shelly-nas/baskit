@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { FormDialog } from "../components/FormDialog";
 import { Icon } from "../components/Icon";
+import { SwipeRow } from "../components/SwipeRow";
 import { useToast } from "../components/Toast";
 import { useFavorites } from "../lists/FavoritesContext";
 import type { Favorite } from "../lists/types";
@@ -10,18 +12,23 @@ import { dealLabel, price } from "../offers/format";
 import { OfferSheet } from "../offers/OfferSheet";
 import type { Offer } from "../offers/types";
 
+/** How long typing rests before the search runs. */
+const TYPING_MS = 350;
+
 /**
  * Groceries you buy often (FR-010). In a list, the star at the top shows the
  * ones on offer. A favorite on offer says so in its row; a tap shows where.
+ * Swipe a favorite left to remove it (with Undo), right to rename it.
  *
  * A favorite is found with the search of Products (`?q=`, the compare by
- * price per unit); a tap on a product opens its details, where it becomes a
- * favorite. Two kinds, kept apart on screen because they match differently:
- * by name (every product with that name, any brand) or this product (at every
- * store that sells it). Which stores count is Your stores in the profile.
+ * price per unit), which runs while typing; a tap on a product opens its
+ * details, where it becomes a favorite. Two kinds, kept apart on screen (once
+ * there are both) because they match differently: by name (every product with
+ * that name, any brand) or this product (at every store that sells it). Which
+ * stores count is Your stores in the profile.
  */
 export default function Favorites() {
-  const { favorites, error, isFavorite, add, remove } = useFavorites();
+  const { favorites, error, isFavorite, add, rename, remove } = useFavorites();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -30,14 +37,36 @@ export default function Favorites() {
   const deals = useFavoriteDeals(favorites);
   const [shown, setShown] = useState<string | null>(null);
   const [open, setOpen] = useState<Offer | null>(null);
+  const [editing, setEditing] = useState<Favorite | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // The search this page put in the address; any other change (Back) sets the field.
+  const sent = useRef(searched);
 
-  // Back and Clear search change the address; the field follows.
-  useEffect(() => setText(searched), [searched]);
+  useEffect(() => {
+    if (searched !== sent.current) {
+      sent.current = searched;
+      setText(searched);
+    }
+  }, [searched]);
+
+  const search = (value: string) => {
+    const q = value.trim();
+    if (q === sent.current) return;
+    sent.current = q;
+    navigate(q ? `/favorites?q=${encodeURIComponent(q)}` : "/favorites", { replace: true });
+  };
+
+  // Searches while typing, once the typing rests.
+  useEffect(() => {
+    const timer = window.setTimeout(() => search(text), TYPING_MS);
+    return () => window.clearTimeout(timer);
+    // search only reads a ref and navigate: the text is what changes.
+  }, [text]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const q = text.trim();
-    navigate(q ? `/favorites?q=${encodeURIComponent(q)}` : "/favorites");
+    search(text);
+    input.current?.blur();
   }
 
   const byName = (name: string) =>
@@ -45,6 +74,31 @@ export default function Favorites() {
       () => toast(`${name} is a favorite by name`),
       (e: Error) => toast(e.message),
     );
+
+  const removeWithUndo = (favorite: Favorite) =>
+    void remove(favorite.id).then(
+      () =>
+        toast(`Removed ${favorite.name}`, {
+          label: "Undo",
+          onClick: () => void add(favorite.name, favorite.product ?? undefined).catch((e: Error) => toast(e.message)),
+        }),
+      (e: Error) => toast(e.message),
+    );
+
+  const kinds = new Set(favorites?.map((f) => !!f.product));
+  const rows = (list: Favorite[]) =>
+    list.map((favorite) => (
+      <FavoriteRow
+        key={favorite.id}
+        favorite={favorite}
+        deal={deals.find((d) => d.favorite.id === favorite.id) ?? null}
+        shown={shown === favorite.id}
+        onToggle={() => setShown(shown === favorite.id ? null : favorite.id)}
+        onOpen={setOpen}
+        onEdit={() => setEditing(favorite)}
+        onRemove={() => removeWithUndo(favorite)}
+      />
+    ));
 
   return (
     <>
@@ -59,6 +113,7 @@ export default function Favorites() {
             <Icon name="search" size={18} />
           </span>
           <input
+            ref={input}
             className="input"
             type="search"
             enterKeyHint="search"
@@ -68,21 +123,25 @@ export default function Favorites() {
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
-          <button type="submit" className="btn btn-primary icon-btn" aria-label="Search to favorite" disabled={!text.trim()}>
-            <Icon name="arrowUp" size={18} />
-          </button>
+          {text && (
+            <button
+              type="button"
+              className="topbar-search-clear"
+              aria-label="Clear search"
+              onClick={() => {
+                setText("");
+                search("");
+                input.current?.focus();
+              }}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
         </form>
       </div>
 
       {searched ? (
         <>
-          <div className="search-summary">
-            <p className="t-heading">Results for "{searched}"</p>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate("/favorites")}>
-              <Icon name="close" size={16} />
-              Clear search
-            </button>
-          </div>
           <div className="favorites-search-actions">
             <p className="t-small">Tap a product to see it and make it a favorite, or follow every product with this name:</p>
             {isFavorite(searched) ? (
@@ -115,51 +174,64 @@ export default function Favorites() {
               </p>
             </section>
           )}
-          {(
-            [
-              ["By name", "Every product with this name at your stores, any brand.", false],
-              ["This product", "Exactly this product, at each of your stores that sells it.", true],
-            ] as const
-          ).map(([title, explanation, forProduct]) => {
-            const shownHere = favorites?.filter((f) => !!f.product === forProduct) ?? [];
-            if (shownHere.length === 0) return null;
-            const headingId = `favorites-${forProduct ? "product" : "name"}`;
-            return (
-              <section key={title} className="favorites-section" aria-labelledby={headingId}>
-                <h2 id={headingId} className="t-label">
-                  {title}
-                </h2>
-                <p className="t-small">{explanation}</p>
-                <ul className="card item-list">
-                  {shownHere.map((favorite) => (
-                    <FavoriteRow
-                      key={favorite.id}
-                      favorite={favorite}
-                      deal={deals.find((d) => d.favorite.id === favorite.id) ?? null}
-                      shown={shown === favorite.id}
-                      onToggle={() => setShown(shown === favorite.id ? null : favorite.id)}
-                      onOpen={setOpen}
-                      onRemove={() => void remove(favorite.id).catch((e: Error) => toast(e.message))}
-                    />
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          {/* One kind needs no headings; with both, each says what it matches. */}
+          {favorites && kinds.size === 1 && (
+            <ul className="card item-list" aria-label="Your favorites">
+              {rows(favorites)}
+            </ul>
+          )}
+          {favorites &&
+            kinds.size === 2 &&
+            (
+              [
+                ["By name", "Every product with this name at your stores, any brand.", false],
+                ["This product", "Exactly this product, at each of your stores that sells it.", true],
+              ] as const
+            ).map(([title, explanation, forProduct]) => {
+              const headingId = `favorites-${forProduct ? "product" : "name"}`;
+              return (
+                <section key={title} className="favorites-section" aria-labelledby={headingId}>
+                  <h2 id={headingId} className="t-label">
+                    {title}
+                  </h2>
+                  <p className="t-small">{explanation}</p>
+                  <ul className="card item-list">{rows(favorites.filter((f) => !!f.product === forProduct))}</ul>
+                </section>
+              );
+            })}
         </>
       )}
       {open && <OfferSheet offer={open} onClose={() => setOpen(null)} />}
+      {editing && (
+        <FormDialog
+          title="Rename favorite"
+          description={
+            editing.product
+              ? "Only the name you see changes: it still follows this product."
+              : "A longer name, like Pindakaas crunchy, matches fewer products."
+          }
+          fields={[{ name: "name", label: "Name", value: editing.name }]}
+          confirmLabel="Save"
+          onCancel={() => setEditing(null)}
+          onConfirm={async ({ name }) => {
+            if (!name.trim()) throw new Error("Give the favorite a name, like Pindakaas");
+            await rename(editing.id, name);
+            setEditing(null);
+          }}
+        />
+      )}
     </>
   );
 }
 
-/** A favorite; on offer, a tap shows the supermarkets that have it on offer. */
+/** A favorite; on offer, a tap shows the supermarkets that have it on offer. Swipe left to remove, right to rename. */
 function FavoriteRow({
   favorite,
   deal,
   shown,
   onToggle,
   onOpen,
+  onEdit,
   onRemove,
 }: {
   favorite: Favorite;
@@ -167,6 +239,7 @@ function FavoriteRow({
   shown: boolean;
   onToggle(): void;
   onOpen(offer: Offer): void;
+  onEdit(): void;
   onRemove(): void;
 }) {
   const offersId = `favorite-offers-${favorite.id}`;
@@ -177,7 +250,14 @@ function FavoriteRow({
   );
   return (
     <li className={`favorite-item${shown ? " is-open" : ""}`}>
-      <div className="item-row">
+      <SwipeRow
+        label={favorite.name}
+        deleteLabel={`Remove ${favorite.name} from favorites`}
+        deleteText="Remove"
+        onDelete={onRemove}
+        editLabel={`Rename ${favorite.name}`}
+        onEdit={onEdit}
+      >
         <span className="favorite-star">
           <Icon name="star" size={20} filled />
         </span>
@@ -194,15 +274,7 @@ function FavoriteRow({
         ) : (
           <span className="item-name is-static">{name}</span>
         )}
-        <button
-          type="button"
-          className="btn btn-quiet icon-btn"
-          aria-label={`Remove ${favorite.name} from favorites`}
-          onClick={onRemove}
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </div>
+      </SwipeRow>
       {deal && shown && (
         <ul id={offersId} className="favorite-offers" aria-label={`${favorite.name} on offer`}>
           {deal.offers.map((offer) => (

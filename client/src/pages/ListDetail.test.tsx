@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
 import { fakeBackend, item, list, rawOffer } from "../test/backend";
@@ -15,6 +15,8 @@ const lookups = (fetch: { mock: { calls: unknown[][] } }) =>
     .filter(([url]) => url === "/api/discounts/lookup")
     .map(([, init]) => JSON.parse(String((init as RequestInit).body)));
 const row = (name: string) => screen.getByRole("group", { name });
+/** How far a row is slid sideways ("" when closed): its Delete button is under it. */
+const slid = (name: string) => row(name).querySelector<HTMLElement>(".item-row")!.style.transform;
 const heading = (name: string) => screen.findByRole("heading", { name, level: 1 });
 
 /** Drags an item's row sideways by [dx] pixels, as a finger would. */
@@ -92,16 +94,27 @@ describe("a list", () => {
     fakeBackend({ lists: [list("Weekend", [item("Coffee"), item("Tea")])] });
     open("/lists/l-Weekend");
     await heading("Weekend");
-    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    expect(slid("Coffee")).toBe("");
     swipe("Coffee", -80);
-    expect(screen.getByRole("group", { name: "Coffee" })).toBeInTheDocument();
+    expect(slid("Coffee")).toBe("translateX(-88px)");
     await userEvent.click(within(row("Coffee")).getByRole("button", { name: "Open Coffee" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    expect(slid("Coffee")).toBe("");
 
     swipe("Coffee", -80);
     await userEvent.click(screen.getByRole("button", { name: "Delete Coffee" }));
     await waitFor(() => expect(screen.queryByRole("group", { name: "Coffee" })).not.toBeInTheDocument());
+  });
+
+  it("opens the row to its Delete button with the keyboard, and closes it when leaving", async () => {
+    fakeBackend({ lists: [list("Weekend", [item("Coffee"), item("Tea")])] });
+    open("/lists/l-Weekend");
+    await heading("Weekend");
+    act(() => within(row("Coffee")).getByRole("button", { name: "Delete Coffee" }).focus());
+    expect(slid("Coffee")).toBe("translateX(-88px)");
+    act(() => within(row("Tea")).getByRole("button", { name: "Delete Tea" }).focus());
+    expect(slid("Coffee")).toBe("");
+    expect(slid("Tea")).toBe("translateX(-88px)");
   });
 
   it("leaves the row alone when scrolling, a tiny move or a cancelled swipe", async () => {
@@ -110,14 +123,14 @@ describe("a list", () => {
     await heading("Weekend");
     swipe("Coffee", -30, 200);
     swipe("Coffee", -20);
-    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    expect(slid("Coffee")).toBe("");
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     const target = within(row("Coffee")).getByRole("button", { name: "Open Coffee" });
     fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 0 });
     fireEvent.pointerMove(target, { clientX: 100, clientY: 100 });
     fireEvent.pointerCancel(target);
     expect(row("Coffee")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete Coffee" })).not.toBeInTheDocument();
+    expect(slid("Coffee")).toBe("");
     // A right-button press is not a swipe.
     fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 2 });
     fireEvent.pointerMove(target, { clientX: 50, clientY: 100 });

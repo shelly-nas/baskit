@@ -108,3 +108,31 @@ test("a favorite for one product at one store, next to the favorite for any stor
     assert.equal((await user.call("POST", "/favorites", { name: "x", product: bad })).status, 400, JSON.stringify(bad));
   }
 });
+
+test("rename a favorite, one name per favorite by name, only your own", async () => {
+  const user = await signUp(server.url, "a@b.nl");
+  const other = await signUp(server.url, "c@d.nl");
+  const pinda = (await user.call("POST", "/favorites", { name: "Pindakaas" })).body;
+  await user.call("POST", "/favorites", { name: "Melk" });
+  const product = (
+    await user.call("POST", "/favorites", { name: "Calvé", product: { id: 7, supermarket_key: "jumbo", supermarket_name: "Jumbo" } })
+  ).body;
+
+  const renamed = await user.call("PATCH", `/favorites/${pinda.id}`, { name: " Pindakaas crunchy " });
+  assert.equal(renamed.status, 200);
+  assert.equal(renamed.body.name, "Pindakaas crunchy");
+  assert.equal(renamed.body.product, null);
+
+  const clash = await user.call("PATCH", `/favorites/${pinda.id}`, { name: "MELK" });
+  assert.equal(clash.status, 409);
+  assert.equal(clash.body.error, "Melk is already a favorite");
+  // A product favorite is matched by its product: its name may be anything.
+  const label = await user.call("PATCH", `/favorites/${product.id}`, { name: "Melk" });
+  assert.equal(label.status, 200);
+  assert.deepEqual(label.body.product, { id: 7, supermarket_key: "jumbo", supermarket_name: "Jumbo" });
+
+  assert.equal((await user.call("PATCH", `/favorites/${pinda.id}`, { name: " " })).status, 400);
+  assert.equal((await other.call("PATCH", `/favorites/${pinda.id}`, { name: "Mine" })).status, 404);
+  assert.equal((await user.call("PATCH", `/favorites/${crypto.randomUUID()}`, { name: "Gone" })).status, 404);
+  assert.deepEqual((await user.call("GET", "/favorites")).body.map((f: { name: string }) => f.name), ["Melk", "Melk", "Pindakaas crunchy"]);
+});

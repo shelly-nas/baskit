@@ -128,7 +128,7 @@ const STEPS: Step[] = [
     route: "/favorites",
     target: "add-favorite",
     title: "Favorites",
-    body: "Things you buy often. Search here like in Products and tap a product to make it a favorite. In a list, the star at the top shows the ones on offer now: + puts one on the list, a check means it is on it.",
+    body: "Things you buy often. Search here like in Products and tap a product to make it a favorite. Swipe one left to remove it, right to rename it. In a list, the star at the top shows the ones on offer now: + puts one on the list, a check means it is on it.",
     preview: (
       <div className="tour-preview tour-examples">
         <div className="tour-example tour-example-card">

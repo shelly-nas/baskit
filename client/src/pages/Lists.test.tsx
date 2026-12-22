@@ -181,6 +181,16 @@ describe("lists overview", () => {
   });
 });
 
+/** Drags a favorite's row sideways by [dx] pixels, as a finger would. */
+function swipeFavorite(name: string, dx: number) {
+  const target = within(screen.getByRole("group", { name })).getByText(name);
+  fireEvent.pointerDown(target, { clientX: 300, clientY: 100, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx / 2, clientY: 100, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: 300 + dx, clientY: 100, pointerId: 1 });
+  fireEvent.pointerUp(target, { clientX: 300 + dx, clientY: 100, pointerId: 1 });
+  fireEvent.click(target);
+}
+
 describe("favorites tab", () => {
   it("shows and removes favorites", async () => {
     fakeBackend({ favorites: [{ id: "f1", name: "Milk", quantity: null, created_at: "", product: null }] });
@@ -188,6 +198,7 @@ describe("favorites tab", () => {
     expect(await screen.findByText("Milk")).toBeInTheDocument();
     // A favorite's star is filled: it marks one, it is not a button.
     expect(document.querySelector(".favorite-star svg")).toHaveAttribute("fill", "currentColor");
+    swipeFavorite("Milk", -80);
     await userEvent.click(screen.getByRole("button", { name: "Remove Milk from favorites" }));
     await waitFor(() => expect(screen.queryByText("Milk")).not.toBeInTheDocument());
   });
@@ -210,8 +221,10 @@ describe("favorites tab", () => {
       fail: { "DELETE favorites/f1": [500, "Try again later"] },
     });
     open("/favorites");
-    await userEvent.click(await screen.findByRole("button", { name: "Remove Milk from favorites" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Try again later");
+    await screen.findByText("Milk");
+    swipeFavorite("Milk", -200);
+    // It slides out first, then the server says no.
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Try again later"));
     expect(await screen.findByText("Milk")).toBeInTheDocument();
   });
 });

@@ -260,9 +260,43 @@ When("I clear the search", async ({ baskit }) => {
   await baskit.button("Clear search").click();
 });
 
-Then("I see that favorite in the section {string}", async ({ baskit, world }, title: string) => {
-  const section = baskit.page.getByRole("region", { name: title });
-  await expect(section.getByText(world.favoriteName!, { exact: true })).toBeVisible();
+Then("I see that favorite in my favorites", async ({ baskit, world }) => {
+  // One kind of favorite: one list without headings.
+  const all = baskit.page.getByRole("list", { name: "Your favorites" });
+  await expect(all.getByText(world.favoriteName!, { exact: true })).toBeVisible();
+});
+
+Given("{string} is one of my favorites", async ({ baskit, world }, name: string) => {
+  const res = await baskit.request.post("/api/favorites", {
+    headers: { Authorization: `Bearer ${world.current!.token}` },
+    data: { name },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+});
+
+When("I swipe the favorite {string} to the {word}", async ({ baskit }, name: string, side: string) => {
+  const box = (await baskit.page.getByRole("group", { name, exact: true }).boundingBox())!;
+  const y = box.y + box.height / 2;
+  const [from, to] = side === "left" ? [box.x + box.width - 20, box.x + 10] : [box.x + 20, box.x + box.width - 10];
+  await baskit.page.mouse.move(from, y);
+  await baskit.page.mouse.down();
+  await baskit.page.mouse.move(to, y, { steps: 10 });
+  await baskit.page.mouse.up();
+});
+
+When("I rename it to {string}", async ({ baskit }, name: string) => {
+  const dialog = baskit.page.getByRole("dialog", { name: "Rename favorite" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+Then("I see the favorite {string}", async ({ baskit }, name: string) => {
+  await expect(baskit.page.getByRole("group", { name, exact: true })).toBeVisible();
+});
+
+Then("I no longer see the favorite {string}", async ({ baskit }, name: string) => {
+  await expect(baskit.page.getByRole("group", { name, exact: true })).toHaveCount(0);
 });
 
 When("I open Baskit again", async ({ baskit }) => {

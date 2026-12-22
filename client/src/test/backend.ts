@@ -261,6 +261,16 @@ export function fakeBackend(options: Options = {}) {
       state.favorites.push(created);
       return reply(201, created);
     }
+    if ((m = path.match(/^favorites\/(.+)$/)) && method === "PATCH") {
+      const favorite = state.favorites.find((f) => f.id === m![1]);
+      if (!favorite) return reply(404, { error: "Favorite not found" });
+      const clash = state.favorites.find(
+        (f) => f.id !== favorite.id && !f.product && !favorite.product && f.name.toLowerCase() === body.name.toLowerCase(),
+      );
+      if (clash) return reply(409, { error: `${clash.name} is already a favorite` });
+      favorite.name = body.name;
+      return reply(200, favorite);
+    }
     if ((m = path.match(/^favorites\/(.+)$/)) && method === "DELETE") {
       state.favorites = state.favorites.filter((f) => f.id !== m![1]);
       return reply(204);

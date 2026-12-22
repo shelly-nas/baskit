@@ -64,7 +64,7 @@ React 18 + TypeScript + Vite, plain CSS.
   categories in shop order, the same keys as the scraper's `baskitCategory`; an item added from a product keeps
   that key, other items are matched by words; or as
   added, choice under `baskit.lists.sort_by_layout`), check off with Undo (toast
-  action), suggestions as plain names: the item history (`/api/items/suggestions`) and names from the
+  action), swipe left to delete (`components/SwipeRow.tsx`, shared with Favorites), suggestions as plain names: the item history (`/api/items/suggestions`) and names from the
   catalog (`useNameSuggestions` in `offers/ProductSuggestions.tsx`: "Chocomel Vol", with its shop section,
   never one product at one store), a star at the top (red count: favorites on offer not on the list yet) that opens the favorites on
   offer in a sheet (+ puts one on the list, a check shows it is on it and takes it off again), an item sheet (name, quantity, favorite,
@@ -88,10 +88,11 @@ React 18 + TypeScript + Vite, plain CSS.
   product and the same product at the other stores (`getProductEverywhere`: `/products/:id` with `sameProduct`), at the shown stores, cheapest
   first; one answer shared by the screens that ask at the same time; on the Products tab, as the tab counter and in the Favorites rows:
   "On offer", a tap shows the supermarkets), `ProductSuggestions.tsx` (products from the whole catalog, on offer or at
-  their regular price, for the plain-name suggestions of a list). `pages/Favorites.tsx`: its own search field (`/favorites?q=`)
-  answers with the same `CompareResults` as Products, a tap opens `OfferSheet` to favorite the product, and "Favorite <word> by
-  name" sits above the results; without a search the favorites in two sections, "By name" and "This product" (which
-  stores count is Your stores in the profile, for both). `pages/Offers.tsx` (the Products tab): without a search the week's offers
+  their regular price, for the plain-name suggestions of a list). `pages/Favorites.tsx`: its own search field (`/favorites?q=`,
+  searched while typing, the clear button in the field) answers with the same `CompareResults` as Products, a tap opens
+  `OfferSheet` to favorite the product, and "Favorite <word> by name" sits above the results; without a search the
+  favorites, in two sections "By name" and "This product" once there are both kinds (which stores count is Your
+  stores in the profile, for both). A favorite row is a `SwipeRow`: left to remove (with Undo), right to rename. `pages/Offers.tsx` (the Products tab): without a search the week's offers
   at the shown stores (no store filter: that is Your stores), more results loaded on scroll (IntersectionObserver; the Load more button stays as fallback), "Your favorites on offer"; a search (`?q=`)
   answers with `offers/CompareResults.tsx`: every matching product, offers and regular prices, cheapest per
   kg, litre or piece first (`sort=unitPrice`), per unit. `offers/productFilters.tsx` keeps the filters in the
@@ -118,7 +119,7 @@ default 20), `src/context/` (`dbContext`, `migrations.runMigrations` for
 `src/managers/` (SQL: `validation` (ids and text shared by the managers), `favoriteManager`
 (favorites per user in `favorites`: by name (one per name in any case) or for one product (`product`: the scraper
 product id and the store it was picked at, one per product; the app follows it at every store via `sameProduct`)), a repeated create by id returns it,
-delete of a missing one is fine), `itemManager` (item history per user in `item_history`, recorded in the
+`rename` (`PATCH /api/favorites/:id`, one name per favorite by name), delete of a missing one is fine), `itemManager` (item history per user in `item_history`, recorded in the
 same transaction as `listManager.addItem`; suggestions: starts-with first, then most added, then
 most recent), `userManager` incl. account lockout after 10 failed sign-ins for 15 minutes
 and `deleteMe`, `listManager` with owner/editor access checks),
