@@ -694,10 +694,11 @@ body { overflow-x: clip; }
 .member-who .t-small { overflow-wrap: anywhere; }
 .menu-root { position: relative; }
 .menu-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  /* Placed by Menu.tsx in document.body, so no card or glass layer clips it. */
+  position: fixed;
   z-index: 30;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   min-width: 220px;
   padding: 4px;
   border: 1px solid var(--border);
@@ -707,7 +708,7 @@ body { overflow-x: clip; }
   animation: glass-pop-in 0.24s var(--smooth);
   transform-origin: top right;
 }
-.menu-popover.opens-up { top: auto; bottom: calc(100% + 8px); transform-origin: bottom right; }
+.menu-popover.opens-up { transform-origin: bottom right; }
 .menu-row.is-danger { color: var(--error); }
 @keyframes glass-pop-in {
   from { opacity: 0; transform: scale(0.96); }

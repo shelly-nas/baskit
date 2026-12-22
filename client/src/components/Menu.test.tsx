@@ -82,3 +82,30 @@ it("closes on Escape and on a tap outside", async () => {
   await userEvent.click(screen.getByText("Outside"));
   expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 });
+
+it("renders the menu outside a clipping card, fixed below the button", async () => {
+  layout(100, 720);
+  render(
+    <ul className="card item-list" style={{ overflow: "hidden" }}>
+      <li>
+        <Menu label="Options" items={items} />
+      </li>
+    </ul>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Options" }));
+  const menu = screen.getByRole("menu");
+  expect(menu.closest(".item-list")).toBeNull();
+  expect(menu.parentElement).toBe(document.body);
+  expect(menu.style.top).toBe("152px");
+  expect(menu.style.bottom).toBe("");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Make admin" }));
+  expect(select).toHaveBeenCalled();
+});
+
+it("anchors an upward menu above the button", async () => {
+  layout(600, 720);
+  render(<Menu label="Options" items={items} />);
+  await userEvent.click(screen.getByRole("button", { name: "Options" }));
+  expect(screen.getByRole("menu").style.bottom).toBe("208px");
+  expect(screen.getByRole("menu").style.top).toBe("");
+});

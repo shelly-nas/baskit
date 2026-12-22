@@ -9,6 +9,10 @@ export type ReleaseNote = { version: string; notes: string[]; tour?: boolean };
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "2.9.2",
+    notes: ["Admin: the options menu of an account under Users and usage shows in full again, above the card."],
+  },
+  {
     version: "2.9.1",
     notes: [
       "More names no store sells get a suggestion that is sold: “Blauwebessen vriezer” offers “Change to Blauwe bessen”.",

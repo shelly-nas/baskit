@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 
 export type MenuItem = { label: string; onSelect(): void; danger?: boolean };
@@ -11,27 +12,52 @@ function roomBelow(): number {
 }
 
 /**
- * A "more" button that opens a short menu of actions. The menu opens upward
- * when it would otherwise run behind the tab bar or off the screen.
+ * A "more" button that opens a short menu of actions. The menu is rendered in
+ * `document.body` with a fixed position, so a card with `overflow: hidden` or a
+ * glass layer cannot clip it. It opens upward when it would otherwise run
+ * behind the tab bar or off the screen.
  */
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const [upward, setUpward] = useState(false);
+  const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
   const root = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!open) return setUpward(false);
-    const menu = popover.current!.getBoundingClientRect();
-    const button = root.current!.getBoundingClientRect();
-    // Only upward when there is room above; otherwise the page can scroll.
-    setUpward(menu.bottom > roomBelow() && button.top - menu.height - 8 > 0);
+    if (!open) {
+      setUpward(false);
+      setPlace({ visibility: "hidden" });
+      return;
+    }
+    const position = () => {
+      const button = root.current!.getBoundingClientRect();
+      const height = popover.current!.getBoundingClientRect().height;
+      const below = roomBelow();
+      // Only upward when there is room above; otherwise it scrolls inside itself.
+      const up = button.bottom + 8 + height > below && button.top - height - 8 > 0;
+      const right = Math.max(8, document.documentElement.clientWidth - button.right);
+      setUpward(up);
+      setPlace(
+        up
+          ? { right, bottom: window.innerHeight - button.top + 8 }
+          : { right, top: button.bottom + 8, maxHeight: Math.max(120, below - button.bottom - 8) },
+      );
+    };
+    position();
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+    };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const close = (event: Event) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !popover.current?.contains(target)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", close);
@@ -54,24 +80,32 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
       >
         <Icon name="more" size={20} />
       </button>
-      {open && (
-        <div ref={popover} className={`menu-popover${upward ? " opens-up" : ""}`} role="menu">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className={`menu-row${item.danger ? " is-danger" : ""}`}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-            >
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        createPortal(
+          <div
+            ref={popover}
+            className={`menu-popover${upward ? " opens-up" : ""}`}
+            role="menu"
+            aria-label={label}
+            style={place}
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className={`menu-row${item.danger ? " is-danger" : ""}`}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
